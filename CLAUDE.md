@@ -87,8 +87,8 @@ Key files to copy/adapt: `Theming/`, `Views/Components/CategoryCapsule.swift`,
 
 ### Issue tracker
 
-Specs and tickets live in GitHub Issues (`patmcgtx/daily-flight-plan`); external PRs are not a
-triage surface. See `docs/agents/issue-tracker.md`.
+Specs and tickets live as local markdown files under `.scratch/<feature>/`. See
+`docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

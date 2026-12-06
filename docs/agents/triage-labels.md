@@ -15,3 +15,6 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+With the local-markdown tracker, these strings are the values of the `Status:` line in each issue
+file; no labels are created anywhere.
