@@ -61,7 +61,6 @@ struct CockpitView: View {
     @State private var expandedSections: Set<DaySection> = []
     @State private var dropTargetedSection: DaySection? = nil
     @State private var isOpenDropTargeted = false
-    @State private var isAllDayExpanded = true
     @State private var isUpNextExpanded = true
     @State private var isPassedExpanded = true
     // Past-day report sections, each collapsible like Up Next.
@@ -239,12 +238,8 @@ struct CockpitView: View {
                         report: viewModel.pastDayReport(items: reportItems(for: date))
                     )
                 } else {
-                    if !agenda.allDay.isEmpty {
-                        allDayCard(agenda.allDay)
-                    }
-
-                    if !agenda.upcoming.isEmpty {
-                        upNextCard(agenda.upcoming)
+                    if !agenda.allDay.isEmpty || !agenda.upcoming.isEmpty {
+                        upNextCard(allDay: agenda.allDay, timed: agenda.upcoming)
                     }
 
                     ForEach(DaySection.allCases) { section in
@@ -1194,14 +1189,21 @@ struct CockpitView: View {
 
     // MARK: - Up Next / Past
 
-    /// The day's all-day calendar events, above Up Next and styled like it (drawn on the page,
-    /// collapsible by tapping the header). The count stays visible while collapsed.
-    private func allDayCard(_ events: [CalendarEvent]) -> some View {
-        // Like Up Next / Scheduled, the title reads "Today" only when viewing today.
-        let title = viewModel.isToday ? "Today" : "All Day"
+    /// The day's schedule in one list: all-day calendar events first (no time), then every
+    /// timed commitment in chronological order. On today the soonest timed entry is flagged with
+    /// a highlighter bar and a countdown; other days just list the day's schedule. Drawn straight
+    /// on the page, with no card, border or shadow, so it doesn't read as another day segment.
+    private func upNextCard(allDay: [CalendarEvent], timed: [DayEntry]) -> some View {
+        let isToday = viewModel.isToday
+        let title = isToday ? "Up Next" : "Scheduled"
+        let count = allDay.count + timed.count
+        let countdown = isToday ? timed.first.map { viewModel.countdownLabel(for: $0) } : nil
         return VStack(alignment: .leading, spacing: 0) {
+            // Tap the header to collapse both groups. The countdown chip (or, with no timed
+            // entry coming up, the entry count) stays visible while collapsed, so the next
+            // commitment is still one glance away.
             Button {
-                withAnimation(.spring(duration: 0.3)) { isAllDayExpanded.toggle() }
+                withAnimation(.spring(duration: 0.3)) { isUpNextExpanded.toggle() }
             } label: {
                 HStack(spacing: 8) {
                     Text(title)
@@ -1209,61 +1211,10 @@ struct CockpitView: View {
                         .cockpitUppercase()
                         .foregroundStyle(CockpitStyle.ink.opacity(0.85))
                     Spacer()
-                    if !isAllDayExpanded {
-                        Text("\(events.count)")
-                            .font(CockpitStyle.mono(.caption, weight: .bold))
-                            .foregroundStyle(CockpitStyle.inkOnHighlighter)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(CockpitStyle.highlighter)
-                    }
-                    Image(systemName: isAllDayExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.bold())
-                        .foregroundStyle(CockpitStyle.muted)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(title), \(events.count) \(events.count == 1 ? "event" : "events")")
-            .accessibilityHint(isAllDayExpanded ? "Collapse" : "Expand")
-
-            if isAllDayExpanded {
-                ForEach(events) { event in
-                    Rectangle().fill(CockpitStyle.border.opacity(0.4)).frame(height: 1)
-                    CalendarEventRow(event: event)
-                }
-            }
-        }
-    }
-
-    /// Every timed commitment for the day in one chronological list. On today the soonest
-    /// entry is flagged with a highlighter bar and a countdown; other days just list the day's
-    /// schedule. Drawn straight on the page, with no card, border or shadow, so it doesn't read
-    /// as another day segment.
-    private func upNextCard(_ entries: [DayEntry]) -> some View {
-        let isToday = viewModel.isToday
-        return VStack(alignment: .leading, spacing: 0) {
-            // Tap the header to collapse the list. The countdown chip stays visible while
-            // collapsed, so the next commitment is still one glance away.
-            Button {
-                withAnimation(.spring(duration: 0.3)) { isUpNextExpanded.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Text(isToday ? "Up Next" : "Scheduled")
-                        .font(CockpitStyle.mono(.title2, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.ink.opacity(0.85))
-                    Spacer()
-                    if isToday, let next = entries.first {
-                        Text(viewModel.countdownLabel(for: next))
-                            .font(CockpitStyle.mono(.caption, weight: .bold))
-                            .cockpitUppercase()
-                            .foregroundStyle(CockpitStyle.inkOnHighlighter)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(CockpitStyle.highlighter)
+                    if let countdown {
+                        headerChip(countdown)
+                    } else if !isUpNextExpanded {
+                        headerChip("\(count)")
                     }
                     Image(systemName: isUpNextExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption.bold())
@@ -1274,20 +1225,39 @@ struct CockpitView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(
+                [title, countdown, "\(count) \(count == 1 ? "entry" : "entries")"]
+                    .compactMap { $0 }.joined(separator: ", ")
+            )
             .accessibilityHint(isUpNextExpanded ? "Collapse" : "Expand")
 
             if isUpNextExpanded {
-                ForEach(entries) { entry in
+                ForEach(allDay) { event in
+                    Rectangle().fill(CockpitStyle.border.opacity(0.4)).frame(height: 1)
+                    CalendarEventRow(event: event)
+                }
+                ForEach(timed) { entry in
                     Rectangle().fill(CockpitStyle.border.opacity(0.4)).frame(height: 1)
                     agendaRow(entry)
                         .overlay(alignment: .leading) {
-                            if isToday && entry.id == entries.first?.id {
+                            if isToday && entry.id == timed.first?.id {
                                 Rectangle().fill(CockpitStyle.highlighter).frame(width: 4)
                             }
                         }
                 }
             }
         }
+    }
+
+    /// A highlighter chip in the Up Next header (the countdown, or the entry count).
+    private func headerChip(_ text: String) -> some View {
+        Text(text)
+            .font(CockpitStyle.mono(.caption, weight: .bold))
+            .cockpitUppercase()
+            .foregroundStyle(CockpitStyle.inkOnHighlighter)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(CockpitStyle.highlighter)
     }
 
     /// Expanded by default, shown right before the current segment: open timed items and

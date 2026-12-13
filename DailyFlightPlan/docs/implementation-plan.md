@@ -963,8 +963,7 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   `Views/Cockpit/`), passing the data it needs rather than reaching into `CockpitView` state:
   - the past-day Flight Report (`pastDayReportView`, `reportItemRow`)
   - the future-day layout (Up Next titled "Scheduled", no Passed)
-  - the live today layout and its cards: `allDayCard`, `upNextCard`, `passedCard`, `agendaRow`,
-    `openCard`
+  - the live today layout and its cards: `upNextCard`, `passedCard`, `agendaRow`, `openCard`
   - the flight status card (`flightStatusCard`, `flightNameField`, `destinationField`,
     `paperProgressBox`, `briefingRow`, `routeIntentionsLine`)
   - the date header (`dayLabel`, `dayLabelText`, `dayArrowButton`)
@@ -975,13 +974,13 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   compaction work below, Focus Mode, and the Mac layout (Phase 0.3.6) touch small files instead
   of one big one. Covers the Cockpit part of Phase 1.0.4's "check and clean up file and class
   organization".
-- **Merge "Today" (all-day events) and "Up Next" into one section**: the two collapsible areas
-  added in Phase 0.2.5 (`allDayCard` and `upNextCard` in `CockpitView`) stack two full headers
-  above the day segments and take too much vertical space. Combine them into a single section,
-  with all-day events listed first (no time) and then the timed entries. Keep the next item's
-  highlighter bar and countdown. Open questions: what to title the merged section (and how it
-  reads on future days, where Up Next is "Scheduled" and all-day is "All Day"), and whether
-  collapsing hides both groups or just the timed ones.
+- ✅ **Merge "Today" (all-day events) and "Up Next" into one section**: the two collapsible areas
+  added in Phase 0.2.5 stacked two full headers above the day segments and took too much vertical
+  space. `allDayCard` is gone; `upNextCard(allDay:timed:)` lists all-day events first (no time),
+  then the timed entries, keeping the next item's highlighter bar and countdown. Resolved open
+  questions: the title stays "Up Next" on today and "Scheduled" on other days (all-day events are
+  just its first rows), and collapsing hides both groups. While collapsed, the header shows the
+  countdown or, with no timed entry coming up, the entry count.
 - **Timed items also stay in their home segment** *(decided 2026-12-13; reverses Phase 0.2.5's
   "entries appear here only … no duplicates" rule)*: Up Next and Passed become callouts, not
   the item's only home. An open timed plan item shows in Up Next (or Passed once its time has
