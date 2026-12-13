@@ -231,18 +231,20 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
   search and category filters still apply). `CockpitViewMenu(isPastDay:)` disables the Completed,
   Calendar Events, Reminders and Empty Segments toggles on a past day (the first three display
   their effective state) and leaves them out of the filter icon's "non-default" highlight.
-- **Day agenda (top to bottom)**: on today and future days the page is `All Day` → `Up Next` →
-  `Passed` (today only) → segment cards → `Open`. All three leading areas are drawn directly on the
-  page background (no card, border or shadow), so they don't read as day segments, and each
+- **Day agenda (top to bottom)**: on today and future days the page is `Up Next` → `Passed`
+  (today only) → segment cards → `Open`. Both leading areas are drawn directly on the page
+  background (no card, border or shadow), so they don't read as day segments, and each
   collapses/expands like a segment.
-  - **All Day** (`allDayCard`): all-day Calendar events (`CalendarEvent.isAllDay`), titled "Today"
-    on today and "All Day" otherwise; the count stays visible while collapsed.
-  - **Up Next** (`upNextCard`): every timed entry that isn't over, in one time-sorted list —
-    Calendar events (until they end), Reminders with a time, and deadline plan items — each keeping
-    its own row style. The next entry gets a highlighter bar and a countdown (`countdownLabel(for:)`),
-    which stays visible while collapsed. Entries appear here only, not also in a segment. Titled
-    "Scheduled" on future days, which have no Passed area. Respects the View Options toggles and the
-    category filter. Plan items and Reminders are completable from the list.
+  - **Up Next** (`upNextCard(allDay:timed:)`): the day's schedule in one list, under a small
+    caption-style header (like the Flight card's labels). All-day Calendar
+    events (`CalendarEvent.isAllDay`) come first, with no time; then every timed entry that isn't
+    over, sorted by time — Calendar events (until they end), Reminders with a time, and deadline
+    plan items — each keeping its own row style. The next timed entry gets a highlighter bar and a
+    countdown (`countdownLabel(for:)`), which stays visible while collapsed; with no countdown,
+    the entry count shows while collapsed instead. Collapsing hides both groups. Entries appear
+    here only, not also in a segment. Titled "Scheduled" on future days, which have no Passed
+    area. Respects the View Options toggles and the category filter. Plan items and Reminders are
+    completable from the list.
   - **Passed** (`passedCard`, today only): pending plan items past their deadline, every Reminder
     past its due time, and untimed pending items — Maintenance ones included — whose segment has
     ended, oldest first. Plan items are draggable flow pills (italic, with their due time);
