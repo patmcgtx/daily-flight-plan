@@ -32,16 +32,16 @@ in (or confirmed) before it can be investigated as a real defect.
 
 ## Open
 
-- **Upcoming timed items land in Up Next instead of their day section, and don't open on tap**:
-  e.g. at 10:40 AM, adding an item timed for 11:00 AM shows it in the Cockpit's "Up Next" card
-  rather than the current Morning section. Wanted: a plan item whose time hasn't passed yet stays
-  in the day section covering that time; Up Next keeps only calendar events and reminders. Once
-  its time passes and it's still open, moving to Passed is fine (unchanged). Cause:
-  `DayViewModel.agenda` (`DayViewModel+Agenda.swift`) sends every not-yet-over timed entry, plan
-  items included, to `upcoming`. Also, timed items render through `CockpitView.cardDeadlineRow`,
-  whose only button is the completion circle, so editing takes long-press → Edit; a single tap
-  should open the editor, like other item pills. Routing upcoming timed items through the normal
-  section pill path should fix both.
+- **Timed plan items are missing from their day segment, and don't open on tap**: e.g. at
+  10:40 AM, adding an item timed for 11:00 AM shows it only in the Cockpit's "Up Next" card, not
+  in the Morning segment it belongs to. Wanted: an open timed plan item shows in Up Next (or Passed,
+  once its time has gone) *and* always in its home segment — Up Next / Passed call it out, the
+  segment is where it lives. This reverses Phase 0.2.5's "no duplicates" rule (see Phase 0.2.11).
+  Cause: `DayViewModel.agenda` (`DayViewModel+Agenda.swift`) removes every timed plan item from
+  `sectionItems`. Also, timed items render through `CockpitView.cardDeadlineRow`, whose only
+  button is the completion circle, so editing takes long-press → Edit; the segment copy should
+  be a normal pill that opens the editor on tap. Segment progress counts should include timed
+  items again.
 
 - **AI summary still occasionally misreports item status**: since the `(done)` marker was added
   to the Day-view section-summary prompt (`DayViewModel.generateSummaryIfNeeded`, Phase 0.1.14), the

@@ -982,6 +982,14 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   highlighter bar and countdown. Open questions: what to title the merged section (and how it
   reads on future days, where Up Next is "Scheduled" and all-day is "All Day"), and whether
   collapsing hides both groups or just the timed ones.
+- **Timed items also stay in their home segment** *(decided 2026-12-13; reverses Phase 0.2.5's
+  "entries appear here only … no duplicates" rule)*: Up Next and Passed become callouts, not
+  the item's only home. An open timed plan item shows in Up Next (or Passed once its time has
+  gone) and always in its day segment too, as a normal tappable pill. Completing either copy
+  completes the item; segment progress counts include timed items again. Calendar events and
+  Reminders have no home segment, so they stay in Up Next / Passed only. Tracked as an Open bug in
+  `known-bugs.md`. Open question: should *untimed* items whose segment has ended (also in Passed
+  today) stay in their segment too, for consistency, or keep moving out as now?
 - **Minimize the section heading**: make the merged header smaller and lighter than a day
   segment's (e.g. a single caption-size line), while keeping the collapse chevron and the
   countdown chip visible when collapsed. Check that it still meets touch-target and VoiceOver
