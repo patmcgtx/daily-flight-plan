@@ -1223,9 +1223,10 @@ struct CockpitView: View {
                         .foregroundStyle(CockpitStyle.muted)
                 }
                 .padding(.horizontal, 16)
-                // Still a full-size touch target, even though the text is small.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .padding(.vertical, 6)
+                // The header is drawn short (about 28 pt) to save space, but its tap area reaches
+                // up into the page's 16 pt gap above, so it's still a 44 pt touch target.
+                .contentShape(ExtendedHitArea(top: 16))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
@@ -1812,5 +1813,16 @@ private struct FlightNameField: View {
         .onDisappear {
             if draft != displayed { commit(draft) }
         }
+    }
+}
+
+/// A rectangle hit area that extends past the top of its view, so a visually short control can
+/// still be a full-size touch target by borrowing empty space above it. Use only where that space
+/// is a plain gap, or the extended area would steal taps from the view above.
+private struct ExtendedHitArea: Shape {
+    var top: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY - top, width: rect.width, height: rect.height + top))
     }
 }

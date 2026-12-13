@@ -992,10 +992,10 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
 - ✅ **Minimize the section heading**: the Up Next / Scheduled title is now a single caption line,
   styled like the Flight card's FLIGHT / DESTINATION labels (`mono(.caption2, weight: .bold)`,
   muted), instead of a `title2` header like a day segment's. The countdown/count chip and the
-  chevron shrank to match and stay visible when collapsed. The header keeps a 44 pt minimum
-  height so it's still a full-size touch target, so the vertical saving at default text sizes is
-  small; it's mostly lighter, and it grows much less at large Dynamic Type sizes. VoiceOver reads
-  the title, countdown and entry count.
+  chevron shrank to match and stay visible when collapsed. The header is drawn about 28 pt tall
+  (down from about 44 pt), but its tap area reaches up into the page's 16 pt gap above
+  (`ExtendedHitArea`, a `contentShape`), so it's still a 44 pt touch target. VoiceOver reads the
+  title, countdown and entry count.
 - **Compact past-day Flight Report**: past days (Phase 0.2.5's `pastDayReportView`) render items
   at the same prominent size as the live day, which is too much for a read-only recap. Shrink the
   item text (e.g. footnote/caption instead of body) and tighten the row/pill spacing so a whole
