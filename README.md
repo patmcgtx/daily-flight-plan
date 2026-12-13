@@ -227,7 +227,7 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.9 | Missed items review & pull-forward |
 | 0.2.10 | Nav Log refinements + paper treatment (all days, search, filters shipped; paper treatment open) |
 | 0.2.11 | ✅ Cockpit compaction — merge all-day events into Up Next, smaller header, timed items stay in their segment |
-| 0.2.12 | Category focus mode — flat, segment-free view of one category; consider renaming Categories *(next)* |
+| 0.2.12 | Category focus mode — a flat, segment-free list of today's items in the selected contexts; Categories renamed Context in the UI *(next)* |
 
 **Version 0.3** expands device support and adds missing features:
 
