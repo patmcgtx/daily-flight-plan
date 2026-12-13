@@ -37,8 +37,13 @@ in (or confirmed) before it can be investigated as a real defect.
   in the Morning segment it belongs to. Wanted: an open timed plan item shows in Up Next (or Passed,
   once its time has gone) *and* always in its home segment — Up Next / Passed call it out, the
   segment is where it lives. This reverses Phase 0.2.5's "no duplicates" rule (see Phase 0.2.11).
-  Cause: `DayViewModel.agenda` (`DayViewModel+Agenda.swift`) removes every timed plan item from
-  `sectionItems`. Also, timed items render through `CockpitView.cardDeadlineRow`, whose only
+  Cause: `DayViewModel.slot(for:)` (`DayViewModel+Agenda.swift`), used by `agenda` and
+  `sectionItems(from:)`, keeps only canceled timed items and completed ones whose time has passed
+  in `sectionItems`. Every other timed plan item leaves its segment: one whose time is still
+  ahead today goes to Up Next whatever its status (completed included), a pending one whose time
+  has passed goes to Passed, and on a future day every non-canceled one goes to Up Next
+  ("Scheduled"). The fix should cover future days too: Scheduled calls the item out, its segment
+  still lists it. Also, timed items render through `CockpitView.cardDeadlineRow`, whose only
   button is the completion circle, so editing takes long-press → Edit; the segment copy should
   be a normal pill that opens the editor on tap. Segment progress counts should include timed
   items again.
