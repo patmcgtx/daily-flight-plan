@@ -115,7 +115,11 @@ enum ItemStatus: String, Codable
     // Recurring instances cannot be deferred — cancel today's instance; tomorrow's appears automatically.
 ```
 
-"Passed" items (specific deadline passed, or an untimed item whose segment has ended, still `.pending`) are computed dynamically — no extra DB field — by `DayViewModel.agenda(items:events:reminders:)`. Today only, they're pulled out of their segment cards into the Cockpit's Passed area; completed or canceled items whose time has passed, and untimed items in the current or later segments, stay in their segment. On past days the same data is shown as "Missed" in the read-only Flight Report.
+"Passed" items (specific deadline passed, or an untimed item whose segment has ended, still
+`.pending`) are computed dynamically — no extra DB field — by
+`DayViewModel.agenda(items:events:reminders:)`. Today only, the Cockpit's Passed area calls them
+out; they also stay in their home segment card, as every plan item does (see "Cockpit tab"
+below). On past days the same data is shown as "Missed" in the read-only Flight Report.
 
 **Recurring habit model (template + instance):** Each recurring habit is stored as a *template* (`isTemplate = true`). Each day, `DayView` lazily creates a per-day *instance* (`template != nil`) for today only — future dates show read-only ghost projections of the template instead. Instances are independent `PlanItem` records so completing, canceling, or editing one does not affect other days or the template itself. `template` and `instances` use a self-referential `@Relationship` (not a UUID) for CloudKit compatibility. On first launch after upgrade, `migrateOldRecurringItems()` converts any pre-template recurring items to the new model.
 
@@ -147,7 +151,7 @@ For SwiftData CRUD, views use `@Query` + `modelContext` directly.
 ## UI: "Structured Flight Plan"
 
 **Tab bar (system `TabView`, Liquid Glass automatic on iOS 26):**
-- **Cockpit** (`airplane.up.forward`) — primary day view, styled as a filed paper flight plan (`CockpitView.swift`); button-based day navigation; All Day, Up Next and Passed areas above collapsible segment cards with progress ring and HFlow pills (see "Cockpit tab" below)
+- **Cockpit** (`airplane.up.forward`) — primary day view, styled as a filed paper flight plan (`CockpitView.swift`); button-based day navigation; Up Next (all-day events first) and Passed areas above collapsible segment cards with progress ring and HFlow pills (see "Cockpit tab" below)
 - **Maintenance** (`wrench`) — recurring habit template management: collapsible cards grouped by
   weekday pattern (Every Day / Weekdays / Weekends / custom); tap header to expand/collapse (all
   start expanded; collapsed shows name + item count). Within each card, items are subdivided by
