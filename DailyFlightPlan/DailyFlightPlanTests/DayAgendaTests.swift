@@ -384,6 +384,72 @@ struct DayAgendaTests {
         #expect(result.map(\.uuid) == [firstUntimed, secondUntimed, earlyTimed, lateTimed].map(\.uuid))
     }
 
+    // MARK: Focus mode
+
+    @Test("focusItems puts open flagged items first, then follows segment order, with untimed items before timed ones in a segment and items with no segment last")
+    func focusItemsOrder() {
+        let flaggedEvening = item(daySection: .evening)
+        flaggedEvening.isFlagged = true
+        let timedMorning = item(deadline: time(9, 30))
+        let untimedMorning = item(daySection: .morning)
+        let open = item()
+        let timedAfternoonLate = item(deadline: time(16))
+        let timedAfternoonEarly = item(deadline: time(13))
+        let firstThing = item(daySection: .firstThing)
+        let result = viewModel().focusItems([
+            open, timedAfternoonLate, flaggedEvening, timedMorning, untimedMorning,
+            timedAfternoonEarly, firstThing,
+        ])
+        #expect(result.map(\.uuid) == [
+            flaggedEvening, firstThing, untimedMorning, timedMorning, timedAfternoonEarly,
+            timedAfternoonLate, open,
+        ].map(\.uuid))
+    }
+
+    @Test("focusItems keeps a completed flagged item in segment order rather than at the top")
+    func focusItemsOnlyLiftsOpenFlaggedItems() {
+        let doneFlagged = item(daySection: .evening, status: .completed)
+        doneFlagged.isFlagged = true
+        let morning = item(daySection: .morning)
+        let result = viewModel().focusItems([doneFlagged, morning])
+        #expect(result.map(\.uuid) == [morning, doneFlagged].map(\.uuid))
+    }
+
+    @Test("focusItems keeps the given order for items that tie")
+    func focusItemsIsStable() {
+        let first = item(daySection: .afternoon)
+        let second = item(daySection: .afternoon)
+        let third = item(daySection: .afternoon)
+        let result = viewModel().focusItems([second, third, first])
+        #expect(result.map(\.uuid) == [second, third, first].map(\.uuid))
+    }
+
+    @Test("isPassed matches what Passed calls out: open items whose time or segment has ended, today only", arguments: [
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: true, expected: true),
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.completed, viewingToday: true, expected: false),
+        (deadlineHour: 16 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: true, expected: false),
+        (deadlineHour: nil, section: DaySection?.some(.morning), status: ItemStatus.pending, viewingToday: true, expected: true),
+        (deadlineHour: nil, section: DaySection?.some(.evening), status: ItemStatus.pending, viewingToday: true, expected: false),
+        (deadlineHour: nil, section: DaySection?.some(.morning), status: ItemStatus.canceled, viewingToday: true, expected: false),
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: false, expected: false),
+    ])
+    func isPassed(deadlineHour: Int?, section: DaySection?, status: ItemStatus, viewingToday: Bool, expected: Bool) {
+        let subject = item(deadline: deadlineHour.map { time($0) }, daySection: section, status: status)
+        #expect(viewModel(viewingToday: viewingToday).isPassed(subject) == expected)
+    }
+
+    @Test("focusProgress counts completed items out of all non-canceled ones", arguments: [
+        (statuses: [ItemStatus](), done: 0, total: 0),
+        (statuses: [ItemStatus.pending, .pending], done: 0, total: 2),
+        (statuses: [ItemStatus.completed, .pending, .completed], done: 2, total: 3),
+        (statuses: [ItemStatus.completed, .canceled, .pending], done: 1, total: 2),
+    ])
+    func focusProgress(statuses: [ItemStatus], done: Int, total: Int) {
+        let progress = viewModel().focusProgress(statuses.map { item(status: $0) })
+        #expect(progress.done == done)
+        #expect(progress.total == total)
+    }
+
     // MARK: Passed summary prompt
 
     @Test("passedSummaryParts follows the oldest-first order across plan items and reminders and labels untimed items with their section end")

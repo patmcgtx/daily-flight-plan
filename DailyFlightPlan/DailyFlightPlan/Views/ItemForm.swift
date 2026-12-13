@@ -138,7 +138,7 @@ struct ItemForm: View {
 
     @ViewBuilder
     private var categoriesSection: some View {
-        Section("Categories") {
+        Section("Context") {
             #if os(macOS)
             ScrollView {
                 VStack(spacing: 0) {

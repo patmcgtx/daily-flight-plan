@@ -23,7 +23,7 @@ struct CategoriesEditView: View {
         #else
         NavigationStack {
             categoryList
-                .navigationTitle("Edit Categories")
+                .navigationTitle("Edit Contexts")
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -40,7 +40,7 @@ struct CategoriesEditView: View {
     private var macLayout: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Edit Categories")
+                Text("Edit Contexts")
                     .font(.headline)
                 Spacer()
                 Button("Done") { dismiss() }
@@ -58,9 +58,9 @@ struct CategoriesEditView: View {
 
     private var categoryList: some View {
         List {
-            Section("Add Category") {
+            Section("Add Context") {
                 HStack {
-                    TextField("New category name", text: Binding(
+                    TextField("New context name", text: Binding(
                         get: { viewModel?.newCategoryName ?? "" },
                         set: { viewModel?.newCategoryName = $0 }
                     ))
@@ -90,13 +90,13 @@ struct CategoriesEditView: View {
                     categoryRow(for: category)
                 }
             } header: {
-                Text("Existing Categories")
+                Text("Existing Contexts")
             } footer: {
-                Text("Deleting a category removes it from all items.")
+                Text("Deleting a context removes it from all items.")
             }
         }
         .alert(
-            "Delete Category?",
+            "Delete Context?",
             isPresented: Binding(
                 get: { viewModel?.showingDeleteAlert != nil },
                 set: { if !$0 { viewModel?.showingDeleteAlert = nil } }
@@ -157,7 +157,7 @@ struct CategoriesEditView: View {
         )
         let isEmpty = viewModel?.editedName.trimmingCharacters(in: .whitespaces).isEmpty ?? true
         HStack {
-            TextField("Category name", text: nameBinding)
+            TextField("Context name", text: nameBinding)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     viewModel?.saveEdit(for: category, allCategories: allCategories)

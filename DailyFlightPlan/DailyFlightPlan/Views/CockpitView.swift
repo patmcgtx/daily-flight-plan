@@ -235,6 +235,15 @@ struct CockpitView: View {
                         date: date,
                         report: viewModel.pastDayReport(items: reportItems(for: date))
                     )
+                } else if categoriesActive {
+                    // Focus mode: the selected contexts' items as one flat list, with no
+                    // segments, Up Next, Passed, NOW marker, Calendar events or Reminders.
+                    focusView(
+                        items: viewModel.focusItems(items),
+                        progress: viewModel.focusProgress(
+                            categorySelectionService?.filterItems(raw) ?? raw
+                        )
+                    )
                 } else {
                     if !agenda.allDay.isEmpty || !agenda.upcoming.isEmpty {
                         upNextCard(allDay: agenda.allDay, timed: agenda.upcoming)
@@ -1236,6 +1245,79 @@ struct CockpitView: View {
                         }
                 }
             }
+        }
+    }
+
+    // MARK: - Focus mode
+
+    /// The selected contexts, read as a list: "Laptop or Home" when matching any of them,
+    /// "Laptop and Home" when matching all.
+    private var focusTitle: String {
+        let names = (categorySelectionService?.selectedNames ?? []).sorted {
+            $0.localizedStandardCompare($1) == .orderedAscending
+        }
+        let matchAll = categorySelectionService?.filterMode == .matchAll
+        return names.formatted(.list(type: matchAll ? .and : .or))
+    }
+
+    /// Focus mode's page: a header naming the contexts in focus with their progress and a way
+    /// out, above every matching item as pills in one flat card. `items` is already filtered and
+    /// in focus order; `progress` counts completed items even when they're hidden.
+    private func focusView(items: [PlanItem], progress: (done: Int, total: Int)) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Context")
+                        .font(CockpitStyle.mono(.caption2, weight: .bold))
+                        .cockpitUppercase()
+                        .foregroundStyle(CockpitStyle.muted)
+                    Text("\(focusTitle) · \(progress.done) of \(progress.total) done")
+                        .font(CockpitStyle.mono(.headline, weight: .bold))
+                        .cockpitUppercase()
+                        .foregroundStyle(CockpitStyle.ink)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    "Context: \(focusTitle), \(progress.done) of \(progress.total) done"
+                )
+                Spacer()
+                Button {
+                    withAnimation(.spring(duration: 0.3)) {
+                        categorySelectionService?.clearAllSelections()
+                    }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(CockpitStyle.muted)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Leave context focus")
+                .accessibilityHint("Shows the whole day again, by segment")
+            }
+            .padding(.leading, 16)
+
+            VStack(alignment: .leading, spacing: 0) {
+                if items.isEmpty {
+                    Text("Nothing to do in this context today")
+                        .font(CockpitStyle.mono(.subheadline))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                } else {
+                    HFlow(spacing: 8) {
+                        ForEach(items) { item in
+                            paperPill(item, isPassed: viewModel.isPassed(item))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { Rectangle().fill(CockpitStyle.surface) }
+            .overlay { Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5) }
         }
     }
 

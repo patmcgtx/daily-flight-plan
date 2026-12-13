@@ -23,8 +23,8 @@ final class CategoriesSelectFlowViewModel {
     /// Explanation text for the current filter mode
     var filterModeExplanation: String {
         filterMode == .matchAny
-            ? "Shows items that have at least one selected category."
-            : "Shows items that have all of the selected categories."
+            ? "Shows items that have at least one selected context."
+            : "Shows items that have all of the selected contexts."
     }
 
     init(service: CategorySelectionService) {

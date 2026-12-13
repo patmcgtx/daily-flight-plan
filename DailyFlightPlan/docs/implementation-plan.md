@@ -987,7 +987,7 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
 - **Moved out** *(2026-12-13)*: splitting `CockpitView` into per-mode views went to Phase 1.0.4
   (Tech Debt), and compacting the past-day Flight Report went to Phase 1.0.2 (Fit and Finish).
 
-### Phase 0.2.12 — Category Focus Mode *(priority — do next)*
+### ✅ Phase 0.2.12 — Category Focus Mode
 Turn category selection into a "focus mode": pick "Laptop", "Home" or "Out and About" and see
 everything you can do in that context right now, whatever the time of day. Open questions settled
 2026-12-13:
@@ -1021,6 +1021,20 @@ everything you can do in that context right now, whatever the time of day. Open 
   the item form, filter sheets, and the docs' user-facing descriptions. Code type names
   (`Category`, `CategoriesSelectFlow`, …) stay for now; renaming them is in Phase 1.0.4 (Tech
   Debt), as with the tab renames (see the Naming note at the top of this plan).
+
+- **Implementation notes** *(2026-12-13)*: `focusView` in `CockpitView`, backed by
+  `DayViewModel.focusItems(_:)`, `isPassed(_:)` and `focusProgress(_:)` (covered in
+  `DayAgendaTests`). Deviations and details:
+  - Focus mode also applies on **future days** (the selected day's items, as decided), not only
+    today. Past days keep the Flight Report.
+  - Only *open* flagged items go to the top; a completed flagged item stays in segment order.
+  - The header names the contexts as a list: "Laptop or Home" in match-any mode, "Laptop and
+    Home" in match-all mode. The exit button clears the selection.
+  - No Add item button or drag-and-drop in focus mode: a new item would have no context, and
+    there are no segments to drop on.
+  - Not renamed: the Markdown export's "Categories:" field (`DayPlanMarkdownExporter`,
+    `RoutineMarkdownExporter`), since it's a data format, and the retired `FlightPlanView` /
+    `CardDeckView`.
 
 ---
 

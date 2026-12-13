@@ -258,6 +258,16 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
     already-ended segment is refused. While collapsed, the header shows an on-device AI summary
     held in `DayViewModel.passedSummary`.
   - Ended Calendar events appear nowhere (they can't be acted on).
+  - **Context focus mode** (Phase 0.2.12): when the Cockpit's category selection
+    (`CategorySelectionService`, shown as "Context" in the UI) is non-empty on today or a future
+    day, `focusView` replaces Up Next, Passed, the segment cards and Open with one flat card of
+    pills, ordered by `DayViewModel.focusItems(_:)` (open flagged items first, then segment order;
+    untimed before timed within a segment; items with no segment last). Pills that Passed would
+    call out keep the passed look (`isPassed(_:)`). The header names the contexts ("Laptop or
+    Home" for match any, "and" for match all) with `focusProgress(_:)`'s done/total, which counts
+    completed items even while they're hidden, plus an exit button that clears the selection.
+    Calendar events and Reminders are dropped; the Flight Status card and briefing row still show
+    the whole day. Past days keep the Flight Report.
   - **Empty Segments** (View Options, on by default): off hides segments with nothing to list;
     the current segment always stays for its NOW marker and Add item button.
   - **Segments**: every plan item lives in its home segment (`homeSection(of:)`: its assigned

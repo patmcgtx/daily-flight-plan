@@ -119,11 +119,15 @@ Combines one-off and recurring tasks, organized into six time-of-day segments (F
     ("Maintenance", wrench icon) items flow in separate rows, and timed items show their time
   - Notes indicator icon on pills when notes are populated
   - Drag-and-drop items between segment cards; drop on the Open card to clear segment assignment
+  - **Context focus mode**: choosing one or more contexts (e.g. "Laptop", "Home") swaps the
+    segments for one flat list of the day's matching items, flagged first, under a header like
+    "LAPTOP · 3 OF 7 DONE" with a one-tap exit. Up Next, Passed, Calendar events and Reminders
+    are hidden while in focus
   - Past days show a read-only **Flight Report** instead: Completed, Missed and Canceled items,
     with no Add button, NOW marker, Calendar events or Reminders
   - Toolbar: a leading "More" menu (Search, Developer settings, Import, Export); trailing a View
     Options menu (Flagged Only, Completed, Maintenance, Calendar Events, Reminders, Empty Segments,
-    UPPERCASE) and a Categories button. Pull the page down (or press Cmd+F) to reveal search
+    UPPERCASE) and a Context button. Pull the page down (or press Cmd+F) to reveal search
   - The original "Day" tab (`FlightPlanView`, swipe-pager-based) is retired in favor of this view —
     commented out, not deleted, in `DayView.swift` in case it's worth reviving
 
@@ -155,14 +159,14 @@ Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+
 `Cmd+2` Maintenance · `Cmd+3` Nav Log · `Cmd+F` search (Cockpit)
 
 **Shared across tabs:**
-- Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring days, categories)
+- Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring days, contexts)
 - Long-press any item for a context menu: cancel, defer to tomorrow, edit
 - Recurring habit templates with weekday picker; per-day instances materialized lazily
 - Deadline-based items appear in Up Next and in their segment; once a deadline passes, a still-open item is listed in Passed instead of Up Next
-- Filtering: a View Options menu (flagged, completed, maintenance, calendar, reminders) and a separate category picker on the Cockpit; a filter sheet on Maintenance and Nav Log
+- Filtering: a View Options menu (flagged, completed, maintenance, calendar, reminders) and a separate context picker (focus mode) on the Cockpit; a filter sheet on Maintenance and Nav Log
 - **Markdown / text import**: paste any text (e.g. a Things export) → Foundation Models parses titles, sections, and recurring schedules → review list with swipe-to-delete → commit or cancel
 - **Markdown export**: a toolbar action on the Cockpit and Maintenance tabs renders items as Markdown (title, flagged/completion status, categories, notes, plus day-segment grouping and — on Maintenance — schedule grouping) in a sheet with a Preview/Raw toggle, one-tap Copy, and a `ShareLink` (AirDrop, Messages, Save to Files, etc.)
-- Category management (add, rename, delete)
+- Context management (add, rename, delete); contexts are called categories in the code
 - Theme switcher (Cupertino, 8-Bit, Kerby, Flamingo) — currently dormant: its toolbar menu lived
   only on the now-retired Day tab; `DFPTheme`/`ThemeViewModifier` are still wired up for when a
   switcher is reintroduced somewhere
@@ -227,7 +231,7 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.9 | Missed items review & pull-forward |
 | 0.2.10 | Nav Log refinements + paper treatment (all days, search, filters shipped; paper treatment open) |
 | 0.2.11 | ✅ Cockpit compaction — merge all-day events into Up Next, smaller header, timed items stay in their segment |
-| 0.2.12 | Category focus mode — a flat, segment-free list of today's items in the selected contexts; Categories renamed Context in the UI *(next)* |
+| 0.2.12 | ✅ Category focus mode — a flat, segment-free list of today's items in the selected contexts; Categories renamed Context in the UI |
 
 **Version 0.3** expands device support and adds missing features:
 

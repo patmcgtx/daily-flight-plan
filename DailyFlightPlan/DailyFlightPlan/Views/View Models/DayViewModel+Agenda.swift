@@ -200,6 +200,43 @@ extension DayViewModel {
         return leftover == 0 ? "in \(hours)h" : "in \(hours)h \(leftover)m"
     }
 
+    // MARK: Focus mode
+
+    /// Whether Passed calls `item` out: it's open and its time, or its segment, has ended
+    /// (today only). Focus mode has no Passed area, so it styles these pills as passed instead.
+    func isPassed(_ item: PlanItem) -> Bool {
+        callout(for: item) == .passed
+    }
+
+    /// Orders the items for focus mode's flat list: open flagged items first, then segment
+    /// order (First Thing through Bedtime, then items with no segment). Within a segment,
+    /// untimed items come before timed ones, which run soonest first. Ties keep the order given.
+    func focusItems(_ items: [PlanItem]) -> [PlanItem] {
+        let segmentCount = DaySection.allCases.count
+        func key(_ item: PlanItem) -> (Int, Int, Int, Date) {
+            let isLifted = item.isFlagged && item.status == .pending
+            let segment = homeSection(of: item)
+                .flatMap { DaySection.allCases.firstIndex(of: $0) } ?? segmentCount
+            return (
+                isLifted ? 0 : 1, segment, item.deadline == nil ? 0 : 1,
+                item.deadline ?? .distantPast
+            )
+        }
+        return items.enumerated()
+            .sorted { lhs, rhs in
+                let (l, r) = (key(lhs.element), key(rhs.element))
+                return (l.0, l.1, l.2, l.3, lhs.offset) < (r.0, r.1, r.2, r.3, rhs.offset)
+            }
+            .map(\.element)
+    }
+
+    /// Focus mode's progress: completed items out of all the non-canceled ones in `items`.
+    /// Pass every item in focus, including completed ones the list itself hides.
+    func focusProgress(_ items: [PlanItem]) -> (done: Int, total: Int) {
+        let counted = items.filter { $0.status != .canceled }
+        return (counted.filter { $0.status == .completed }.count, counted.count)
+    }
+
     /// Whether Up Next or Passed also lists `item`, on top of its home section.
     private func callout(for item: PlanItem) -> Callout? {
         // Canceled items are never listed as upcoming or passed; they only show (in their

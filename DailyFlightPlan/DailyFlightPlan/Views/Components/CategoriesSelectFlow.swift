@@ -40,7 +40,7 @@ struct CategoriesSelectFlow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Categories")
+                Text("Context")
                     .font(.headline)
 
                 Spacer()
@@ -107,7 +107,7 @@ struct CategoriesSelectFlow: View {
             }
 
             if allCategories.isEmpty {
-                Text("No categories yet.")
+                Text("No contexts yet.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {

@@ -25,7 +25,7 @@ struct CategoriesToolbarButton: View {
             Image(systemName: isActive ? "tag.fill" : "tag")
                 .foregroundStyle(isActive ? Color.accentColor : Color.primary)
         }
-        .accessibilityLabel("Categories")
+        .accessibilityLabel("Context")
         // `.popover` attached to a toolbar button never presents on macOS (see
         // `DatePickerButton` and known-bugs.md), so macOS gets a sheet instead.
         #if os(macOS)
@@ -56,7 +56,7 @@ struct CategoriesToolbarButton: View {
                     CategoriesSelectFlow()
                 }
             }
-            .navigationTitle("Categories")
+            .navigationTitle("Context")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
