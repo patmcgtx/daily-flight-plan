@@ -32,22 +32,6 @@ in (or confirmed) before it can be investigated as a real defect.
 
 ## Open
 
-- **Timed plan items are missing from their day segment, and don't open on tap**: e.g. at
-  10:40 AM, adding an item timed for 11:00 AM shows it only in the Cockpit's "Up Next" card, not
-  in the Morning segment it belongs to. Wanted: an open timed plan item shows in Up Next (or Passed,
-  once its time has gone) *and* always in its home segment — Up Next / Passed call it out, the
-  segment is where it lives. This reverses Phase 0.2.5's "no duplicates" rule (see Phase 0.2.11).
-  Cause: `DayViewModel.slot(for:)` (`DayViewModel+Agenda.swift`), used by `agenda` and
-  `sectionItems(from:)`, keeps only canceled timed items and completed ones whose time has passed
-  in `sectionItems`. Every other timed plan item leaves its segment: one whose time is still
-  ahead today goes to Up Next whatever its status (completed included), a pending one whose time
-  has passed goes to Passed, and on a future day every non-canceled one goes to Up Next
-  ("Scheduled"). The fix should cover future days too: Scheduled calls the item out, its segment
-  still lists it. Also, timed items render through `CockpitView.cardDeadlineRow`, whose only
-  button is the completion circle, so editing takes long-press → Edit; the segment copy should
-  be a normal pill that opens the editor on tap. Segment progress counts should include timed
-  items again.
-
 - **AI summary still occasionally misreports item status**: since the `(done)` marker was added
   to the Day-view section-summary prompt (`DayViewModel.generateSummaryIfNeeded`, Phase 0.1.14), the
   on-device model sometimes describes a still-*open* item as completed (the inverse of the original

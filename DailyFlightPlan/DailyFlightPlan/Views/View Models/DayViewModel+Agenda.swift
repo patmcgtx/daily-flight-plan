@@ -3,8 +3,9 @@
 //  DailyFlightPlan
 //
 // Pure partitioning behind the Cockpit's "Up Next" and "Passed" areas. Every time-specific
-// commitment not yet over goes into one chronological Up Next list; anything still open after
-// its time or day section ended goes into Passed; everything else stays in its day section.
+// commitment not yet over is called out in one chronological Up Next list, and anything still
+// open after its time or day section ended is called out in Passed. Plan items also always stay
+// in their home day section: Up Next and Passed call them out, the section is where they live.
 import Foundation
 
 /// A single row in the Up Next or Passed lists, from any of the three sources.
@@ -31,7 +32,8 @@ struct DayAgenda {
     var upcoming: [DayEntry] = []
     /// Open entries whose time or day section has ended, oldest first.
     var passed: [DayEntry] = []
-    /// What stays in the day sections and Open area (see `DayViewModel.agenda`).
+    /// Every plan item, for the day sections and Open area. Plan items listed in Up Next or
+    /// Passed are here too (see `DayViewModel.agenda`).
     var sectionItems: [PlanItem] = []
 }
 
@@ -76,11 +78,15 @@ extension DayViewModel {
         return runs
     }
 
-    private enum Slot {
-        case upcoming, passed, section
+    private enum Callout {
+        case upcoming, passed
     }
 
     /// Splits `items`, `events`, and `reminders` between Up Next, Passed, and the day sections.
+    ///
+    /// Every plan item stays in `sectionItems`, so it's always listed in its home section (see
+    /// `segmentItems(_:from:)`) or the Open area. Up Next and Passed are callouts on top of that:
+    /// a plan item in either one is shown there as well.
     ///
     /// Passed (today only) holds things whose moment has gone: plan items with a deadline that
     /// are past it and pending; untimed plan items, recurring (Maintenance) ones included, whose
@@ -94,23 +100,23 @@ extension DayViewModel {
     /// Calendar events that have ended are dropped: they can't be acted on, so they appear
     /// nowhere once over.
     ///
-    /// Everything else stays in its day section: untimed items, plus completed or canceled plan
-    /// items whose time has passed. Reminders without a due time are left out, as the Open area
-    /// shows those.
+    /// Canceled plan items, and completed ones whose time has passed, get no callout. Reminders
+    /// without a due time are left out, as the Open area shows those.
     func agenda(items: [PlanItem], events: [CalendarEvent], reminders: [ReminderItem]) -> DayAgenda {
         var upcoming: [(time: Date, entry: DayEntry)] = []
         var passed: [(time: Date, entry: DayEntry)] = []
         var agenda = DayAgenda()
 
+        agenda.sectionItems = items
         for item in items {
-            switch slot(for: item) {
+            switch callout(for: item) {
             case .upcoming:
                 upcoming.append((item.deadline ?? currentTime, .planItem(item)))
             case .passed:
                 let time = item.deadline ?? item.daySection.map(sectionEndTime) ?? currentTime
                 passed.append((time, .planItem(item)))
-            case .section:
-                agenda.sectionItems.append(item)
+            case nil:
+                break
             }
         }
 
@@ -143,24 +149,32 @@ extension DayViewModel {
         return agenda
     }
 
-    /// The items from `items` that stay in the day sections and Open area, rather than being
-    /// listed in Up Next or Passed. Lets progress counts match what the sections show.
-    func sectionItems(from items: [PlanItem]) -> [PlanItem] {
-        items.filter { slot(for: $0) == .section }
+    /// The day section a plan item lives in: the one it's assigned to, or else the one its
+    /// deadline falls in. Nil for an item with neither, which lives in the Open area.
+    func homeSection(of item: PlanItem) -> DaySection? {
+        item.daySection ?? item.deadline.flatMap(DaySection.containing)
     }
 
-    /// Whether `section` has anything to list: untimed plan items assigned to it, or completed
-    /// ones that came due in it. Calendar events and reminders never count, since they live in
-    /// Up Next or Passed (or, once an event is over, nowhere), and neither do items that moved to
-    /// Up Next or Passed, so a past segment is empty once nothing but completed items are left.
+    /// The plan items from `items` whose home is `section`, whatever their status or time, and
+    /// whether or not Up Next or Passed also lists them. Items without a deadline come first, in
+    /// the order given, then timed ones soonest first.
+    func segmentItems(_ section: DaySection, from items: [PlanItem]) -> [PlanItem] {
+        let home = items.filter { homeSection(of: $0) == section }
+        let timed = home.filter { $0.deadline != nil }
+            .sorted { ($0.deadline!, $0.uuid.uuidString) < ($1.deadline!, $1.uuid.uuidString) }
+        return home.filter { $0.deadline == nil } + timed
+    }
+
+    /// Whether `section` has any plan items to list (see `segmentItems(_:from:)`). Calendar
+    /// events and reminders never count, since they live in Up Next or Passed (or, once an event
+    /// is over, nowhere).
     func hasContent(_ section: DaySection, in agenda: DayAgenda) -> Bool {
-        !sectionPills(section, from: agenda.sectionItems).isEmpty
-            || !deadlineRows(section, from: agenda.sectionItems).isEmpty
+        !segmentItems(section, from: agenda.sectionItems).isEmpty
     }
 
     /// Whether dropping `item` onto `section` (nil = Open) should be accepted. An open item
     /// dropped on a segment that has already ended would immediately count as passed again, so
-    /// that drop is refused rather than shuffling the item back into Passed.
+    /// that drop is refused rather than leaving the item in Passed.
     func canMove(_ item: PlanItem, to section: DaySection?) -> Bool {
         guard let section, item.status == .pending else { return true }
         return !isSectionOver(section)
@@ -186,15 +200,16 @@ extension DayViewModel {
         return leftover == 0 ? "in \(hours)h" : "in \(hours)h \(leftover)m"
     }
 
-    private func slot(for item: PlanItem) -> Slot {
+    /// Whether Up Next or Passed also lists `item`, on top of its home section.
+    private func callout(for item: PlanItem) -> Callout? {
         // Canceled items are never listed as upcoming or passed; they only show (in their
         // section) when the "Completed" filter reveals them.
-        guard item.status != .canceled else { return .section }
+        guard item.status != .canceled else { return nil }
         guard let deadline = item.deadline else {
-            return isSectionMissed(item) ? .passed : .section
+            return isSectionMissed(item) ? .passed : nil
         }
         guard isToday && deadline < currentTime else { return .upcoming }
-        return item.status == .pending ? .passed : .section
+        return item.status == .pending ? .passed : nil
     }
 
     /// Whether `section` has ended, viewing today. The first thing past 7:29 AM is Morning.

@@ -241,13 +241,14 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
     over, sorted by time — Calendar events (until they end), Reminders with a time, and deadline
     plan items — each keeping its own row style. The next timed entry gets a highlighter bar and a
     countdown (`countdownLabel(for:)`), which stays visible while collapsed; with no countdown,
-    the entry count shows while collapsed instead. Collapsing hides both groups. Entries appear
-    here only, not also in a segment. Titled "Scheduled" on future days, which have no Passed
-    area. Respects the View Options toggles and the category filter. Plan items and Reminders are
+    the entry count shows while collapsed instead. Collapsing hides both groups. Up Next is a
+    callout: a plan item listed here also stays in its home segment. Titled "Scheduled" on future
+    days, which have no Passed area. Respects the View Options toggles and the category filter. Plan items and Reminders are
     completable from the list.
   - **Passed** (`passedCard`, today only): pending plan items past their deadline, every Reminder
     past its due time, and untimed pending items — Maintenance ones included — whose segment has
-    ended, oldest first. Plan items are draggable flow pills (italic, with their due time);
+    ended, oldest first. Like Up Next, it's a callout: those plan items also stay in their home
+    segment. Plan items are draggable flow pills (italic, with their due time);
     Reminders stay read-only rows. Context-menu actions: "Move to Now", Cancel; when expanded, bulk
     "Move all to now" and "Cancel all" (with confirmation). Dropping an open item onto an
     already-ended segment is refused. While collapsed, the header shows an on-device AI summary
@@ -255,10 +256,14 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
   - Ended Calendar events appear nowhere (they can't be acted on).
   - **Empty Segments** (View Options, on by default): off hides segments with nothing to list;
     the current segment always stays for its NOW marker and Add item button.
+  - **Segments**: every plan item lives in its home segment (`homeSection(of:)`: its assigned
+    segment, else the one its deadline falls in), whatever its status and whether or not Up Next
+    or Passed also lists it. `segmentItems(_:from:)` lists them as normal pills (tap to edit):
+    untimed ones first, then timed ones soonest first, showing their time. Progress counts and the
+    per-segment AI summaries cover all of them.
   - Partitioning lives in `DayViewModel+Agenda.swift` — `agenda(items:events:reminders:)` returns
-    a `DayAgenda` (`allDay`, Up Next and Passed entries), `sectionItems(from:)` returns what stays in
-    segments — and is covered by `DayAgendaTests`. Segment progress counts exclude items shown in Up
-    Next or Passed, and per-segment AI summaries cover only what remains in each segment.
+    a `DayAgenda` (`allDay`, Up Next and Passed entries, and every plan item in `sectionItems`) —
+    and is covered by `DayAgendaTests`.
 - **Section cards**: flat `Rectangle` (no corner radius) per day segment, black/gray border, hard
   offset shadow. The active section's name (not the whole header) gets the yellow highlighter
   treatment instead of a tinted background.

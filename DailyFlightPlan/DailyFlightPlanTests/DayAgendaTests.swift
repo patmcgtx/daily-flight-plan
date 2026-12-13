@@ -62,7 +62,8 @@ struct DayAgendaTests {
         )
     }
 
-    /// Where `agenda` put the plan item: Up Next, Passed, a day section, or nowhere (nil).
+    /// Where `agenda` lists the plan item: called out in Up Next or Passed, only in its day
+    /// section, or nowhere (nil). An item called out in Up Next or Passed is in its section too.
     private func place(of item: PlanItem, in agenda: DayAgenda) -> Place? {
         if agenda.upcoming.contains(where: { $0.id == DayEntry.planItem(item).id }) { return .upcoming }
         if agenda.passed.contains(where: { $0.id == DayEntry.planItem(item).id }) { return .passed }
@@ -128,23 +129,25 @@ struct DayAgendaTests {
         #expect(place(of: done, in: agenda) == .section)
     }
 
-    @Test("sectionItems keeps whatever stays in a section and drops upcoming timed items and passed ones")
-    func sectionItemsExcludesAgendaItems() {
-        let viewModel = viewModel()
-        let upcomingTimed = item(deadline: time(16), daySection: .afternoon)
-        let passedTimed = item(deadline: time(9), daySection: .morning)
+    @Test("Every plan item stays in sectionItems, including the ones Up Next or Passed calls out")
+    func sectionItemsKeepsEveryPlanItem() {
+        let upcomingTimed = item(deadline: time(16))
+        let passedTimed = item(deadline: time(9))
         let passedUntimed = item(daySection: .morning)
         let passedRoutine = item(daySection: .morning, isRecurring: true)
         let currentInSection = item(daySection: .afternoon)
-        let completedTimedPast = item(deadline: time(9), daySection: .morning, status: .completed)
-        let completedInEndedSection = item(daySection: .morning, status: .completed)
+        let completedTimedPast = item(deadline: time(9), status: .completed)
+        let canceled = item(deadline: time(16), status: .canceled)
         let open = item()
-        let result = viewModel.sectionItems(from: [
+        let all = [
             upcomingTimed, passedTimed, passedUntimed, passedRoutine, currentInSection,
-            completedTimedPast, completedInEndedSection, open,
-        ])
-        #expect(Set(result.map(\.uuid)) == Set(
-            [currentInSection, completedTimedPast, completedInEndedSection, open].map(\.uuid)
+            completedTimedPast, canceled, open,
+        ]
+        let agenda = viewModel().agenda(items: all, events: [], reminders: [])
+        #expect(agenda.sectionItems.map(\.uuid) == all.map(\.uuid))
+        #expect(agenda.upcoming.map(\.id) == [DayEntry.planItem(upcomingTimed).id])
+        #expect(Set(agenda.passed.map(\.id)) == Set(
+            [passedTimed, passedUntimed, passedRoutine].map { DayEntry.planItem($0).id }
         ))
     }
 
@@ -271,7 +274,8 @@ struct DayAgendaTests {
         let agenda = viewModel.agenda(items: [timed, sectioned], events: [pastEvent], reminders: [overdue])
         #expect(agenda.passed.isEmpty)
         #expect(agenda.upcoming.count == 3)
-        #expect(agenda.sectionItems.map(\.uuid) == [sectioned.uuid])
+        // Scheduled only calls the timed item out; its segment still lists it.
+        #expect(agenda.sectionItems.map(\.uuid) == [timed, sectioned].map(\.uuid))
     }
 
     // MARK: Section boundary
@@ -310,7 +314,7 @@ struct DayAgendaTests {
 
     // MARK: Segment content
 
-    @Test("hasContent is true only for a segment holding an untimed plan item or a completed one that came due there; ended events and reminders don't count", arguments: [
+    @Test("hasContent is true only for a segment that is home to a plan item; ended events and reminders don't count", arguments: [
         (section: DaySection.firstThing, expected: false),  // only a completed reminder due 5:00
         (section: DaySection.morning, expected: true),      // completed item due 9:00
         (section: DaySection.midday, expected: false),      // only an ended event at 12:00
@@ -328,14 +332,56 @@ struct DayAgendaTests {
         #expect(viewModel.hasContent(section, in: agenda) == expected)
     }
 
-    @Test("A past segment whose open items moved to Passed has no content left")
-    func hasContentIgnoresPassedItems() {
+    @Test("A past segment keeps its open items, even though Passed calls them out")
+    func hasContentKeepsPassedItems() {
         let viewModel = viewModel()
-        let agenda = viewModel.agenda(
-            items: [item(daySection: .morning), item(deadline: time(9))], events: [], reminders: []
-        )
+        let untimed = item(daySection: .morning)
+        let timed = item(deadline: time(9))
+        let agenda = viewModel.agenda(items: [untimed, timed], events: [], reminders: [])
         #expect(agenda.passed.count == 2)
-        #expect(!viewModel.hasContent(.morning, in: agenda))
+        #expect(viewModel.hasContent(.morning, in: agenda))
+        #expect(viewModel.segmentItems(.morning, from: agenda.sectionItems).map(\.uuid)
+            == [untimed, timed].map(\.uuid))
+    }
+
+    @Test("homeSection is the assigned section, else the one the deadline falls in, else none", arguments: [
+        (daySection: DaySection?.some(.evening), deadlineHour: Int?.none, expected: DaySection?.some(.evening)),
+        (daySection: DaySection?.some(.evening), deadlineHour: Int?.some(9), expected: DaySection?.some(.evening)),
+        (daySection: DaySection?.none, deadlineHour: Int?.some(9), expected: DaySection?.some(.morning)),
+        (daySection: DaySection?.none, deadlineHour: Int?.some(15), expected: DaySection?.some(.afternoon)),
+        (daySection: DaySection?.none, deadlineHour: Int?.none, expected: DaySection?.none),
+    ])
+    func homeSection(daySection: DaySection?, deadlineHour: Int?, expected: DaySection?) {
+        let subject = item(deadline: deadlineHour.map { time($0) }, daySection: daySection)
+        #expect(viewModel().homeSection(of: subject) == expected)
+    }
+
+    @Test("A timed plan item is listed in its home segment whether it's upcoming, passed, completed or canceled", arguments: [
+        (deadlineHour: 15, status: ItemStatus.pending),
+        (deadlineHour: 15, status: ItemStatus.completed),
+        (deadlineHour: 9, status: ItemStatus.pending),
+        (deadlineHour: 9, status: ItemStatus.completed),
+        (deadlineHour: 9, status: ItemStatus.canceled),
+    ])
+    func timedItemStaysInHomeSegment(deadlineHour: Int, status: ItemStatus) throws {
+        let viewModel = viewModel()
+        let subject = item(deadline: time(deadlineHour), status: status)
+        let agenda = viewModel.agenda(items: [subject], events: [], reminders: [])
+        let home = try #require(DaySection.containing(time(deadlineHour)))
+        #expect(viewModel.segmentItems(home, from: agenda.sectionItems).map(\.uuid) == [subject.uuid])
+    }
+
+    @Test("segmentItems lists untimed items first in the order given, then timed ones soonest first")
+    func segmentItemsOrder() {
+        let firstUntimed = item(daySection: .afternoon)
+        let lateTimed = item(deadline: time(16))
+        let secondUntimed = item(daySection: .afternoon, isRecurring: true)
+        let earlyTimed = item(deadline: time(13))
+        let elsewhere = item(daySection: .evening)
+        let result = viewModel().segmentItems(
+            .afternoon, from: [lateTimed, firstUntimed, elsewhere, earlyTimed, secondUntimed]
+        )
+        #expect(result.map(\.uuid) == [firstUntimed, secondUntimed, earlyTimed, lateTimed].map(\.uuid))
     }
 
     // MARK: Passed summary prompt
