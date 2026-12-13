@@ -253,7 +253,7 @@ extension DayViewModel {
         }
         if matchAll {
             let required = Set(names)
-            return [section(names.formatted(.list(type: .and))) {
+            return [section(names.joined(separator: " + ")) {
                 required.isSubset(of: contextNames($0))
             }]
         }
@@ -295,7 +295,7 @@ extension DayViewModel {
 
 /// One context's part of focus mode's list (see `DayViewModel.focusSections`).
 struct FocusSection: Identifiable {
-    /// The context's name, or in match-all mode the combined names ("Home and Work").
+    /// The context's name, or in match-all mode the combined names ("Home + Work").
     var title: String
     /// The items to show, in focus order.
     var items: [PlanItem]

@@ -506,7 +506,7 @@ struct DayAgendaTests {
             contexts: ["Work", "Home"], matchAll: true, items: [both], raw: [both, workOnly]
         )
         #expect(sections.count == 1)
-        #expect(sections[0].title == ["Home", "Work"].formatted(.list(type: .and)))
+        #expect(sections[0].title == "Home + Work")
         #expect(sections[0].items.map(\.uuid) == [both.uuid])
         #expect(sections[0].total == 1)
     }

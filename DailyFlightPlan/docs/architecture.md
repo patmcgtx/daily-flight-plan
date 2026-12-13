@@ -263,7 +263,7 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
     day, `focusView` replaces Up Next, Passed, the segment cards and Open with a "Context" row
     (with an exit button that clears the selection) and one card per selected context, in name
     order (`DayViewModel.focusSections`). An item with several selected contexts is listed in each
-    of their cards. In match-all mode there's one combined card ("Home and Work"), since every
+    of their cards. In match-all mode there's one combined card ("Home + Work"), since every
     item has every selected context. Each card's header reads e.g. "WORK · 3 OF 7 DONE", counting
     completed items even while they're hidden, or "WORK · NO ITEMS". Pills are ordered by
     `focusItems(_:)` (open flagged items first, then segment order; untimed before timed within a

@@ -1033,7 +1033,7 @@ everything you can do in that context right now, whatever the time of day. Open 
     one header, each selected context gets its own card, in name order, with its own header and
     progress ("WORK · 3 OF 7 DONE", or "WORK · NO ITEMS" when it has none). An item with several
     selected contexts is listed in each of their cards. In match-all mode there's one combined
-    card ("Home and Work"), since every item would be in every card. A shared "Context" row above
+    card ("Home + Work"), since every item would be in every card. A shared "Context" row above
     the cards holds the exit button, which clears the selection.
   - No Add item button or drag-and-drop in focus mode: a new item would have no context, and
     there are no segments to drop on.
