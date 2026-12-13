@@ -954,26 +954,9 @@ same date at once). Every day should now start fresh by default; nothing moves a
   together with Maintenance's paper treatment (Phase 0.2.8) so both tabs share the same extracted
   components.
 
-### Phase 0.2.11 — Cockpit Compaction *(priority — do next)*
+### ✅ Phase 0.2.11 — Cockpit Compaction
 Small, self-contained, and it's friction on the screen used most every day, so it goes ahead of
 the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
-- **Tech prep (do first): split `CockpitView` into per-mode views**: `CockpitView.swift` is ~1,800
-  lines in one struct, with each specialized layout as a private `some View` function. Extract
-  each one that's a distinct mode or card into its own SwiftUI view (file under
-  `Views/Cockpit/`), passing the data it needs rather than reaching into `CockpitView` state:
-  - the past-day Flight Report (`pastDayReportView`, `reportItemRow`)
-  - the future-day layout (Up Next titled "Scheduled", no Passed)
-  - the live today layout and its cards: `upNextCard`, `passedCard`, `agendaRow`, `openCard`
-  - the flight status card (`flightStatusCard`, `flightNameField`, `destinationField`,
-    `paperProgressBox`, `briefingRow`, `routeIntentionsLine`)
-  - the date header (`dayLabel`, `dayLabelText`, `dayArrowButton`)
-  - and, when it's built, Category Focus Mode's flat view (Phase 0.2.12)
-
-  `CockpitView` then just picks which mode to show for the selected date and filters. A pure
-  refactor: no visual or behavior changes, existing tests stay green. Doing it first makes the
-  compaction work below, Focus Mode, and the Mac layout (Phase 0.3.6) touch small files instead
-  of one big one. Covers the Cockpit part of Phase 1.0.4's "check and clean up file and class
-  organization".
 - ✅ **Merge "Today" (all-day events) and "Up Next" into one section**: the two collapsible areas
   added in Phase 0.2.5 stacked two full headers above the day segments and took too much vertical
   space. `allDayCard` is gone; `upNextCard(allDay:timed:)` lists all-day events first (no time),
@@ -1000,14 +983,10 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   (down from about 44 pt), but its tap area reaches up into the page's 16 pt gap above
   (`ExtendedHitArea`, a `contentShape`), so it's still a 44 pt touch target. VoiceOver reads the
   title, countdown and entry count.
-- **Compact past-day Flight Report**: past days (Phase 0.2.5's `pastDayReportView`) render items
-  at the same prominent size as the live day, which is too much for a read-only recap. Shrink the
-  item text (e.g. footnote/caption instead of body) and tighten the row/pill spacing so a whole
-  day fits on screen with little or no scrolling. Look at the rest of the past-day layout while
-  there (flight card, section headers) for anything else that can be smaller or dropped. Still
-  scale with Dynamic Type — use a smaller text style, not a fixed point size.
+- **Moved out** *(2026-12-13)*: splitting `CockpitView` into per-mode views went to Phase 1.0.4
+  (Tech Debt), and compacting the past-day Flight Report went to Phase 1.0.2 (Fit and Finish).
 
-### Phase 0.2.12 — Category Focus Mode *(priority — after 0.2.11)*
+### Phase 0.2.12 — Category Focus Mode *(priority — do next)*
 Turn category selection into a "focus mode": pick "Laptop", "Home" or "Out and About" and see
 everything you can do in that context right now, whatever the time of day.
 - **Flat view while a category is selected**: when the Cockpit's category filter
@@ -1235,6 +1214,13 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
 ### Phase 1.0.2 — Fit and Finish
 - Address findings from Phase 0.1.14 usability testing
 - Bug fixes, UX tweaks, visual polish
+- **Compact past-day Flight Report** *(moved here from Phase 0.2.11)*: past days (Phase 0.2.5's
+  `pastDayReportView`) render items at the same prominent size as the live day, which is too much
+  for a read-only recap. Shrink the item text (e.g. footnote/caption instead of body) and tighten
+  the row/pill spacing so a whole day fits on screen with little or no scrolling. Look at the rest
+  of the past-day layout while there (flight card, section headers) for anything else that can be
+  smaller or dropped. Still scale with Dynamic Type — use a smaller text style, not a fixed point
+  size.
 - **Categories rework?** Make the categories selector work just like MapsPlus? It's really nice in
   MapsPlus. Decide this together with the Phase 0.3.5 projects spike, which asks the same "fuller
   category management" question.
@@ -1351,10 +1337,27 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   after the Paper Plan view replaced it, in case it was worth reviving. If nobody's gone back to
   it by now, remove `FlightPlanView.swift` and the commented-out tab entry outright instead of
   carrying dead code forward.
+- **Split `CockpitView` into per-mode views** *(moved here from Phase 0.2.11)*: `CockpitView.swift`
+  is ~1,800 lines in one struct, with each specialized layout as a private `some View` function.
+  Extract each one that's a distinct mode or card into its own SwiftUI view (file under
+  `Views/Cockpit/`), passing the data it needs rather than reaching into `CockpitView` state:
+  - the past-day Flight Report (`pastDayReportView`, `reportItemRow`)
+  - the future-day layout (Up Next titled "Scheduled", no Passed)
+  - the live today layout and its cards: `upNextCard`, `passedCard`, `agendaRow`, `openCard`
+  - the flight status card (`flightStatusCard`, `flightNameField`, `destinationField`,
+    `paperProgressBox`, `briefingRow`, `routeIntentionsLine`)
+  - the date header (`dayLabel`, `dayLabelText`, `dayArrowButton`)
+  - and, when it's built, Category Focus Mode's flat view (Phase 0.2.12)
+
+  `CockpitView` then just picks which mode to show for the selected date and filters. A pure
+  refactor: no visual or behavior changes, existing tests stay green. Consider pulling it forward
+  ahead of Focus Mode (Phase 0.2.12) or the Mac layout (Phase 0.3.6), so they touch small files
+  instead of one big one. Covers the Cockpit part of the "check and clean up file and class
+  organization" bullet below.
 - Audit and fix architectural issues — too much logic in views that belongs in view models, or view
   model logic that belongs in services
 - Check and clean up file and class organization; update the architecture doc (the Cockpit
-  split into per-mode views is pulled forward to Phase 0.2.11)
+  split into per-mode views is its own bullet above)
 - Architecture review & refactor
 - **Rename code to match final view names**: Rename day "section" to "segment" in the code. Also
   check backing code for Timeline view, Day view, etc.

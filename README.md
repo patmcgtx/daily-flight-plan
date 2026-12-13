@@ -79,7 +79,7 @@ I turned a Day One routine I'd refined for years into a native iOS app: a Figma 
 
 ## Concept
 
-Combines one-off and recurring tasks, organized into six time-of-day segments (First Thing, Morning, Midday, Afternoon, Evening, Bedtime). The Cockpit puts time-specific commitments first: an **Up Next** list gathers every timed Calendar event, Reminder and deadline item, with a countdown on the next one, while all-day events get their own card above it. Items whose moment has gone (a missed deadline, or an untimed item in a segment that has ended) move into a quiet **Passed** area, where you can move them to now or cancel them in bulk. For now, a timed plan item listed in Up Next or Passed is shown only there, not in its segment; Phase 0.2.11 will also show open timed items in their home segment. Everything else stays in its segment: items assigned to a segment appear in a horizontal flow, routine ("Maintenance") items get their own row, and items with no time at all land in an "Open" area at the bottom. A "now" bar tracks your current position in the day. Past days become a read-only **Flight Report**, and future days show a "Scheduled" list of what's already timed.
+Combines one-off and recurring tasks, organized into six time-of-day segments (First Thing, Morning, Midday, Afternoon, Evening, Bedtime). The Cockpit puts time-specific commitments first: an **Up Next** list gathers every timed Calendar event, Reminder and deadline item, with a countdown on the next one, and all-day events listed first. Items whose moment has gone (a missed deadline, or an untimed item in a segment that has ended) are also listed in a quiet **Passed** area, where you can move them to now or cancel them in bulk. Up Next and Passed only call items out: every plan item also stays in its home segment (the one it's assigned to, or the one its time falls in). In a segment, items appear in a horizontal flow, routine ("Maintenance") items get their own row, and items with no time at all land in an "Open" area at the bottom. A "now" bar tracks your current position in the day. Past days become a read-only **Flight Report**, and future days show a "Scheduled" list of what's already timed.
 
 ## Tech stack
 
@@ -108,16 +108,15 @@ Combines one-off and recurring tasks, organized into six time-of-day segments (F
     persisted and synced), "Next up at HH:MM", and a Route/Intentions line listing all six day
     segments, bolding each once fully complete
   - Briefing row: live clock, live countdown to midnight, and outstanding-flagged-item count
-  - **All Day** card: all-day Calendar events, collapsible
-  - **Up Next**: every timed entry that isn't over — Calendar events, timed Reminders, and deadline
-    plan items — in one list sorted by time; the next one gets a highlighter bar and a countdown.
-    Plan items and Reminders stay completable from the list. On future days it's titled
-    "Scheduled"
+  - **Up Next**: all-day Calendar events first, then every timed entry that isn't over — Calendar
+    events, timed Reminders, and deadline plan items — sorted by time, under a small collapsible
+    header; the next one gets a highlighter bar and a countdown. Plan items and Reminders stay
+    completable from the list. On future days it's titled "Scheduled"
   - **Passed** (today only): open items whose moment has gone, oldest first, with an AI summary
     when collapsed; "Move to Now" per item, plus "Move all to now" and "Cancel all"
-  - Collapsible segment cards with per-segment progress ring (`completed/total`, excluding items
-    shown in Up Next or Passed); regular items and routine ("Maintenance", wrench icon) items
-    flow in separate rows
+  - Collapsible segment cards with per-segment progress ring (`completed/total`, counting every
+    item in the segment, including ones Up Next or Passed also lists); regular items and routine
+    ("Maintenance", wrench icon) items flow in separate rows, and timed items show their time
   - Notes indicator icon on pills when notes are populated
   - Drag-and-drop items between segment cards; drop on the Open card to clear segment assignment
   - Past days show a read-only **Flight Report** instead: Completed, Missed and Canceled items,
@@ -159,7 +158,7 @@ Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+
 - Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring days, categories)
 - Long-press any item for a context menu: cancel, defer to tomorrow, edit
 - Recurring habit templates with weekday picker; per-day instances materialized lazily
-- Deadline-based items appear in Up Next; once a deadline passes, a still-open item moves to Passed
+- Deadline-based items appear in Up Next and in their segment; once a deadline passes, a still-open item is listed in Passed instead of Up Next
 - Filtering: a View Options menu (flagged, completed, maintenance, calendar, reminders) and a separate category picker on the Cockpit; a filter sheet on Maintenance and Nav Log
 - **Markdown / text import**: paste any text (e.g. a Things export) → Foundation Models parses titles, sections, and recurring schedules → review list with swipe-to-delete → commit or cancel
 - **Markdown export**: a toolbar action on the Cockpit and Maintenance tabs renders items as Markdown (title, flagged/completion status, categories, notes, plus day-segment grouping and — on Maintenance — schedule grouping) in a sheet with a Preview/Raw toggle, one-tap Copy, and a `ShareLink` (AirDrop, Messages, Save to Files, etc.)
@@ -227,8 +226,8 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.8 | Maintenance refinements + paper treatment |
 | 0.2.9 | Missed items review & pull-forward |
 | 0.2.10 | Nav Log refinements + paper treatment (all days, search, filters shipped; paper treatment open) |
-| 0.2.11 | Cockpit compaction — split `CockpitView` into per-mode views, merge Today + Up Next, compact past days *(next)* |
-| 0.2.12 | Category focus mode — flat, segment-free view of one category; consider renaming Categories |
+| 0.2.11 | ✅ Cockpit compaction — merge all-day events into Up Next, smaller header, timed items stay in their segment |
+| 0.2.12 | Category focus mode — flat, segment-free view of one category; consider renaming Categories *(next)* |
 
 **Version 0.3** expands device support and adds missing features:
 
@@ -246,9 +245,9 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | Phase | Description |
 |-------|-------------|
 | 1.0.1 | Full-app UX audit |
-| 1.0.2 | Fit and finish (accessibility, haptics, celebration, localization, iCloud status) |
+| 1.0.2 | Fit and finish (accessibility, haptics, celebration, localization, iCloud status, compact past days) |
 | 1.0.3 | Performance & stability audit (startup, tap and animation latency, Instruments) |
-| 1.0.4 | Tech debt (model split, dead-code removal, renames, view and UI tests) — start with the structural items |
+| 1.0.4 | Tech debt (model split, `CockpitView` split, dead-code removal, renames, view and UI tests) — start with the structural items |
 | 1.0.5 | Beta testing (after CloudKit schema initialization) |
 
 See [`docs/implementation-plan.md`](DailyFlightPlan/docs/implementation-plan.md) for full details including Future Plans (Siri, Widgets, Apple Watch, In-App Purchases POC).
