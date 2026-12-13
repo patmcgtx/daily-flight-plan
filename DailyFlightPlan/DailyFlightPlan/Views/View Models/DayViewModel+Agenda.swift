@@ -230,6 +230,36 @@ extension DayViewModel {
             .map(\.element)
     }
 
+    /// Splits focus mode's items into one section per selected context, in name order. An item
+    /// with several selected contexts is listed under each. In match-all mode every item has
+    /// every selected context, so there's one combined section instead.
+    ///
+    /// `items` is what the list shows (already filtered); `raw` is every item on the day, for the
+    /// progress counts, which include completed items the list may hide. A context with no items
+    /// still gets a section, with a total of zero.
+    func focusSections(
+        contexts: [String], matchAll: Bool, items: [PlanItem], raw: [PlanItem]
+    ) -> [FocusSection] {
+        let names = contexts.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        func contextNames(_ item: PlanItem) -> Set<String> {
+            Set((item.categories ?? []).map(\.name))
+        }
+        func section(_ title: String, where matches: (PlanItem) -> Bool) -> FocusSection {
+            let progress = focusProgress(raw.filter(matches))
+            return FocusSection(
+                title: title, items: focusItems(items.filter(matches)),
+                done: progress.done, total: progress.total
+            )
+        }
+        if matchAll {
+            let required = Set(names)
+            return [section(names.formatted(.list(type: .and))) {
+                required.isSubset(of: contextNames($0))
+            }]
+        }
+        return names.map { name in section(name) { contextNames($0).contains(name) } }
+    }
+
     /// Focus mode's progress: completed items out of all the non-canceled ones in `items`.
     /// Pass every item in focus, including completed ones the list itself hides.
     func focusProgress(_ items: [PlanItem]) -> (done: Int, total: Int) {
@@ -261,6 +291,20 @@ extension DayViewModel {
             second: 59, of: currentTime
         ) ?? currentTime
     }
+}
+
+/// One context's part of focus mode's list (see `DayViewModel.focusSections`).
+struct FocusSection: Identifiable {
+    /// The context's name, or in match-all mode the combined names ("Home and Work").
+    var title: String
+    /// The items to show, in focus order.
+    var items: [PlanItem]
+    /// Completed items, counted from everything in the context, including hidden ones.
+    var done: Int
+    /// Non-canceled items in the context, including hidden ones.
+    var total: Int
+
+    var id: String { title }
 }
 
 /// What the Cockpit lists for a day that's over: a read-only record of its plan items, rather

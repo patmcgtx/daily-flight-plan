@@ -238,12 +238,11 @@ struct CockpitView: View {
                 } else if categoriesActive {
                     // Focus mode: the selected contexts' items as one flat list, with no
                     // segments, Up Next, Passed, NOW marker, Calendar events or Reminders.
-                    focusView(
-                        items: viewModel.focusItems(items),
-                        progress: viewModel.focusProgress(
-                            categorySelectionService?.filterItems(raw) ?? raw
-                        )
-                    )
+                    focusView(sections: viewModel.focusSections(
+                        contexts: Array(categorySelectionService?.selectedNames ?? []),
+                        matchAll: categorySelectionService?.filterMode == .matchAll,
+                        items: items, raw: raw
+                    ))
                 } else {
                     if !agenda.allDay.isEmpty || !agenda.upcoming.isEmpty {
                         upNextCard(allDay: agenda.allDay, timed: agenda.upcoming)
@@ -1250,36 +1249,16 @@ struct CockpitView: View {
 
     // MARK: - Focus mode
 
-    /// The selected contexts, read as a list: "Laptop or Home" when matching any of them,
-    /// "Laptop and Home" when matching all.
-    private var focusTitle: String {
-        let names = (categorySelectionService?.selectedNames ?? []).sorted {
-            $0.localizedStandardCompare($1) == .orderedAscending
-        }
-        let matchAll = categorySelectionService?.filterMode == .matchAll
-        return names.formatted(.list(type: matchAll ? .and : .or))
-    }
-
-    /// Focus mode's page: a header naming the contexts in focus with their progress and a way
-    /// out, above every matching item as pills in one flat card. `items` is already filtered and
-    /// in focus order; `progress` counts completed items even when they're hidden.
-    private func focusView(items: [PlanItem], progress: (done: Int, total: Int)) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Context")
-                        .font(CockpitStyle.mono(.caption2, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.muted)
-                    Text("\(focusTitle) · \(progress.done) of \(progress.total) done")
-                        .font(CockpitStyle.mono(.headline, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.ink)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(
-                    "Context: \(focusTitle), \(progress.done) of \(progress.total) done"
-                )
+    /// Focus mode's page: a "Context" row with a way out, above one card per selected context
+    /// (see `DayViewModel.focusSections`), each with its own progress and its items as pills.
+    private func focusView(sections: [FocusSection]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text("Context")
+                    .font(CockpitStyle.mono(.caption2, weight: .bold))
+                    .cockpitUppercase()
+                    .foregroundStyle(CockpitStyle.muted)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button {
                     withAnimation(.spring(duration: 0.3)) {
@@ -1297,28 +1276,54 @@ struct CockpitView: View {
                 .accessibilityHint("Shows the whole day again, by segment")
             }
             .padding(.leading, 16)
+            // The row is mostly empty space, so let the cards sit closer underneath it.
+            .padding(.bottom, -8)
 
-            VStack(alignment: .leading, spacing: 0) {
-                if items.isEmpty {
-                    Text("Nothing to do in this context today")
-                        .font(CockpitStyle.mono(.subheadline))
-                        .foregroundStyle(CockpitStyle.muted)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                } else {
-                    HFlow(spacing: 8) {
-                        ForEach(items) { item in
-                            paperPill(item, isPassed: viewModel.isPassed(item))
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
+            ForEach(sections) { section in
+                focusSectionCard(section)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { Rectangle().fill(CockpitStyle.surface) }
-            .overlay { Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5) }
         }
+    }
+
+    /// One context's card: "WORK · 3 OF 7 DONE" (or "WORK · NO ITEMS") over its pills.
+    private func focusSectionCard(_ section: FocusSection) -> some View {
+        let status = section.total == 0
+            ? "No items" : "\(section.done) of \(section.total) done"
+        // Items exist but none are showing: all done with completed hidden, or filtered out.
+        let emptyNote: String? = section.total > 0 && section.items.isEmpty
+            ? (section.done == section.total ? "All done" : "Nothing matches the current filters")
+            : nil
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("\(section.title) · \(status)")
+                .font(CockpitStyle.mono(.headline, weight: .bold))
+                .cockpitUppercase()
+                .foregroundStyle(section.total == 0 ? CockpitStyle.muted : CockpitStyle.ink)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .accessibilityLabel("\(section.title), \(status)")
+                .accessibilityAddTraits(.isHeader)
+
+            if !section.items.isEmpty {
+                Rectangle().fill(CockpitStyle.border).frame(height: 1)
+                HFlow(spacing: 8) {
+                    ForEach(section.items) { item in
+                        paperPill(item, isPassed: viewModel.isPassed(item))
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            } else if let emptyNote {
+                Rectangle().fill(CockpitStyle.border).frame(height: 1)
+                Text(emptyNote)
+                    .font(CockpitStyle.mono(.subheadline))
+                    .foregroundStyle(CockpitStyle.muted)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { Rectangle().fill(CockpitStyle.surface) }
+        .overlay { Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5) }
     }
 
     /// A highlighter chip in the Up Next header (the countdown, or the entry count).

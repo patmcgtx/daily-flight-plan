@@ -1014,6 +1014,7 @@ everything you can do in that context right now, whatever the time of day. Open 
 - **Clearly in a mode**: a focus header shows which contexts are in focus and their progress,
   e.g. "LAPTOP · 3 OF 7 DONE", with a one-tap way to leave focus mode and get the segmented day
   back. The count includes completed items even while they're hidden, like segment progress.
+  (Built as one card per context; see the implementation notes below.)
 - **Cockpit only**: Nav Log and Maintenance keep their filter sheets' category filter as is. The
   Cockpit's category selection stays separate from theirs.
 - **Rename "Categories" to "Context" in the UI**: "Context" (GTD's term for where or with what you
@@ -1023,13 +1024,17 @@ everything you can do in that context right now, whatever the time of day. Open 
   Debt), as with the tab renames (see the Naming note at the top of this plan).
 
 - **Implementation notes** *(2026-12-13)*: `focusView` in `CockpitView`, backed by
-  `DayViewModel.focusItems(_:)`, `isPassed(_:)` and `focusProgress(_:)` (covered in
-  `DayAgendaTests`). Deviations and details:
+  `DayViewModel.focusSections(...)`, `focusItems(_:)`, `isPassed(_:)` and `focusProgress(_:)`
+  (covered in `DayAgendaTests`). Deviations and details:
   - Focus mode also applies on **future days** (the selected day's items, as decided), not only
     today. Past days keep the Flight Report.
   - Only *open* flagged items go to the top; a completed flagged item stays in segment order.
-  - The header names the contexts as a list: "Laptop or Home" in match-any mode, "Laptop and
-    Home" in match-all mode. The exit button clears the selection.
+  - **One card per selected context** *(added after first try)*: rather than a single list under
+    one header, each selected context gets its own card, in name order, with its own header and
+    progress ("WORK · 3 OF 7 DONE", or "WORK · NO ITEMS" when it has none). An item with several
+    selected contexts is listed in each of their cards. In match-all mode there's one combined
+    card ("Home and Work"), since every item would be in every card. A shared "Context" row above
+    the cards holds the exit button, which clears the selection.
   - No Add item button or drag-and-drop in focus mode: a new item would have no context, and
     there are no segments to drop on.
   - Not renamed: the Markdown export's "Categories:" field (`DayPlanMarkdownExporter`,

@@ -120,8 +120,8 @@ Combines one-off and recurring tasks, organized into six time-of-day segments (F
   - Notes indicator icon on pills when notes are populated
   - Drag-and-drop items between segment cards; drop on the Open card to clear segment assignment
   - **Context focus mode**: choosing one or more contexts (e.g. "Laptop", "Home") swaps the
-    segments for one flat list of the day's matching items, flagged first, under a header like
-    "LAPTOP · 3 OF 7 DONE" with a one-tap exit. Up Next, Passed, Calendar events and Reminders
+    segments for one card per context, each a flat list of the day's matching items, flagged
+    first, under a header like "LAPTOP · 3 OF 7 DONE"; a one-tap exit returns to the segments. Up Next, Passed, Calendar events and Reminders
     are hidden while in focus
   - Past days show a read-only **Flight Report** instead: Completed, Missed and Canceled items,
     with no Add button, NOW marker, Calendar events or Reminders
