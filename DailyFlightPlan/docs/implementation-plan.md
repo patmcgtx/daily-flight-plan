@@ -777,6 +777,19 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
 - Cancel/reschedule notifications when item is edited, completed, canceled, or deferred
 - Notification times respect custom day section boundaries from Phase 0.3.1 (Settings), once that
   ships
+- **App icon badge for passed items**: the badge shows how many of today's items are in Passed
+  (Phase 0.2.5's definition: open plan items past their deadline or whose segment has ended), so
+  you can see what slipped without opening the app.
+  - Needs badge permission (`UNAuthorizationOptions.badge`); ask alongside the notification
+    permission above. Set with `UNUserNotificationCenter.setBadgeCount(_:)`.
+  - The count changes as time passes, not just when the app is open: an item becomes passed at its
+    deadline or when its segment ends. Plan for updating it then — e.g. schedule silent local
+    notifications that carry the new badge count at each of today's transition times, and
+    recompute on every save, on launch/foreground, and at midnight (when it resets to 0).
+  - Open questions: count Reminders past their due time too, or plan items only? Include
+    Maintenance items? Should there be a setting to turn the badge off (Phase 0.3.1)?
+  - Keep it in sync across devices: a completion on the Mac should clear the iPhone's badge once
+    iCloud sync delivers it (recompute on the remote-change notification).
 
 ### Phase 0.2.7 - Import UX Refinements
 - **Flag dups on import**: This seems to be a common source of dups - re-importing items from
@@ -819,7 +832,8 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
 - **Addition (decided during catch-up planning)**: scope beyond "match the paper aesthetic" is
   still open. **Sequencing:** do this together with Nav Log's paper treatment in Phase 0.2.10 —
   factor the shared styling components (cards, headers, rows) out of `CockpitView` once and apply
-  them to both tabs, rather than restyling each separately and reconciling afterward.
+  them to both tabs, rather than restyling each separately and reconciling afterward. iOS/iPad
+  only — the Mac drops the paper look (Phase 0.3.6).
 - **Show only segments that actually have a routine**:get rid of all those empty segments; it's a
   lot when combined with all the day combos.
 
@@ -940,6 +954,71 @@ same date at once). Every day should now start fresh by default; nothing moves a
   together with Maintenance's paper treatment (Phase 0.2.8) so both tabs share the same extracted
   components.
 
+### Phase 0.2.11 — Cockpit Compaction *(priority — do next)*
+Small, self-contained, and it's friction on the screen used most every day, so it goes ahead of
+the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
+- **Tech prep (do first): split `CockpitView` into per-mode views**: `CockpitView.swift` is ~1,800
+  lines in one struct, with each specialized layout as a private `some View` function. Extract
+  each one that's a distinct mode or card into its own SwiftUI view (file under
+  `Views/Cockpit/`), passing the data it needs rather than reaching into `CockpitView` state:
+  - the past-day Flight Report (`pastDayReportView`, `reportItemRow`)
+  - the future-day layout (Up Next titled "Scheduled", no Passed)
+  - the live today layout and its cards: `allDayCard`, `upNextCard`, `passedCard`, `agendaRow`,
+    `openCard`
+  - the flight status card (`flightStatusCard`, `flightNameField`, `destinationField`,
+    `paperProgressBox`, `briefingRow`, `routeIntentionsLine`)
+  - the date header (`dayLabel`, `dayLabelText`, `dayArrowButton`)
+  - and, when it's built, Category Focus Mode's flat view (Phase 0.2.12)
+
+  `CockpitView` then just picks which mode to show for the selected date and filters. A pure
+  refactor: no visual or behavior changes, existing tests stay green. Doing it first makes the
+  compaction work below, Focus Mode, and the Mac layout (Phase 0.3.6) touch small files instead
+  of one big one. Covers the Cockpit part of Phase 1.0.4's "check and clean up file and class
+  organization".
+- **Merge "Today" (all-day events) and "Up Next" into one section**: the two collapsible areas
+  added in Phase 0.2.5 (`allDayCard` and `upNextCard` in `CockpitView`) stack two full headers
+  above the day segments and take too much vertical space. Combine them into a single section,
+  with all-day events listed first (no time) and then the timed entries. Keep the next item's
+  highlighter bar and countdown. Open questions: what to title the merged section (and how it
+  reads on future days, where Up Next is "Scheduled" and all-day is "All Day"), and whether
+  collapsing hides both groups or just the timed ones.
+- **Minimize the section heading**: make the merged header smaller and lighter than a day
+  segment's (e.g. a single caption-size line), while keeping the collapse chevron and the
+  countdown chip visible when collapsed. Check that it still meets touch-target and VoiceOver
+  requirements.
+- **Compact past-day Flight Report**: past days (Phase 0.2.5's `pastDayReportView`) render items
+  at the same prominent size as the live day, which is too much for a read-only recap. Shrink the
+  item text (e.g. footnote/caption instead of body) and tighten the row/pill spacing so a whole
+  day fits on screen with little or no scrolling. Look at the rest of the past-day layout while
+  there (flight card, section headers) for anything else that can be smaller or dropped. Still
+  scale with Dynamic Type — use a smaller text style, not a fixed point size.
+
+### Phase 0.2.12 — Category Focus Mode *(priority — after 0.2.11)*
+Turn category selection into a "focus mode": pick "Laptop", "Home" or "Out and About" and see
+everything you can do in that context right now, whatever the time of day.
+- **Flat view while a category is selected**: when the Cockpit's category filter
+  (`CategoriesToolbarButton`, Phase 0.2.5) has one or more categories selected, drop the day
+  segments and show the matching items as one flat list. Today, the filter only hides segments
+  with no matches (Phase 0.2.5's search bullet); this replaces that with a layout built for the
+  context instead of the clock.
+- **Clearly in a mode**: the header shows which categories are in focus, with a one-tap way to
+  leave focus mode and get the segmented day back.
+- **Open questions**:
+  - Which items: today's only, or also overdue/passed items and items from upcoming days (as long
+    as they're open)? A focus session is about what you can do *now*, which argues for including
+    overdue ones.
+  - Sort order: by segment and then time (so the original plan order still shows through), by
+    flagged first, or manual?
+  - Calendar events and Reminders have no categories, so they'd drop out. Is that right, or
+    should timed events still show as a slim strip so a focus session doesn't run into a meeting?
+  - What happens to Up Next / Passed, the progress box, and the NOW marker while in focus mode?
+  - Does Nav Log or Maintenance get the same treatment, or is it Cockpit only?
+- **Consider renaming "Categories"** *(name TBD)*: with focus mode, "Context" (GTD's term for
+  where or with what you can do a task) or "Focus Mode" may describe them better than
+  "Categories". Decide before shipping focus mode so the UI, the toolbar button, and the docs use
+  one name. User-facing name first; code type names (`Category`, `CategoriesSelectFlow`) can
+  stay, as with the tab renames (see the Naming note at the top of this plan).
+
 ---
 
 ## Version 0.3 — Settings & Device Expansion
@@ -947,7 +1026,8 @@ same date at once). Every day should now start fresh by default; nothing moves a
 Adds the features needed before wider release: user-configurable settings (Calendar/Reminders
 selection, section time boundaries), rich item content (web links and photos), a full iPad layout
 with adaptive split view, a general sharing/export pass (including the Routine Markdown import
-flow), and a spike on whether projects are needed alongside categories.
+flow), a spike on whether projects are needed alongside categories, and a Mac-specific planning
+design (Phase 0.3.6).
 
 ### Phase 0.3.1 — Settings
 - `SettingsView` navigated to from ⚙ button
@@ -1048,6 +1128,42 @@ A general look at sharing across the app, rather than one-off share buttons per 
 - Does this work with or replace categories? In theory, you could use a category as a project.
 - So maybe categories instead of projects, but fuller/dedicated category management?
 
+### Phase 0.3.6 — Mac as the Planning App
+Lean into the core workflow (see Phase 0.1.17): **plan the day on the Mac, execute it on the
+iPhone**. Today the Mac build is the iPhone UI in a window. Give it its own design instead: a
+normal-looking Mac app built for planning, without the "paper plan" look.
+
+Two parts. Part 1 is small and independent, so it can ship early on its own. Part 2 is the big
+one and needs a design pass (mocks) before code.
+
+- **Part 1 — Mac menus and keyboard shortcuts**
+  - Real menu bar commands (SwiftUI `.commands` / `CommandMenu`) instead of hidden zero-size
+    buttons, so every shortcut is discoverable in the menus. Replaces the "Mac menu bar
+    integration + window minimum size" bullet formerly in Phase 1.0.1.
+  - **Cmd+F** for Find in every view. The Cockpit already has a hidden Cmd+F button (Phase 0.2.5);
+    move it to the Edit ▸ Find menu and make it work in Maintenance and Nav Log too.
+  - **Cmd+Left / Cmd+Right** for previous / next day, **Cmd+T** to go to today.
+  - Others to consider: Cmd+N new item, Cmd+I import, Cmd+E export day, Delete to delete the
+    selected item, Space or Return to complete/edit it, Cmd+, for Settings.
+  - A sensible minimum window size.
+- **Part 2 — Mac planning layout**
+  - **Native Mac look**: standard sidebar, lists/tables, toolbar and inspector instead of the
+    paper-plan cards. Use the system materials and controls; keep the app's accent color and
+    icons so it's still recognizably the same app.
+  - **Built for planning, not executing**: room to see and arrange more than one day — e.g. a
+    sidebar of days (or a week strip), the selected day's segments in the main area, and an
+    inspector for the selected item's details. Easy multi-select, drag between days and
+    segments, and bulk actions (move, categorize, flag). Live execution features matter less
+    here (NOW marker, countdown, Passed).
+  - **Shared logic, separate views**: keep `DayViewModel` and the services shared; add
+    Mac-specific views behind `#if os(macOS)` (or a separate view tree) rather than more
+    conditionals inside `CockpitView`.
+  - **Effect on other phases**: the paper treatment phases (0.2.8 Maintenance, 0.2.10 Nav Log)
+    become iOS/iPad only. Phase 0.3.3 (iPad) should decide whether iPad on a regular width
+    borrows this planning layout or stays with the iPhone one.
+  - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
+    sidebar? Does the Mac need the Flight Report and Passed views at all?
+
 ---
 
 ## Version 1.0 — Core Features Complete
@@ -1088,9 +1204,6 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   category, etc.) could offer a "show only this" mode, not just show/hide. Originated from wanting
   to view just Calendar events or just Reminders at a glance; audit whether Calendar/Reminders
   specifically need this most, then decide how general to make the underlying mechanism.
-- **Mac menu bar integration + window minimum size** *(moved here from Phase 0.1.18)*: proper menu
-  bar items (not just the hidden `Cmd+1`–`Cmd+3` tab-switch buttons) and a sensible minimum window
-  size for the macOS build.
 - **Per-segment add button on every Cockpit segment**: the Cockpit only offers "Add item" in the
   current segment (Phase 0.2.5), and Nav Log already has a per-segment `+` for today and future
   days (Phase 0.2.10). Extend the Cockpit so every non-ended segment has one, so the user can add an
@@ -1117,6 +1230,11 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
 - **Note**: the "Day note area" freeform-intention-field item originally tracked here has moved to
   Phase 0.2.5 ("Day intention note") — same idea, consolidated into one roadmap entry rather than
   two.
+- **Handle and test the foldable iPhone ("Duo")** *(moved here from Future Plans)*: check every
+  tab folded and unfolded, and while switching between them. Layouts should adapt to the wider
+  unfolded screen (likely sharing the regular-width work from iPad, Phase 0.3.3) and keep scroll
+  position, selection, and open sheets across the change. Test in the simulator, and on a device
+  if one is available.
 - **Readability & accessibility**: Dynamic Type support across all text styles; VoiceOver labels on
   interactive elements (pills, rows, filter toggles, progress ring); minimum tap target sizes;
   sufficient color contrast in all themes; test with Accessibility Inspector. **Immediate concern:
@@ -1221,7 +1339,8 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   carrying dead code forward.
 - Audit and fix architectural issues — too much logic in views that belongs in view models, or view
   model logic that belongs in services
-- Check and clean up file and class organization; update the architecture doc
+- Check and clean up file and class organization; update the architecture doc (the Cockpit
+  split into per-mode views is pulled forward to Phase 0.2.11)
 - Architecture review & refactor
 - **Rename code to match final view names**: Rename day "section" to "segment" in the code. Also
   check backing code for Timeline view, Day view, etc.
@@ -1304,8 +1423,7 @@ awareness, home screen and lock screen widgets, Live Activity for the Dynamic Is
 Watch companion app for wrist-based progress and completion.
 
 ### Other Device Support
-- Foldable iPhone ("Duo") support: resizable windows and layouts that adapt to the fold/split
-  screen (see also iPad support in Phase 0.3.3)
+- Foldable iPhone ("Duo") support moved to Phase 1.0.2 (Fit and Finish)
 - Apple Watch, Widgets, and Siri are covered by the sections below
 
 ### Siri & AI
