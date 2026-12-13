@@ -1205,11 +1205,13 @@ struct CockpitView: View {
             Button {
                 withAnimation(.spring(duration: 0.3)) { isUpNextExpanded.toggle() }
             } label: {
-                HStack(spacing: 8) {
+                // A small caption line, styled like the Flight card's FLIGHT / DESTINATION
+                // labels, so it doesn't compete with the day segments' headers.
+                HStack(spacing: 6) {
                     Text(title)
-                        .font(CockpitStyle.mono(.title2, weight: .bold))
+                        .font(CockpitStyle.mono(.caption2, weight: .bold))
                         .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.ink.opacity(0.85))
+                        .foregroundStyle(CockpitStyle.muted)
                     Spacer()
                     if let countdown {
                         headerChip(countdown)
@@ -1217,11 +1219,12 @@ struct CockpitView: View {
                         headerChip("\(count)")
                     }
                     Image(systemName: isUpNextExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.bold())
+                        .font(.caption2.bold())
                         .foregroundStyle(CockpitStyle.muted)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                // Still a full-size touch target, even though the text is small.
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1252,11 +1255,11 @@ struct CockpitView: View {
     /// A highlighter chip in the Up Next header (the countdown, or the entry count).
     private func headerChip(_ text: String) -> some View {
         Text(text)
-            .font(CockpitStyle.mono(.caption, weight: .bold))
+            .font(CockpitStyle.mono(.caption2, weight: .bold))
             .cockpitUppercase()
             .foregroundStyle(CockpitStyle.inkOnHighlighter)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
             .background(CockpitStyle.highlighter)
     }
 

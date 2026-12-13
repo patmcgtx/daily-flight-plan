@@ -989,10 +989,13 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   Reminders have no home segment, so they stay in Up Next / Passed only. Tracked as an Open bug in
   `known-bugs.md`. Open question: should *untimed* items whose segment has ended (also in Passed
   today) stay in their segment too, for consistency, or keep moving out as now?
-- **Minimize the section heading**: make the merged header smaller and lighter than a day
-  segment's (e.g. a single caption-size line), while keeping the collapse chevron and the
-  countdown chip visible when collapsed. Check that it still meets touch-target and VoiceOver
-  requirements.
+- ✅ **Minimize the section heading**: the Up Next / Scheduled title is now a single caption line,
+  styled like the Flight card's FLIGHT / DESTINATION labels (`mono(.caption2, weight: .bold)`,
+  muted), instead of a `title2` header like a day segment's. The countdown/count chip and the
+  chevron shrank to match and stay visible when collapsed. The header keeps a 44 pt minimum
+  height so it's still a full-size touch target, so the vertical saving at default text sizes is
+  small; it's mostly lighter, and it grows much less at large Dynamic Type sizes. VoiceOver reads
+  the title, countdown and entry count.
 - **Compact past-day Flight Report**: past days (Phase 0.2.5's `pastDayReportView`) render items
   at the same prominent size as the live day, which is too much for a read-only recap. Shrink the
   item text (e.g. footnote/caption instead of body) and tighten the row/pill spacing so a whole

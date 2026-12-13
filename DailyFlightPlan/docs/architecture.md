@@ -235,7 +235,8 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
   (today only) → segment cards → `Open`. Both leading areas are drawn directly on the page
   background (no card, border or shadow), so they don't read as day segments, and each
   collapses/expands like a segment.
-  - **Up Next** (`upNextCard(allDay:timed:)`): the day's schedule in one list. All-day Calendar
+  - **Up Next** (`upNextCard(allDay:timed:)`): the day's schedule in one list, under a small
+    caption-style header (like the Flight card's labels). All-day Calendar
     events (`CalendarEvent.isAllDay`) come first, with no time; then every timed entry that isn't
     over, sorted by time — Calendar events (until they end), Reminders with a time, and deadline
     plan items — each keeping its own row style. The next timed entry gets a highlighter bar and a
