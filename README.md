@@ -1,6 +1,6 @@
 # Daily Flight Plan
 
-A daily planning and execution app for iOS, with an early native Android port, inspired by an airplane flight plan checklist. Today is your trip; this is your checklist.
+A daily planning and execution app for iPhone and Mac, with an early native Android port, inspired by an airplane flight plan checklist. Today is your trip; this is your checklist.
 
 > “Finish every day and be done with it!”
 > — Ralph Waldo Emerson
@@ -79,7 +79,7 @@ I turned a Day One routine I'd refined for years into a native iOS app: a Figma 
 
 ## Concept
 
-Combines one-off and recurring tasks, organized into six time-of-day segments (First Thing, Morning, Midday, Afternoon, Evening, Bedtime). The Cockpit puts time-specific commitments first: an **Up Next** list gathers every timed Calendar event, Reminder and deadline item, with a countdown on the next one, while all-day events get their own card above it. Items whose moment has gone (a missed deadline, or an untimed item in a segment that has ended) move into a quiet **Passed** area, where you can move them to now or cancel them in bulk. Everything else stays in its segment: items assigned to a segment appear in a horizontal flow, routine ("Maintenance") items get their own row, and items with no time at all land in an "Open" area at the bottom. A "now" bar tracks your current position in the day. Past days become a read-only **Flight Report**, and future days show a "Scheduled" list of what's already timed.
+Combines one-off and recurring tasks, organized into six time-of-day segments (First Thing, Morning, Midday, Afternoon, Evening, Bedtime). The Cockpit puts time-specific commitments first: an **Up Next** list gathers every timed Calendar event, Reminder and deadline item, with a countdown on the next one, while all-day events get their own card above it. Items whose moment has gone (a missed deadline, or an untimed item in a segment that has ended) move into a quiet **Passed** area, where you can move them to now or cancel them in bulk. For now, a timed plan item listed in Up Next or Passed is shown only there, not in its segment; Phase 0.2.11 will also show open timed items in their home segment. Everything else stays in its segment: items assigned to a segment appear in a horizontal flow, routine ("Maintenance") items get their own row, and items with no time at all land in an "Open" area at the bottom. A "now" bar tracks your current position in the day. Past days become a read-only **Flight Report**, and future days show a "Scheduled" list of what's already timed.
 
 ## Tech stack
 
@@ -150,7 +150,10 @@ Combines one-off and recurring tasks, organized into six time-of-day segments (F
     the date arrives)
   - Fully interactive: checkbox completes, tap to edit, long-press for cancel
 
-**macOS keyboard shortcuts:** `Cmd+1` Cockpit · `Cmd+2` Maintenance · `Cmd+3` Nav Log
+**On the Mac:** the same SwiftUI app runs natively on macOS, syncing with the iPhone over iCloud
+(plan on the Mac, execute on the iPhone). It currently shares the iPhone's layout; a
+Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+1` Cockpit ·
+`Cmd+2` Maintenance · `Cmd+3` Nav Log · `Cmd+F` search (Cockpit)
 
 **Shared across tabs:**
 - Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring days, categories)
@@ -219,11 +222,13 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.3 | ✅ Global filter sheet + category management |
 | 0.2.4 | ✅ Paper Plan view — replaces Day tab as the primary view (the Cockpit) |
 | 0.2.5 | ✅ Cockpit refinements — Up Next + Passed, Flight Report, toolbar rework, day intention, Maintenance label, pull-down search |
-| 0.2.6 | Local notifications |
+| 0.2.6 | Local notifications + app badge for passed items |
 | 0.2.7 | Import UX refinements (duplicates, notes, flag, categories) + single-item AI quick-add |
 | 0.2.8 | Maintenance refinements + paper treatment |
 | 0.2.9 | Missed items review & pull-forward |
 | 0.2.10 | Nav Log refinements + paper treatment (all days, search, filters shipped; paper treatment open) |
+| 0.2.11 | Cockpit compaction — split `CockpitView` into per-mode views, merge Today + Up Next, compact past days *(next)* |
+| 0.2.12 | Category focus mode — flat, segment-free view of one category; consider renaming Categories |
 
 **Version 0.3** expands device support and adds missing features:
 
@@ -234,6 +239,7 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.3.3 | iPad support (adaptive layout, Stage Manager, keyboard nav) |
 | 0.3.4 | Sharing & export (Markdown export shipped ahead of schedule; Routine Markdown import and wider share scope still open) |
 | 0.3.5 | Projects support (spike — does this replace or complement categories?) |
+| 0.3.6 | Mac as the planning app — menu commands and shortcuts, then a native Mac planning layout |
 
 **Version 1.0** is the core-features-complete milestone:
 
@@ -249,4 +255,4 @@ See [`docs/implementation-plan.md`](DailyFlightPlan/docs/implementation-plan.md)
 
 ## Building
 
-Open `DailyFlightPlan/DailyFlightPlan.xcodeproj` in Xcode 26+, select a simulator or device, and run. No additional setup required — SwiftUI-Flow is fetched via Swift Package Manager.
+Open `DailyFlightPlan/DailyFlightPlan.xcodeproj` in Xcode 26+, select a simulator, device, or "My Mac", and run. No additional setup required — SwiftUI-Flow is fetched via Swift Package Manager.
