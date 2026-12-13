@@ -981,14 +981,18 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   questions: the title stays "Up Next" on today and "Scheduled" on other days (all-day events are
   just its first rows), and collapsing hides both groups. While collapsed, the header shows the
   countdown or, with no timed entry coming up, the entry count.
-- **Timed items also stay in their home segment** *(decided 2026-12-13; reverses Phase 0.2.5's
-  "entries appear here only … no duplicates" rule)*: Up Next and Passed become callouts, not
-  the item's only home. An open timed plan item shows in Up Next (or Passed once its time has
-  gone) and always in its day segment too, as a normal tappable pill. Completing either copy
-  completes the item; segment progress counts include timed items again. Calendar events and
-  Reminders have no home segment, so they stay in Up Next / Passed only. Tracked as an Open bug in
-  `known-bugs.md`. Open question: should *untimed* items whose segment has ended (also in Passed
-  today) stay in their segment too, for consistency, or keep moving out as now?
+- ✅ **Timed items also stay in their home segment** *(decided 2026-12-13; reverses Phase 0.2.5's
+  "entries appear here only … no duplicates" rule)*: Up Next and Passed are now callouts, not the
+  item's only home. `DayViewModel.agenda(...)` keeps every plan item in `DayAgenda.sectionItems`
+  and adds Up Next / Passed entries on top; `sectionItems(from:)` is gone. A segment lists its
+  items through `segmentItems(_:from:)`, where an item's home (`homeSection(of:)`) is its
+  assigned segment, else the one its deadline falls in. Every item in a segment is a normal pill
+  that opens the editor on tap (the Cockpit's segments no longer use `cardDeadlineRow`), and a
+  timed pill shows its time. Completing either copy completes the item, and segment progress
+  counts include timed items again. Calendar events and Reminders have no home segment, so they
+  stay in Up Next / Passed only. Resolved open question: untimed items whose segment has ended
+  also stay in their segment, as well as being called out in Passed. Covers future days too:
+  Scheduled calls a timed item out, and its segment still lists it.
 - ✅ **Minimize the section heading**: the Up Next / Scheduled title is now a single caption line,
   styled like the Flight card's FLIGHT / DESTINATION labels (`mono(.caption2, weight: .bold)`,
   muted), instead of a `title2` header like a day segment's. The countdown/count chip and the

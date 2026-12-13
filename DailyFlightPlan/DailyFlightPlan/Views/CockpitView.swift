@@ -218,11 +218,9 @@ struct CockpitView: View {
         )
         let items = activeItems(for: date)
         let raw = rawItems(for: date)
-        // Timed entries that aren't over live in Up Next, and anything still open once its time
-        // or segment ended in Passed. The sections hold the rest: untimed items, plus ended
-        // calendar events and completed items.
+        // Every plan item lives in its home segment. Up Next also calls out timed entries that
+        // aren't over, and Passed anything still open once its time or segment ended.
         let agenda = viewModel.agenda(items: items, events: visibleEvents, reminders: visibleReminders)
-        let rawSectionItems = viewModel.sectionItems(from: raw)
 
         ScrollView {
             VStack(spacing: 16) {
@@ -247,17 +245,14 @@ struct CockpitView: View {
                         if section == viewModel.currentSection && !agenda.passed.isEmpty {
                             passedCard(agenda.passed)
                         }
-                        // Empty segments can be hidden from the View menu. Past segments tend to go
-                        // empty on their own, since their open items move to Passed. The current
-                        // segment always stays: it carries the NOW marker and the Add item button.
+                        // Empty segments can be hidden from the View menu. The current segment
+                        // always stays: it carries the NOW marker and the Add item button.
                         // While searching or narrowing with filters, only segments with matches show.
                         if isNarrowing
                             ? viewModel.hasContent(section, in: agenda)
                             : (showEmptySegments || section == viewModel.currentSection
                                 || viewModel.hasContent(section, in: agenda)) {
-                            sectionCard(
-                                section, date: date, items: agenda.sectionItems, raw: rawSectionItems
-                            )
+                            sectionCard(section, date: date, items: agenda.sectionItems, raw: raw)
                         }
                     }
 
@@ -758,15 +753,15 @@ struct CockpitView: View {
         items: [PlanItem],
         raw: [PlanItem]
     ) -> some View {
-        let pills = viewModel.sectionPills(section, from: items)
-        let regularPills = pills.filter { !$0.isRecurring }
-        let routinePills = pills.filter { $0.isRecurring }
-        let deadlines = viewModel.deadlineRows(section, from: items)
-        let allSectionItems = pills + deadlines
+        // Every item whose home is this segment, as pills: untimed ones first, then timed ones
+        // soonest first (also listed in Up Next or Passed, which only call them out).
+        let allSectionItems = viewModel.segmentItems(section, from: items)
+        let regularPills = allSectionItems.filter { !$0.isRecurring }
+        let routinePills = allSectionItems.filter { $0.isRecurring }
         let hasContent = !allSectionItems.isEmpty
         let contentSignature = viewModel.contentSignature(items: allSectionItems, events: [], reminders: [])
         let isSelectedDate = Calendar.current.isDate(date, inSameDayAs: viewModel.selectedDate)
-        let rawAll = viewModel.sectionPills(section, from: raw) + viewModel.deadlineRows(section, from: raw)
+        let rawAll = viewModel.segmentItems(section, from: raw)
         let completed = rawAll.filter { $0.status == .completed }.count
         let total = rawAll.count
         let pct = total > 0 ? Double(completed) / Double(total) : 0
@@ -857,15 +852,6 @@ struct CockpitView: View {
                             .padding(.horizontal, 16)
                             .padding(.top, regularPills.isEmpty ? 10 : 0)
                             .padding(.bottom, 10)
-                        }
-                        if !pills.isEmpty && !deadlines.isEmpty {
-                            Rectangle().fill(CockpitStyle.border.opacity(0.4)).frame(height: 1)
-                        }
-                        ForEach(deadlines) { item in
-                            cardDeadlineRow(item)
-                            if item.id != deadlines.last?.id {
-                                Rectangle().fill(CockpitStyle.border.opacity(0.4)).frame(height: 1).padding(.leading, 54)
-                            }
                         }
                     }
                     .padding(.bottom, 4)
@@ -1591,8 +1577,8 @@ struct CockpitView: View {
                 .accessibilityLabel("Complete \(item.title)")
             }
 
-            // A passed pill keeps the time it was due, which the segments' pills never show.
-            if isPassed, let deadline = item.deadline {
+            // A timed item's pill shows its time, in its segment and in Passed alike.
+            if let deadline = item.deadline {
                 Text(deadline, format: .dateTime.hour().minute())
                     .font(CockpitStyle.mono(.caption2))
                     .foregroundStyle(CockpitStyle.muted)
