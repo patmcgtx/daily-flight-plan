@@ -15,15 +15,25 @@ enum CockpitPreviewData {
         func at(_ hour: Int) -> Date {
             cal.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
         }
+        // A routine's day instance, linked to its template, as the app generates them.
+        func routine(_ title: String, _ section: DaySection, status: ItemStatus = .pending) -> PlanItem {
+            let template = PlanItem(
+                title: title, daySection: section,
+                recurringWeekdays: [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday],
+                isTemplate: true
+            )
+            let instance = PlanItem(title: title, daySection: section, status: status)
+            instance.template = template
+            return instance
+        }
         return [
-            PlanItem(title: "Slow breathing", daySection: .firstThing,
-                     recurringWeekdays: [.monday], status: .completed),
+            routine("Slow breathing", .firstThing, status: .completed),
             PlanItem(title: "Plan the day", isFlagged: true, daySection: .morning),
             PlanItem(title: "Stand-up notes", notes: "Blockers first", deadline: at(9), daySection: .morning),
-            PlanItem(title: "Stretch", daySection: .morning, recurringWeekdays: [.monday]),
+            routine("Stretch", .morning),
             PlanItem(title: "Call the dentist", deadline: at(14), daySection: .afternoon),
             PlanItem(title: "Water the plants", daySection: .evening, status: .canceled),
-            PlanItem(title: "Read", daySection: .bedtime, recurringWeekdays: [.monday]),
+            routine("Read", .bedtime),
             PlanItem(title: "Pick up parcel"),
         ]
     }
