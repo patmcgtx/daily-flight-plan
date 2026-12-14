@@ -159,11 +159,14 @@ Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+
 `Cmd+2` Maintenance · `Cmd+3` Nav Log · `Cmd+F` search (Cockpit)
 
 **Shared across tabs:**
-- Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring days, contexts)
+- Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring
+  days, contexts)
 - Long-press any item for a context menu: cancel, defer to tomorrow, edit
 - Recurring habit templates with weekday picker; per-day instances materialized lazily
-- Deadline-based items appear in Up Next and in their segment; once a deadline passes, a still-open item is listed in Passed instead of Up Next
-- Filtering: a View Options menu (flagged, completed, maintenance, calendar, reminders) and a separate context picker (focus mode) on the Cockpit; a filter sheet on Maintenance and Nav Log
+- Deadline-based items appear in Up Next and in their segment; once a deadline passes, a
+  still-open item is listed in Passed instead of Up Next
+- Filtering: a View Options menu (flagged, completed, maintenance, calendar, reminders) and a
+  separate context picker (focus mode) on the Cockpit; a filter sheet on Maintenance and Nav Log
 - **Markdown / text import**: paste any text (e.g. a Things export) → Foundation Models parses titles, sections, and recurring schedules → review list with swipe-to-delete → commit or cancel
 - **Markdown export**: a toolbar action on the Cockpit and Maintenance tabs renders items as Markdown (title, flagged/completion status, categories, notes, plus day-segment grouping and — on Maintenance — schedule grouping) in a sheet with a Preview/Raw toggle, one-tap Copy, and a `ShareLink` (AirDrop, Messages, Save to Files, etc.)
 - Context management (add, rename, delete); contexts are called categories in the code
