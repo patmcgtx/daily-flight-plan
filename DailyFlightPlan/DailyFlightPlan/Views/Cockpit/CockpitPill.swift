@@ -6,6 +6,7 @@
 // Passed, focus mode), and a full-width row for Up Next.
 import SwiftUI
 import SwiftData
+import Flow
 
 /// A flagged item is called out with a highlighter-yellow background behind its title
 /// instead of a flag icon — the one deliberate behavior swap for this design sprint.
@@ -182,3 +183,22 @@ struct CockpitDeadlineRow: View {
         }
     }
 }
+
+#if DEBUG
+
+#Preview("Pills") {
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        HFlow(spacing: 8) {
+            CockpitPill(item: items[1])                       // flagged
+            CockpitPill(item: items[2])                       // timed, with notes
+            CockpitPill(item: items[3])                       // recurring
+            CockpitPill(item: items[0])                       // completed
+            CockpitPill(item: items[4], isPassed: true)       // passed
+        }
+        CockpitDeadlineRow(item: items[2])
+        CockpitDeadlineRow(item: items[0])
+    }
+}
+
+#endif

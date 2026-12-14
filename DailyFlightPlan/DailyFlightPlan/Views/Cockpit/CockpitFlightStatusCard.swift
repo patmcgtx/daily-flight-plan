@@ -381,3 +381,20 @@ private struct FlightNameField: View {
         }
     }
 }
+
+#if DEBUG
+
+#Preview("Flight status") {
+    CockpitPreviewCanvas {
+        CockpitFlightStatusCard(
+            viewModel: DayViewModel(), items: CockpitPreviewData.items(), date: .now
+        )
+        CockpitBriefingRow(
+            viewModel: DayViewModel(), items: CockpitPreviewData.items(), date: .now,
+            pastDayRecap: ""
+        )
+    }
+    .modelContainer(try! ModelContainer.inMemorySampleContainer())
+}
+
+#endif

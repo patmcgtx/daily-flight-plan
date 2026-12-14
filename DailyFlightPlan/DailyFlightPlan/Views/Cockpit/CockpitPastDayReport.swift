@@ -171,3 +171,19 @@ struct CockpitPastDayReport: View {
         .accessibilityValue(statusLabel)
     }
 }
+
+#if DEBUG
+
+#Preview("Report") {
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitPastDayReport(
+            report: PastDayReport(
+                completed: [items[0]], missed: [items[1], items[4]], canceled: [items[5]]
+            ),
+            isDayEmpty: false
+        )
+    }
+}
+
+#endif

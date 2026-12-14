@@ -160,3 +160,20 @@ struct CockpitPassedCard: View {
         try? modelContext.save()
     }
 }
+
+#if DEBUG
+
+#Preview("Passed") {
+    @Previewable @State var isExpanded = true
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitPassedCard(
+            viewModel: DayViewModel(),
+            entries: [.planItem(items[2]), .planItem(items[3]), .reminder(CockpitPreviewData.reminder)],
+            isExpanded: $isExpanded
+        )
+    }
+    .modelContainer(try! ModelContainer.inMemorySampleContainer())
+}
+
+#endif

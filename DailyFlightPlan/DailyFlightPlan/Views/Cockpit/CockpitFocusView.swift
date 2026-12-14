@@ -100,3 +100,21 @@ struct CockpitFocusView: View {
         .overlay { Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5) }
     }
 }
+
+#if DEBUG
+
+#Preview("Focus") {
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitFocusView(
+            viewModel: DayViewModel(),
+            sections: [
+                FocusSection(title: "Home", items: [items[1], items[3], items[4]], done: 1, total: 4),
+                FocusSection(title: "Work", items: [], done: 0, total: 0),
+            ]
+        )
+    }
+    .modelContainer(try! ModelContainer.inMemorySampleContainer())
+}
+
+#endif

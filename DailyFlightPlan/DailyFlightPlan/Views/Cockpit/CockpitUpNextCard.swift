@@ -110,3 +110,23 @@ private struct ExtendedHitArea: Shape {
         Path(CGRect(x: rect.minX, y: rect.minY - top, width: rect.width, height: rect.height + top))
     }
 }
+
+#if DEBUG
+
+#Preview("Up Next") {
+    @Previewable @State var isExpanded = true
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitUpNextCard(
+            viewModel: DayViewModel(),
+            allDay: [CockpitPreviewData.allDayEvent],
+            timed: [
+                .calendarEvent(CockpitPreviewData.event),
+                .planItem(items[4]),
+            ],
+            isExpanded: $isExpanded
+        )
+    }
+}
+
+#endif

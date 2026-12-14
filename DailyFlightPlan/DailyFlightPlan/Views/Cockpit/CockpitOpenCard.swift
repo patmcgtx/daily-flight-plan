@@ -81,3 +81,17 @@ struct CockpitOpenCard: View {
         .animation(.easeInOut(duration: 0.15), value: isDropTargeted)
     }
 }
+
+#if DEBUG
+
+#Preview("Open") {
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitOpenCard(
+            items: [items[7]], anyTimeReminders: [CockpitPreviewData.reminder],
+            onAddItem: {}, onDrop: { _ in true }
+        )
+    }
+}
+
+#endif

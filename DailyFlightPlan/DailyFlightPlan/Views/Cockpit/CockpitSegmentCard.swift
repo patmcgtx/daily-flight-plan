@@ -172,3 +172,25 @@ struct CockpitSegmentCard: View {
         }
     }
 }
+
+#if DEBUG
+
+#Preview("Segment") {
+    @Previewable @State var isExpanded = true
+    @Previewable @State var isCollapsedExpanded = false
+    let items = CockpitPreviewData.items()
+    CockpitPreviewCanvas {
+        CockpitSegmentCard(
+            viewModel: DayViewModel(), section: .morning, date: .now,
+            items: items, raw: items, isExpanded: $isExpanded,
+            onAddItem: {}, onDrop: { _ in true }
+        )
+        CockpitSegmentCard(
+            viewModel: DayViewModel(), section: .afternoon, date: .now,
+            items: items, raw: items, isExpanded: $isCollapsedExpanded,
+            onAddItem: {}, onDrop: { _ in true }
+        )
+    }
+}
+
+#endif

@@ -164,3 +164,29 @@ struct CockpitLoadingDots: View {
             }
     }
 }
+
+#if DEBUG
+
+#Preview("Card headers") {
+    CockpitPreviewCanvas {
+        CockpitCardHeader(
+            title: "Morning", subtitle: "9:00 AM – 12:00 PM", completed: 2, total: 5,
+            pct: 0.4, isCurrent: true, allDone: false
+        )
+        CockpitCardHeader(
+            title: "Afternoon", subtitle: "12:00 PM – 5:00 PM", completed: 1, total: 4,
+            pct: 0.25, isCurrent: false, allDone: false, hasOverdue: true
+        )
+        CockpitCardHeader(
+            title: "Evening", subtitle: "5:00 PM – 9:00 PM", completed: 3, total: 3,
+            pct: 1, isCurrent: false, allDone: true
+        )
+        CockpitCollapsedSegmentHeader(
+            viewModel: DayViewModel(), section: .morning, completed: 2, total: 5,
+            isCurrent: true, allDone: false, hasFlagged: true
+        )
+        CockpitLoadingDots()
+    }
+}
+
+#endif

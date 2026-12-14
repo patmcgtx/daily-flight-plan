@@ -89,3 +89,13 @@ struct CockpitDateHeader: View {
         }
     }
 }
+
+#if DEBUG
+
+#Preview("Today") {
+    CockpitPreviewCanvas {
+        CockpitDateHeader(viewModel: DayViewModel(), date: .now, onSearch: {})
+    }
+}
+
+#endif
