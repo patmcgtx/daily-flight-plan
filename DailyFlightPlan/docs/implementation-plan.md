@@ -1366,7 +1366,7 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   after the Paper Plan view replaced it, in case it was worth reviving. If nobody's gone back to
   it by now, remove `FlightPlanView.swift` and the commented-out tab entry outright instead of
   carrying dead code forward.
-- **Split `CockpitView` into per-mode views** *(moved here from Phase 0.2.11)*: `CockpitView.swift`
+- ✅ **Split `CockpitView` into per-mode views** *(moved here from Phase 0.2.11)*: `CockpitView.swift`
   is ~1,800 lines in one struct, with each specialized layout as a private `some View` function.
   Extract each one that's a distinct mode or card into its own SwiftUI view (file under
   `Views/Cockpit/`), passing the data it needs rather than reaching into `CockpitView` state:
@@ -1383,6 +1383,16 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   ahead of Focus Mode (Phase 0.2.12) or the Mac layout (Phase 0.3.6), so they touch small files
   instead of one big one. Covers the Cockpit part of the "check and clean up file and class
   organization" bullet below.
+  - **Done** *(2026-12-14)*: `CockpitView.swift` went from ~1,900 to ~470 lines; the pieces live
+    in `Views/Cockpit/` (`CockpitDateHeader`, `CockpitFlightStatusCard` with `CockpitBriefingRow`,
+    `CockpitUpNextCard`, `CockpitPassedCard`, `CockpitSegmentCard`, `CockpitOpenCard`,
+    `CockpitFocusView`, `CockpitPastDayReport`, and the shared `CockpitPill`,
+    `CockpitDeadlineRow` and `CockpitCardHeaders`). Deviations: the Flight Status card owns its
+    own `@Query<Day>` and flight-name/destination editing; Up Next and Passed expansion state
+    stays in `CockpitView` (passed as bindings) so it survives a card disappearing, while the
+    report sections' state moved into `CockpitPastDayReport`; "move to now" is now
+    `DayViewModel.moveToNow(_:in:)`. No separate future-day view was needed, since the live
+    layout already covers it (Up Next titled "Scheduled").
 - Audit and fix architectural issues — too much logic in views that belongs in view models, or view
   model logic that belongs in services
 - Check and clean up file and class organization; update the architecture doc (the Cockpit
