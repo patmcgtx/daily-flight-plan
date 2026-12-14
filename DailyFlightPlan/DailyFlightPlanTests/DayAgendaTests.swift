@@ -384,6 +384,163 @@ struct DayAgendaTests {
         #expect(result.map(\.uuid) == [firstUntimed, secondUntimed, earlyTimed, lateTimed].map(\.uuid))
     }
 
+    // MARK: Focus mode
+
+    @Test("focusItems puts open flagged items first, then follows segment order, with untimed items before timed ones in a segment and items with no segment last")
+    func focusItemsOrder() {
+        let flaggedEvening = item(daySection: .evening)
+        flaggedEvening.isFlagged = true
+        let timedMorning = item(deadline: time(9, 30))
+        let untimedMorning = item(daySection: .morning)
+        let open = item()
+        let timedAfternoonLate = item(deadline: time(16))
+        let timedAfternoonEarly = item(deadline: time(13))
+        let firstThing = item(daySection: .firstThing)
+        let result = viewModel().focusItems([
+            open, timedAfternoonLate, flaggedEvening, timedMorning, untimedMorning,
+            timedAfternoonEarly, firstThing,
+        ])
+        #expect(result.map(\.uuid) == [
+            flaggedEvening, firstThing, untimedMorning, timedMorning, timedAfternoonEarly,
+            timedAfternoonLate, open,
+        ].map(\.uuid))
+    }
+
+    @Test("focusItems keeps a completed flagged item in segment order rather than at the top")
+    func focusItemsOnlyLiftsOpenFlaggedItems() {
+        let doneFlagged = item(daySection: .evening, status: .completed)
+        doneFlagged.isFlagged = true
+        let morning = item(daySection: .morning)
+        let result = viewModel().focusItems([doneFlagged, morning])
+        #expect(result.map(\.uuid) == [morning, doneFlagged].map(\.uuid))
+    }
+
+    @Test("focusItems keeps the given order for items that tie")
+    func focusItemsIsStable() {
+        let first = item(daySection: .afternoon)
+        let second = item(daySection: .afternoon)
+        let third = item(daySection: .afternoon)
+        let result = viewModel().focusItems([second, third, first])
+        #expect(result.map(\.uuid) == [second, third, first].map(\.uuid))
+    }
+
+    @Test("isPassed matches what Passed calls out: open items whose time or segment has ended, today only", arguments: [
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: true, expected: true),
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.completed, viewingToday: true, expected: false),
+        (deadlineHour: 16 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: true, expected: false),
+        (deadlineHour: nil, section: DaySection?.some(.morning), status: ItemStatus.pending, viewingToday: true, expected: true),
+        (deadlineHour: nil, section: DaySection?.some(.evening), status: ItemStatus.pending, viewingToday: true, expected: false),
+        (deadlineHour: nil, section: DaySection?.some(.morning), status: ItemStatus.canceled, viewingToday: true, expected: false),
+        (deadlineHour: 9 as Int?, section: DaySection?.none, status: ItemStatus.pending, viewingToday: false, expected: false),
+    ])
+    func isPassed(deadlineHour: Int?, section: DaySection?, status: ItemStatus, viewingToday: Bool, expected: Bool) {
+        let subject = item(deadline: deadlineHour.map { time($0) }, daySection: section, status: status)
+        #expect(viewModel(viewingToday: viewingToday).isPassed(subject) == expected)
+    }
+
+    @Test("focusProgress counts completed items out of all non-canceled ones", arguments: [
+        (statuses: [ItemStatus](), done: 0, total: 0),
+        (statuses: [ItemStatus.pending, .pending], done: 0, total: 2),
+        (statuses: [ItemStatus.completed, .pending, .completed], done: 2, total: 3),
+        (statuses: [ItemStatus.completed, .canceled, .pending], done: 1, total: 2),
+    ])
+    func focusProgress(statuses: [ItemStatus], done: Int, total: Int) {
+        let progress = viewModel().focusProgress(statuses.map { item(status: $0) })
+        #expect(progress.done == done)
+        #expect(progress.total == total)
+    }
+
+    private func item(contexts: [String], status: ItemStatus = .pending, daySection: DaySection? = nil) -> PlanItem {
+        PlanItem(
+            title: "Item", daySection: daySection, status: status,
+            categories: contexts.map { PlanCategory(name: $0) }
+        )
+    }
+
+    @Test("focusSections gives each selected context its own section, listing an item under every selected context it has")
+    func focusSectionsPerContext() {
+        let workOnly = item(contexts: ["Work"])
+        let both = item(contexts: ["Work", "Home"])
+        let homeOnly = item(contexts: ["Home"])
+        let sections = viewModel().focusSections(
+            contexts: ["Work", "Home"], matchAll: false,
+            items: [workOnly, both, homeOnly], raw: [workOnly, both, homeOnly]
+        )
+        // Sections run in name order, whatever order the contexts were given in.
+        #expect(sections.map(\.title) == ["Home", "Work"])
+        #expect(sections[0].items.map(\.uuid) == [both, homeOnly].map(\.uuid))
+        #expect(sections[1].items.map(\.uuid) == [workOnly, both].map(\.uuid))
+    }
+
+    @Test("Each focus section counts its own progress from every item it has, including completed ones the list hides")
+    func focusSectionsProgress() {
+        let openWork = item(contexts: ["Work"])
+        let doneWork = item(contexts: ["Work"], status: .completed)
+        let canceledWork = item(contexts: ["Work"], status: .canceled)
+        let sections = viewModel().focusSections(
+            contexts: ["Work"], matchAll: false,
+            items: [openWork], raw: [openWork, doneWork, canceledWork]
+        )
+        #expect(sections.count == 1)
+        #expect(sections[0].items.map(\.uuid) == [openWork.uuid])
+        #expect(sections[0].done == 1)
+        #expect(sections[0].total == 2)
+    }
+
+    @Test("A selected context with no items still gets an empty section")
+    func focusSectionsKeepEmptyContexts() {
+        let work = item(contexts: ["Work"])
+        let sections = viewModel().focusSections(
+            contexts: ["Work", "Errands"], matchAll: false, items: [work], raw: [work]
+        )
+        #expect(sections.map(\.title) == ["Errands", "Work"])
+        #expect(sections[0].items.isEmpty)
+        #expect(sections[0].total == 0)
+    }
+
+    @Test("Match-all mode shows one combined section of the items that have every selected context")
+    func focusSectionsMatchAll() {
+        let both = item(contexts: ["Work", "Home"])
+        let workOnly = item(contexts: ["Work"])
+        let sections = viewModel().focusSections(
+            contexts: ["Work", "Home"], matchAll: true, items: [both], raw: [both, workOnly]
+        )
+        #expect(sections.count == 1)
+        #expect(sections[0].title == "Home + Work")
+        #expect(sections[0].items.map(\.uuid) == [both.uuid])
+        #expect(sections[0].total == 1)
+    }
+
+    @Test("Each focus section keeps focus order: open flagged items first, then segment order")
+    func focusSectionsUseFocusOrder() {
+        let evening = item(contexts: ["Work"], daySection: .evening)
+        let flagged = item(contexts: ["Work"], daySection: .bedtime)
+        flagged.isFlagged = true
+        let morning = item(contexts: ["Work"], daySection: .morning)
+        let sections = viewModel().focusSections(
+            contexts: ["Work"], matchAll: false,
+            items: [evening, flagged, morning], raw: [evening, flagged, morning]
+        )
+        #expect(sections[0].items.map(\.uuid) == [flagged, morning, evening].map(\.uuid))
+    }
+
+    @Test("A focus section's empty note says All done only when hiding completed items explains the empty list", arguments: [
+        (shown: 1, done: 1, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.none),
+        (shown: 0, done: 0, total: 0, showingCompleted: false, expected: FocusSection.EmptyNote?.none),
+        (shown: 0, done: 2, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.some(.allDone)),
+        (shown: 0, done: 2, total: 2, showingCompleted: true, expected: FocusSection.EmptyNote?.some(.noMatches)),
+        (shown: 0, done: 1, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.some(.noMatches)),
+        (shown: 0, done: 1, total: 2, showingCompleted: true, expected: FocusSection.EmptyNote?.some(.noMatches)),
+    ])
+    func focusSectionEmptyNote(
+        shown: Int, done: Int, total: Int, showingCompleted: Bool, expected: FocusSection.EmptyNote?
+    ) {
+        let section = FocusSection(
+            title: "Work", items: (0..<shown).map { _ in item() }, done: done, total: total
+        )
+        #expect(section.emptyNote(showingCompleted: showingCompleted) == expected)
+    }
+
     // MARK: Passed summary prompt
 
     @Test("passedSummaryParts follows the oldest-first order across plan items and reminders and labels untimed items with their section end")

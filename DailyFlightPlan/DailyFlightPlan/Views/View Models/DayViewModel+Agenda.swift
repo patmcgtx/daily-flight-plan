@@ -200,6 +200,73 @@ extension DayViewModel {
         return leftover == 0 ? "in \(hours)h" : "in \(hours)h \(leftover)m"
     }
 
+    // MARK: Focus mode
+
+    /// Whether Passed calls `item` out: it's open and its time, or its segment, has ended
+    /// (today only). Focus mode has no Passed area, so it styles these pills as passed instead.
+    func isPassed(_ item: PlanItem) -> Bool {
+        callout(for: item) == .passed
+    }
+
+    /// Orders the items for focus mode's flat list: open flagged items first, then segment
+    /// order (First Thing through Bedtime, then items with no segment). Within a segment,
+    /// untimed items come before timed ones, which run soonest first. Ties keep the order given.
+    func focusItems(_ items: [PlanItem]) -> [PlanItem] {
+        let segmentCount = DaySection.allCases.count
+        func key(_ item: PlanItem) -> (Int, Int, Int, Date) {
+            let isLifted = item.isFlagged && item.status == .pending
+            let segment = homeSection(of: item)
+                .flatMap { DaySection.allCases.firstIndex(of: $0) } ?? segmentCount
+            return (
+                isLifted ? 0 : 1, segment, item.deadline == nil ? 0 : 1,
+                item.deadline ?? .distantPast
+            )
+        }
+        return items.enumerated()
+            .sorted { lhs, rhs in
+                let (l, r) = (key(lhs.element), key(rhs.element))
+                return (l.0, l.1, l.2, l.3, lhs.offset) < (r.0, r.1, r.2, r.3, rhs.offset)
+            }
+            .map(\.element)
+    }
+
+    /// Splits focus mode's items into one section per selected context, in name order. An item
+    /// with several selected contexts is listed under each. In match-all mode every item has
+    /// every selected context, so there's one combined section instead.
+    ///
+    /// `items` is what the list shows (already filtered); `raw` is every item on the day, for the
+    /// progress counts, which include completed items the list may hide. A context with no items
+    /// still gets a section, with a total of zero.
+    func focusSections(
+        contexts: [String], matchAll: Bool, items: [PlanItem], raw: [PlanItem]
+    ) -> [FocusSection] {
+        let names = contexts.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        func contextNames(_ item: PlanItem) -> Set<String> {
+            Set((item.categories ?? []).map(\.name))
+        }
+        func section(_ title: String, where matches: (PlanItem) -> Bool) -> FocusSection {
+            let progress = focusProgress(raw.filter(matches))
+            return FocusSection(
+                title: title, items: focusItems(items.filter(matches)),
+                done: progress.done, total: progress.total
+            )
+        }
+        if matchAll {
+            let required = Set(names)
+            return [section(names.joined(separator: " + ")) {
+                required.isSubset(of: contextNames($0))
+            }]
+        }
+        return names.map { name in section(name) { contextNames($0).contains(name) } }
+    }
+
+    /// Focus mode's progress: completed items out of all the non-canceled ones in `items`.
+    /// Pass every item in focus, including completed ones the list itself hides.
+    func focusProgress(_ items: [PlanItem]) -> (done: Int, total: Int) {
+        let counted = items.filter { $0.status != .canceled }
+        return (counted.filter { $0.status == .completed }.count, counted.count)
+    }
+
     /// Whether Up Next or Passed also lists `item`, on top of its home section.
     private func callout(for item: PlanItem) -> Callout? {
         // Canceled items are never listed as upcoming or passed; they only show (in their
@@ -223,6 +290,37 @@ extension DayViewModel {
             bySettingHour: section.endMinutes / 60, minute: section.endMinutes % 60,
             second: 59, of: currentTime
         ) ?? currentTime
+    }
+}
+
+/// One context's part of focus mode's list (see `DayViewModel.focusSections`).
+struct FocusSection: Identifiable {
+    /// The context's name, or in match-all mode the combined names ("Home + Work").
+    var title: String
+    /// The items to show, in focus order.
+    var items: [PlanItem]
+    /// Completed items, counted from everything in the context, including hidden ones.
+    var done: Int
+    /// Non-canceled items in the context, including hidden ones.
+    var total: Int
+
+    var id: String { title }
+
+    /// Why a section with items shows none of them, for its empty-state message.
+    enum EmptyNote: Equatable {
+        /// Every item is completed and completed items are hidden.
+        case allDone
+        /// A filter (search, flagged only, routines, or completed items while they're shown)
+        /// hid them.
+        case noMatches
+    }
+
+    /// The empty-state message to show, or nil when the section lists items or has none at all.
+    /// "All done" only when hiding completed items explains the empty list: with completed items
+    /// shown, an empty list means some other filter hid them, even if they're all completed.
+    func emptyNote(showingCompleted: Bool) -> EmptyNote? {
+        guard items.isEmpty, total > 0 else { return nil }
+        return done == total && !showingCompleted ? .allDone : .noMatches
     }
 }
 

@@ -31,7 +31,7 @@ struct SettingsView: View {
                     Button("Delete All Items", role: .destructive) {
                         showDeleteItemsAlert = true
                     }
-                    Button("Delete All Categories", role: .destructive) {
+                    Button("Delete All Contexts", role: .destructive) {
                         showDeleteCategoriesAlert = true
                     }
                 } header: {
@@ -56,14 +56,14 @@ struct SettingsView: View {
             } message: {
                 Text("All items and routines will be permanently deleted from every device.")
             }
-            .alert("Delete All Categories?", isPresented: $showDeleteCategoriesAlert) {
+            .alert("Delete All Contexts?", isPresented: $showDeleteCategoriesAlert) {
                 Button("Delete All", role: .destructive) {
                     onDeleteCategories()
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) { }
             } message: {
-                Text("All categories will be permanently deleted from every device.")
+                Text("All contexts will be permanently deleted from every device.")
             }
         }
         #if os(macOS)

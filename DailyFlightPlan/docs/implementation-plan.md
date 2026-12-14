@@ -5,7 +5,8 @@ See `architecture.md` for folder structure, data models, and UI direction.
 **Naming:** the user-facing tabs are **Cockpit**, **Maintenance**, and **Nav Log** (matching the
 labels in `DayView.swift`). Code types keep older names (`CockpitView`, `RoutineView`,
 `TimelineView`), and earlier phase entries may still say "Day", "Flight", "Routine", or
-"Timeline" for the same things.
+"Timeline" for the same things. Likewise, categories are called **Context** in the UI from
+Phase 0.2.12 on; code and earlier phase entries still say "category".
 
 ## Version 0.1 — Core Functionality (feature-complete, not release-ready)
 
@@ -986,31 +987,59 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
 - **Moved out** *(2026-12-13)*: splitting `CockpitView` into per-mode views went to Phase 1.0.4
   (Tech Debt), and compacting the past-day Flight Report went to Phase 1.0.2 (Fit and Finish).
 
-### Phase 0.2.12 — Category Focus Mode *(priority — do next)*
+### ✅ Phase 0.2.12 — Category Focus Mode
 Turn category selection into a "focus mode": pick "Laptop", "Home" or "Out and About" and see
-everything you can do in that context right now, whatever the time of day.
+everything you can do in that context right now, whatever the time of day. Open questions settled
+2026-12-13:
 - **Flat view while a category is selected**: when the Cockpit's category filter
   (`CategoriesToolbarButton`, Phase 0.2.5) has one or more categories selected, drop the day
-  segments and show the matching items as one flat list. Today, the filter only hides segments
-  with no matches (Phase 0.2.5's search bullet); this replaces that with a layout built for the
-  context instead of the clock.
-- **Clearly in a mode**: the header shows which categories are in focus, with a one-tap way to
-  leave focus mode and get the segmented day back.
-- **Open questions**:
-  - Which items: today's only, or also overdue/passed items and items from upcoming days (as long
-    as they're open)? A focus session is about what you can do *now*, which argues for including
-    overdue ones.
-  - Sort order: by segment and then time (so the original plan order still shows through), by
-    flagged first, or manual?
-  - Calendar events and Reminders have no categories, so they'd drop out. Is that right, or
-    should timed events still show as a slim strip so a focus session doesn't run into a meeting?
-  - What happens to Up Next / Passed, the progress box, and the NOW marker while in focus mode?
-  - Does Nav Log or Maintenance get the same treatment, or is it Cockpit only?
-- **Consider renaming "Categories"** *(name TBD)*: with focus mode, "Context" (GTD's term for
-  where or with what you can do a task) or "Focus Mode" may describe them better than
-  "Categories". Decide before shipping focus mode so the UI, the toolbar button, and the docs use
-  one name. User-facing name first; code type names (`Category`, `CategoriesSelectFlow`) can
-  stay, as with the tab renames (see the Naming note at the top of this plan).
+  segments and show the matching items as one completely flat list: no segment labels or other
+  grouping, since each pill already shows its time if it has one. Today, the filter only hides
+  segments with no matches (Phase 0.2.5's search bullet); this replaces that. The existing
+  match-any / match-all filter modes still apply.
+- **Which items**: the selected day's plan items only, including ones already passed today.
+  Leftovers from earlier days aren't pulled in; that's Phase 0.2.9's pull-forward. Open items
+  only by default; completed (and canceled) ones show when the "show completed" View Option is on,
+  as in the segments.
+- **Order**: flagged items first, then segment order (untimed items before timed ones within a
+  segment, as `segmentItems(_:from:)` lists them), so items already passed today sort near the
+  top.
+- **Calendar events and Reminders are dropped entirely**: they have no categories, so they can't
+  match (as the category filter already does today).
+- **Rest of the page**: Up Next and Passed are hidden, since every plan item they'd list is already
+  in the flat list. An item whose time has passed still looks it in the list (italic, with its due
+  time, like a Passed pill). The NOW marker goes away with the segments. The Flight Status card
+  (progress box, flight name, Destination) and briefing row stay as they are and keep showing the
+  whole day.
+- **Clearly in a mode**: a focus header shows which contexts are in focus and their progress,
+  e.g. "LAPTOP · 3 OF 7 DONE", with a one-tap way to leave focus mode and get the segmented day
+  back. The count includes completed items even while they're hidden, like segment progress.
+  (Built as one card per context; see the implementation notes below.)
+- **Cockpit only**: Nav Log and Maintenance keep their filter sheets' category filter as is. The
+  Cockpit's category selection stays separate from theirs.
+- **Rename "Categories" to "Context" in the UI**: "Context" (GTD's term for where or with what you
+  can do a task) everywhere the user sees it: the toolbar button, the selection and edit screens,
+  the item form, filter sheets, and the docs' user-facing descriptions. Code type names
+  (`Category`, `CategoriesSelectFlow`, …) stay for now; renaming them is in Phase 1.0.4 (Tech
+  Debt), as with the tab renames (see the Naming note at the top of this plan).
+
+- **Implementation notes** *(2026-12-13)*: `focusView` in `CockpitView`, backed by
+  `DayViewModel.focusSections(...)`, `focusItems(_:)`, `isPassed(_:)` and `focusProgress(_:)`
+  (covered in `DayAgendaTests`). Deviations and details:
+  - Focus mode also applies on **future days** (the selected day's items, as decided), not only
+    today. Past days keep the Flight Report.
+  - Only *open* flagged items go to the top; a completed flagged item stays in segment order.
+  - **One card per selected context** *(added after first try)*: rather than a single list under
+    one header, each selected context gets its own card, in name order, with its own header and
+    progress ("WORK · 3 OF 7 DONE", or "WORK · NO ITEMS" when it has none). An item with several
+    selected contexts is listed in each of their cards. In match-all mode there's one combined
+    card ("Home + Work"), since every item would be in every card. A shared "Context" row above
+    the cards holds the exit button, which clears the selection.
+  - No Add item button or drag-and-drop in focus mode: a new item would have no context, and
+    there are no segments to drop on.
+  - Not renamed: the Markdown export's "Categories:" field (`DayPlanMarkdownExporter`,
+    `RoutineMarkdownExporter`), since it's a data format, and the retired `FlightPlanView` /
+    `CardDeckView`.
 
 ---
 
@@ -1361,6 +1390,13 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
 - Architecture review & refactor
 - **Rename code to match final view names**: Rename day "section" to "segment" in the code. Also
   check backing code for Timeline view, Day view, etc.
+- **Rename "Category" to "Context" in the code** *(added 2026-12-13)*: the UI says "Context" since
+  Phase 0.2.12, but types, files and properties still say category (`Category`,
+  `CategoriesSelectFlow`, `CategorySelectionService`, `CategoriesToolbarButton`,
+  `PlanItem.categories`, …). The `Category` SwiftData model is synced through CloudKit, so check
+  whether renaming the model (or only its Swift type, keeping the stored name) needs a migration.
+  Also weigh it against the MapsPlus shared-component idea below, which shares the category
+  code by its current names.
 - **Shared component library with MapsPlus** *(tech note)*: `DFPTheme`/`DFPThemeViewModifier`,
   `CategoryCapsule`, `CategorySelectionService`/`SelectedCategories`, `CategoriesEditView`, and
   `AppStorageKeys` are near-identical to their MapsPlus counterparts. When the time is right,
