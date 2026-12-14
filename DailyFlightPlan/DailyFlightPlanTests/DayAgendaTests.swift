@@ -524,6 +524,23 @@ struct DayAgendaTests {
         #expect(sections[0].items.map(\.uuid) == [flagged, morning, evening].map(\.uuid))
     }
 
+    @Test("A focus section's empty note says All done only when hiding completed items explains the empty list", arguments: [
+        (shown: 1, done: 1, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.none),
+        (shown: 0, done: 0, total: 0, showingCompleted: false, expected: FocusSection.EmptyNote?.none),
+        (shown: 0, done: 2, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.some(.allDone)),
+        (shown: 0, done: 2, total: 2, showingCompleted: true, expected: FocusSection.EmptyNote?.some(.noMatches)),
+        (shown: 0, done: 1, total: 2, showingCompleted: false, expected: FocusSection.EmptyNote?.some(.noMatches)),
+        (shown: 0, done: 1, total: 2, showingCompleted: true, expected: FocusSection.EmptyNote?.some(.noMatches)),
+    ])
+    func focusSectionEmptyNote(
+        shown: Int, done: Int, total: Int, showingCompleted: Bool, expected: FocusSection.EmptyNote?
+    ) {
+        let section = FocusSection(
+            title: "Work", items: (0..<shown).map { _ in item() }, done: done, total: total
+        )
+        #expect(section.emptyNote(showingCompleted: showingCompleted) == expected)
+    }
+
     // MARK: Passed summary prompt
 
     @Test("passedSummaryParts follows the oldest-first order across plan items and reminders and labels untimed items with their section end")

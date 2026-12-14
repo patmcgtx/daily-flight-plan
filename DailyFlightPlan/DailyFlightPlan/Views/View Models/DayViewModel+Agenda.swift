@@ -305,6 +305,23 @@ struct FocusSection: Identifiable {
     var total: Int
 
     var id: String { title }
+
+    /// Why a section with items shows none of them, for its empty-state message.
+    enum EmptyNote: Equatable {
+        /// Every item is completed and completed items are hidden.
+        case allDone
+        /// A filter (search, flagged only, routines, or completed items while they're shown)
+        /// hid them.
+        case noMatches
+    }
+
+    /// The empty-state message to show, or nil when the section lists items or has none at all.
+    /// "All done" only when hiding completed items explains the empty list: with completed items
+    /// shown, an empty list means some other filter hid them, even if they're all completed.
+    func emptyNote(showingCompleted: Bool) -> EmptyNote? {
+        guard items.isEmpty, total > 0 else { return nil }
+        return done == total && !showingCompleted ? .allDone : .noMatches
+    }
 }
 
 /// What the Cockpit lists for a day that's over: a read-only record of its plan items, rather

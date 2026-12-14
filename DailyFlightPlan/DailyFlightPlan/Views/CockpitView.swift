@@ -1290,9 +1290,11 @@ struct CockpitView: View {
         let status = section.total == 0
             ? "No items" : "\(section.done) of \(section.total) done"
         // Items exist but none are showing: all done with completed hidden, or filtered out.
-        let emptyNote: String? = section.total > 0 && section.items.isEmpty
-            ? (section.done == section.total ? "All done" : "Nothing matches the current filters")
-            : nil
+        let emptyNote: String? = switch section.emptyNote(showingCompleted: showCompleted) {
+        case .allDone: "All done"
+        case .noMatches: "Nothing matches the current filters"
+        case nil: nil
+        }
         return VStack(alignment: .leading, spacing: 0) {
             Text("\(section.title) · \(status)")
                 .font(CockpitStyle.mono(.headline, weight: .bold))
