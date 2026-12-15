@@ -71,4 +71,36 @@ struct DayTests {
         #expect(day.isBlank == expectedBlank)
         #expect(day.modifiedAt > Date(timeIntervalSinceReferenceDate: 0))
     }
+
+    @Test("newest(for:in:) finds the row for the same calendar day, whatever the time of day")
+    func newestMatchesSameDay() {
+        let cal = Calendar.current
+        let morning = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 8))!
+        let evening = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 21))!
+        let day = Day(date: morning)
+
+        #expect(Day.newest(for: evening, in: [day]) === day)
+    }
+
+    @Test("newest(for:in:) is nil when no row is for that day",
+          arguments: [[], [16], [14, 16]] as [[Int]])
+    func newestIgnoresOtherDays(otherDays: [Int]) {
+        let cal = Calendar.current
+        let target = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9))!
+        let days = otherDays.map { Day(date: cal.date(from: DateComponents(year: 2026, month: 6, day: $0))!) }
+
+        #expect(Day.newest(for: target, in: days) == nil)
+    }
+
+    @Test("newest(for:in:) picks the most recently modified row when a day has duplicates")
+    func newestPicksLatestModified() {
+        let date = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9))!
+        let older = Day(date: date, flightName: "Older")
+        let newer = Day(date: date, flightName: "Newer")
+        older.modifiedAt = Date(timeIntervalSinceReferenceDate: 1_000)
+        newer.modifiedAt = Date(timeIntervalSinceReferenceDate: 2_000)
+
+        #expect(Day.newest(for: date, in: [newer, older]) === newer)
+        #expect(Day.newest(for: date, in: [older, newer]) === newer)
+    }
 }
