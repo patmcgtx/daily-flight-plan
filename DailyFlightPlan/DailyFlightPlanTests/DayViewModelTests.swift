@@ -5,6 +5,7 @@
 
 import Testing
 import SwiftUI
+import SwiftData
 import Foundation
 @testable import DailyFlightPlan
 
@@ -627,5 +628,33 @@ struct DayViewModelTests {
         let baseline = viewModel.contentSignature(items: [remaining, removed], events: [], reminders: [])
         let updated = viewModel.contentSignature(items: [remaining], events: [], reminders: [])
         #expect(updated != baseline)
+    }
+
+    // MARK: - moveToNow
+
+    private func makeContext() throws -> ModelContext {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: PlanItem.self, PlanCategory.self, Day.self, configurations: config
+        )
+        return ModelContext(container)
+    }
+
+    @Test("moveToNow gives each passed item the current section, untimed, and saves")
+    func moveToNowReassignsToCurrentSection() throws {
+        let context = try makeContext()
+        let viewModel = DayViewModel(currentTime: date(hour: 10, minute: 0))
+        let timed = item(deadline: date(hour: 8, minute: 0), daySection: .morning)
+        let earlier = item(daySection: .firstThing)
+        let untouched = item(daySection: .evening)
+        for entry in [timed, earlier, untouched] { context.insert(entry) }
+
+        viewModel.moveToNow([timed, earlier], in: context)
+
+        #expect(viewModel.currentSection == .morning)
+        #expect(timed.daySection == .morning && timed.deadline == nil)
+        #expect(earlier.daySection == .morning && earlier.deadline == nil)
+        #expect(untouched.daySection == .evening)
+        #expect(!context.hasChanges)
     }
 }

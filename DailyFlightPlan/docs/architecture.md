@@ -27,11 +27,19 @@ DailyFlightPlan/
     │                   CockpitViewMenu (View Options menu), CategoriesToolbarButton,
     │                   DatePickerButton, InlineSearchBar (SearchToggleButton/InlineSearchField),
     │                   FilterToolbarButton
+    ├── Cockpit/      — the Cockpit tab's pieces, each its own view fed plain data by
+    │                   CockpitView: CockpitDateHeader, CockpitFlightStatusCard (+
+    │                   CockpitBriefingRow), CockpitUpNextCard, CockpitPassedCard,
+    │                   CockpitSegmentCard, CockpitOpenCard, CockpitFocusView,
+    │                   CockpitPastDayReport, plus shared CockpitPill / CockpitDeadlineRow and
+    │                   CockpitCardHeaders
     ├── View Models/  — DayViewModel, DayViewModel+Agenda (Up Next / Passed / All Day /
     │                   Flight Report partitioning), ItemFormViewModel, CategoriesEditViewModel,
     │                   CategoriesSelectFlowViewModel
     ├── DayView.swift          — TabView host: manages shared state, fetches calendar/reminders, owns all sheets
-    ├── CockpitView.swift    — Cockpit tab (struct CockpitView): primary day view, paper-plan styling
+    ├── CockpitView.swift    — Cockpit tab (struct CockpitView): primary day view, paper-plan styling;
+    │                           owns the queries, filters, toolbar and sheets, and picks which
+    │                           mode (Flight Report, focus, live day) to show
     ├── FlightPlanView.swift   — retired Day tab (struct FlightPlanView): swipe pager; `Tab(…)` entry
     │                           commented out in DayView.swift, kept for reference/possible revival
     ├── RoutineView.swift      — Maintenance tab: manage recurring habit templates; grouped by weekday pattern and day segment
@@ -227,7 +235,7 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
 - **Past-day Flight Report**: when `DayViewModel.isPastDay`, the Cockpit swaps the live layout
   for a read-only report. `DayViewModel.pastDayReport(items:)` (`DayViewModel+Agenda.swift`)
   files the day's plan items into Completed, Missed (still pending) and Canceled, earliest
-  deadline first; `CockpitView.pastDayReportView` renders them as collapsible on-the-page
+  deadline first; `CockpitPastDayReport` renders them as collapsible on-the-page
   sections with read-only rows. Calendar events and Reminders are left out. The Flight Status
   card's caption becomes "Flight Report" and drops the Destination label, Route line and "Next
   up" line; the briefing row recaps "N done · N missed"; the Add item button, NOW marker and
