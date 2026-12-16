@@ -257,10 +257,14 @@ struct CockpitView: View {
                                 isExpanded: $isPassedExpanded
                             )
                         }
+                        // A segment that has ended is gone from the list: its open items are in
+                        // Passed instead, so showing the card too would list them twice.
                         // Empty segments can be hidden from the View menu. The current segment
                         // always stays: it carries the NOW marker and the Add item button.
                         // While searching or narrowing with filters, only segments with matches show.
-                        if isNarrowing
+                        if viewModel.isSectionOver(section) {
+                            EmptyView()
+                        } else if isNarrowing
                             ? viewModel.hasContent(section, in: agenda)
                             : (showEmptySegments || section == viewModel.currentSection
                                 || viewModel.hasContent(section, in: agenda)) {
