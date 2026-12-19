@@ -793,6 +793,34 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     iCloud sync delivers it (recompute on the remote-change notification).
 
 ### Phase 0.2.7 - Import UX Refinements
+- **Import via the Share Sheet → Luggage** *(a new way into the existing import flow)*: share
+  text from another app (Things, Notes, Mail, Safari…) and it lands in a new **Luggage** inbox
+  in the app (working name; "Inbox" is the plain alternative). Sharing never creates plan items
+  by itself: the text just waits there until you open it and review it, the same
+  parse-and-review step as the paste import. Pairs with the duplicate detection below, since
+  re-importing from Things is the main source of dups.
+  - *Share extension target* (iOS, and a separate one for macOS) that accepts plain text
+    (`NSExtensionActivationRule`; consider URLs too). It only saves the text and confirms; it
+    does no parsing.
+  - *Luggage:* a list of pending shared snippets, each with its text, source app if known, and
+    the time it was shared. Open one to run Markdown Import's parse and review step on it
+    ("Add N" commits, and the snippet is then cleared); delete one to discard it. Pre-fills
+    the paste step's editor so the text can still be edited before "Parse".
+  - *Handoff:* the extension writes the snippet to an App Group container, and the app picks it
+    up on launch/foreground. Needs the App Group entitlement on both the app and the
+    extension; the SwiftData store stays in the app only. Whether Luggage should sync across
+    devices (so sharing on the iPhone can be reviewed on the Mac) decides whether it lives in
+    SwiftData/CloudKit as a small model or stays local in the App Group.
+  - *Discoverability:* a badge or count on the entry point when Luggage has unreviewed
+    snippets, like the missed-items indicator in Phase 0.2.9. Open question: where it lives (a
+    row in the More menu, a Cockpit banner, or a toolbar button).
+  - *Parsing stays in the app*, not the extension: extensions have tight memory limits and
+    Foundation Models may not be available in one. Falls back to the regex parser when
+    Foundation Models is unavailable.
+  - Open questions: do reviewed items land on today or on a date picked in the review step?
+    Do snippets expire?
+  - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
+    under Future Plans, "Siri & AI".
 - **Flag dups on import**: This seems to be a common source of dups - re-importing items from
   Things. Let's flag those as possible dups and maybe even show the other item.
 - **Detect duplicates in import**: It's going to be fairly common for me to defer an item to the next
