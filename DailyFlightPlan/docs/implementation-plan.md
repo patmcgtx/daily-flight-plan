@@ -776,8 +776,8 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
 - Request notification permission on first use of a deadline item
 - Schedule a `UNUserNotificationCenter` notification when a deadline item is saved
 - Cancel/reschedule notifications when item is edited, completed, canceled, or deferred
-- Notification times respect custom day section boundaries from Phase 0.3.1 (Settings), once that
-  ships
+- Notification times respect custom day section boundaries from Phase 0.3.7 (segment schedules),
+  once that ships
 - **App icon badge for passed items**: the badge shows how many of today's items are in Passed
   (Phase 0.2.5's definition: open plan items past their deadline or whose segment has ended), so
   you can see what slipped without opening the app.
@@ -801,7 +801,16 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   markdown
 - **Add a flag toggle on import**: The import can't automatically know if this item should be
   flagged, but make it easy.
-- **Add categorization on import**: Allow tagging items on import, automatically or manually.
+- **Add context on import** *(UI term "Context"; see Phase 0.2.12)*: allow tagging items with
+  contexts on import, automatically or manually.
+  - *Manual:* a per-item context chip/menu in the review list (multi-select, same
+    `CategoriesSelectFlow` look as elsewhere), plus a "set for all" bulk action.
+  - *Automatic:* extend the `@Generable ParsedTask` with a `contexts` field, constrained to the
+    user's *existing* context names (e.g. `@Guide(.anyOf(...))`, built per request) so the model
+    can't invent new ones; the user's contexts are passed in the instructions. Auto picks show as
+    editable chips in the review list, so the user confirms or fixes them before "Add N". When
+    Foundation Models is unavailable, the fallback parser leaves contexts empty (manual only).
+  - Open question: should the model ever *propose* a new context, or only pick existing ones?
 - **Import Calendar events as a plan item**: long-press a `CalendarEventRow` to import it as a
   `PlanItem`, the same way Reminders already can (see "Import Reminder as PlanItem" in Phase 0.1.14)
   — a Calendar event is read-only, so this turns it into something that can be checked off.
@@ -1041,6 +1050,62 @@ everything you can do in that context right now, whatever the time of day. Open 
     `RoutineMarkdownExporter`), since it's a data format, and the retired `FlightPlanView` /
     `CardDeckView`.
 
+### Phase 0.2.13 — Quick Wins: Evening Boundary & Flight Name
+Two small, independent changes to the daily screen; same reasoning as Phase 0.2.11 for going
+ahead of the larger open 0.2 phases.
+- **Evening ends at 9 PM; Bedtime starts at 9 PM**: `DaySection` boundaries become Evening
+  5–9 PM and Bedtime 9 PM–midnight (was 5–10 PM / 10 PM–midnight). Update `startMinutes`,
+  `endMinutes` and `timeRangeLabel` ("5 – 9 PM", "9 PM – midnight") in `DaySection.swift`, and the
+  boundary cases in `DaySectionTests`.
+  - No data migration: a deadline item's home segment is derived from its time, so one set for
+    9:30 PM simply moves from Evening to Bedtime. Items with an explicit `daySection` keep it.
+  - Hard-coded for now; Phase 0.3.7 makes the boundaries user-editable and replaces these
+    constants with a default schedule.
+  - The Android port mirrors `DaySection`, so make the same change there (and note it in
+    `android/docs/android-port-plan.md`) to keep the apps in step.
+- **Default flight name is "DAY YYYYMMDD"** (e.g. "SAT 20261219"; was "DFP YYYYMMDD"): the
+  three-letter weekday replaces the "DFP" prefix in the computed default shown in the Flight
+  Status card, the inline-edit pre-fill, and the Markdown export's "Flight:" header (all share
+  the one computed default). Names a user has already typed are stored on `Day` and are
+  untouched; only days still tracking the default change. Use a fixed `en_US_POSIX`-style
+  weekday abbreviation (SUN/MON/…), uppercase, so it reads like a flight number regardless of
+  locale or the UPPERCASE view option. Edge case: a day where the user typed exactly the old
+  "DFP 20261219" now counts as a custom name — acceptable. Update the docs that mention the
+  `DFP YYYYMMDD` mock flight number (Phase 0.2.4, Phase 0.2.5) and the tests that assert it.
+
+### Phase 0.2.14 — Focus Menu & Flagged Focus
+Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into two ideas:
+**Focus** (what slice of the day you're looking at) and **View Options** (what extras show).
+- **Flagged focus mode**: "Flagged" becomes a focus mode that works like context focus — the
+  segments collapse into a single card, "FLAGGED · 2 OF 5 DONE", listing the selected day's
+  flagged items flat (same ordering, passed-item styling, hidden Up Next / Passed / NOW marker,
+  no Add item or drag-and-drop, and exit button as in Phase 0.2.12; Calendar events and Reminders
+  are dropped since they can't be flagged). Replaces today's "Flagged Only" View Options toggle,
+  which only hides unmatched segments.
+  - **Mutually exclusive with context focus** *(decided 2026-12-19)*: choosing Flagged clears any
+    selected contexts, and choosing a context clears Flagged. One focus at a time keeps the mode
+    and its header unambiguous.
+  - Open: does a *completed* flagged item still count in the progress ("2 of 5") and show when
+    "Completed" is on? Assume yes, same as segment and context progress.
+  - Open: existing `showFlaggedOnly` stored value — migrate it to the new focus state or just
+    reset it? Past days keep the Flight Report; Nav Log and Maintenance keep their own flagged
+    filters in the filter sheet.
+- **Focus menu**: one toolbar control replacing `CategoriesToolbarButton`'s context-only popover.
+  It lists Flagged and the user's contexts (single selection, plus the existing match-any /
+  match-all choice when several contexts are chosen — decide whether match-all survives now
+  that Flagged is exclusive), with a "None" / "Whole day" entry to leave focus, and "Edit
+  Contexts…" opening `CategoriesEditView`. The icon accent-fills while a focus is active.
+  - Because a `Menu` suits a short list better than the old popover but contexts can be many,
+    check whether it stays a `Menu` or becomes a small popover list; either way keep it
+    one-tap and keyboard/VoiceOver reachable.
+- **View Options menu** (`CockpitViewMenu`): keeps *what you see*: Completed, Maintenance,
+  Calendar Events, Reminders, Empty Segments and UPPERCASE. "Flagged Only" leaves it. It stays a
+  separate control next to Focus, so the trailing toolbar is Focus and View.
+- **Touches**: `CockpitView` / `CockpitFocusView`, `DayViewModel.focusSections(...)` (add a
+  flagged source alongside contexts), `CategorySelectionService` (or a new focus-state
+  service), `AppStorageKeys`, and the tests in `DayAgendaTests`. Update Phase 0.2.5's toolbar
+  bullet's description once shipped.
+
 ---
 
 ## Version 0.3 — Settings & Device Expansion
@@ -1062,11 +1127,13 @@ design (Phase 0.3.6).
 - **Permission prompt on first filter tap**: when the user taps the Calendar or Reminders filter
   pill for the first time, prompt for permission then and there (rather than waiting for the day to
   load); on grant, show the calendar/list selector immediately
-- **Day section boundaries**: edit start/end hours for each day section; store in `@AppStorage`;
+- **Day section boundaries** *(superseded by Phase 0.3.7, which makes segments fully custom and
+  schedule-based; build that instead of this `@AppStorage` approach)*: edit start/end hours for
+  each day section; store in `@AppStorage`;
   `DaySection.containing(_:)` reads from stored values instead of hardcoded hours; also update
   `DaySection.timeRangeLabel` to compute dynamically from stored boundaries instead of hardcoded
   strings
-- **"Rise & Shine" pre-morning section**: consider adding an early-morning section (e.g. 5–6 AM) for
+- **"Rise & Shine" pre-morning section** *(moot once Phase 0.3.7 lets users add segments)*: consider adding an early-morning section (e.g. 5–6 AM) for
   first-thing-out-of-bed habits; or expose Morning's start time as a user-adjustable boundary so the
   section stretches to cover it
 - **✅ Rename "Night" → "Bedtime"**: `DaySection` already has no `.night` case — the six cases are
@@ -1185,6 +1252,47 @@ one and needs a design pass (mocks) before code.
     borrows this planning layout or stays with the iPhone one.
   - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
     sidebar? Does the Mac need the Flight Report and Passed views at all?
+
+### Phase 0.3.7 — Custom Day Segments & Schedules
+Replaces Phase 0.3.1's "Day section boundaries" bullet. Today the six segments are a fixed
+`DaySection` enum with hard-coded hours (Phase 0.2.13 nudges the Evening/Bedtime boundary).
+Make segments user-defined data, and let different days use different arrangements. Needs a
+design/ADR pass before code, because it changes the data model the whole app leans on. *(Scope
+decided 2026-12-19: fully custom segments, not just movable boundaries.)*
+- **Segments become data**: user-defined count, names and start times (each segment runs until
+  the next one starts; the first starts at midnight). `DaySection` stops being an enum.
+  Ship with the current six as the default arrangement. Segment identity needs a stable ID
+  (UUID) so renaming or moving one doesn't orphan items; keep CloudKit constraints in mind
+  (optional fields, no unique constraints, inverses on relationships).
+- **Schedules (arrangements)**: a named set of segments. Define e.g. a **Weekday** and a
+  **Weekend** schedule and assign each day of the week to one (a day-of-week → schedule map in
+  Settings). "Basically any day of week" is covered by the map; no date-specific rules in v1.
+- **Override today (or any day)**: change a single day's segments without touching the schedule
+  — pick a different schedule for that day, or edit that day's segment boundaries directly. Lives
+  on the `Day` model (Phase 0.2.5, CloudKit-synced) as an optional override.
+- **History must not shift**: editing a schedule must not re-home items on past days. Decide
+  between snapshotting the effective segments onto `Day` when a day starts (or is first
+  edited) versus resolving by the schedule effective at that date. Snapshot is simpler and
+  keeps the Flight Report and Nav Log stable.
+- **Items and templates**: `PlanItem.daySection` becomes a reference to a segment ID, plus a
+  fallback when the item's day uses a schedule that lacks that segment (e.g. an item in
+  "Evening" on a weekend with no such segment → home segment by time if it has a deadline, else
+  nearest segment or Open). Recurring templates (Maintenance) store a segment *name or slot*
+  rather than a per-schedule ID, so one template can land correctly on weekday and weekend
+  days — the main open design question.
+- **Migration**: map existing enum values to the default segments; existing items, templates,
+  Markdown import/export, and `ProposedItem` section mapping (AI outputs section names)
+  all change. The import AI must be given the effective day's segment names.
+- **UI**: a Settings screen to manage schedules and the day-of-week assignments; a "Segments…"
+  override entry from the Cockpit (More menu or date heading). Cockpit, Maintenance, Nav Log,
+  `timeRangeLabel`, drag-and-drop, and the Route line read segments from the effective schedule
+  instead of `DaySection.allCases`.
+- **Dependencies**: Phase 0.2.6 notifications use these boundaries; Phase 0.3.1's Settings
+  hosts the UI. The Android port needs matching model and Room migration work (its own phase in
+  `android/docs/android-port-plan.md`).
+- Open questions: does Maintenance show one set of segments per schedule or the union? Is there
+  a cap on segment count (layout, AI summaries per segment)? Do deleted segments move their items
+  to the previous segment or to Open?
 
 ---
 
