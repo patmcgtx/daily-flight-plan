@@ -483,7 +483,7 @@ tied to the refinement work to wait for a dedicated feature phase:
 - Phase 0.2.5: the past-day Flight Report, all-day Calendar events, and the persisted day
   intention/flight name (`Day` model)
 - Phase 0.2.6: local notifications for deadline items (the largest of these; it depends on
-  Phase 0.3.1's configurable segment boundaries for exact timing, so it can be deferred to the
+  Phase 0.3.7's custom segment schedules for exact timing, so it can be deferred to the
   start of Version 0.3 if it gets squeezed)
 - Phase 0.2.7: single-item AI quick-add (on-device Foundation Models), grouped with import
   refinements — see that bullet for why it doesn't repeat Phase 0.2.2's removal
@@ -1091,8 +1091,9 @@ ahead of the larger open 0.2 phases.
     constants with a default schedule.
   - The Android port mirrors `DaySection`, so make the same change there (and note it in
     `android/docs/android-port-plan.md`) to keep the apps in step.
-- **Default flight name is "DAY YYYYMMDD"** (e.g. "SAT 20261219"; was "DFP YYYYMMDD"): the
-  three-letter weekday replaces the "DFP" prefix in the computed default shown in the Flight
+- **Default flight name is the three-letter weekday plus the date, `<WEEKDAY> YYYYMMDD`**
+  (e.g. "SAT 20261219"; was "DFP YYYYMMDD"): the
+  weekday replaces the "DFP" prefix in the computed default shown in the Flight
   Status card, the inline-edit pre-fill, and the Markdown export's "Flight:" header (all share
   the one computed default). Names a user has already typed are stored on `Day` and are
   untouched; only days still tracking the default change. Use a fixed `en_US_POSIX`-style
@@ -1119,9 +1120,10 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
     reset it? Past days keep the Flight Report; Nav Log and Maintenance keep their own flagged
     filters in the filter sheet.
 - **Focus menu**: one toolbar control replacing `CategoriesToolbarButton`'s context-only popover.
-  It lists Flagged and the user's contexts (single selection, plus the existing match-any /
-  match-all choice when several contexts are chosen — decide whether match-all survives now
-  that Flagged is exclusive), with a "None" / "Whole day" entry to leave focus, and "Edit
+  It lists Flagged and the user's contexts. Flagged is exclusive with context focus, but
+  multiple contexts stay selectable as in Phase 0.2.12 (one card each, plus the existing
+  match-any / match-all choice — decide whether match-all survives now that Flagged is
+  exclusive), with a "None" / "Whole day" entry to leave focus, and "Edit
   Contexts…" opening `CategoriesEditView`. The icon accent-fills while a focus is active.
   - Because a `Menu` suits a short list better than the old popover but contexts can be many,
     check whether it stays a `Menu` or becomes a small popover list; either way keep it
@@ -1161,7 +1163,8 @@ design (Phase 0.3.6).
   `DaySection.containing(_:)` reads from stored values instead of hardcoded hours; also update
   `DaySection.timeRangeLabel` to compute dynamically from stored boundaries instead of hardcoded
   strings
-- **"Rise & Shine" pre-morning section** *(moot once Phase 0.3.7 lets users add segments)*: consider adding an early-morning section (e.g. 5–6 AM) for
+- **"Rise & Shine" pre-morning section** *(moot once Phase 0.3.7 lets users add segments)*:
+  consider adding an early-morning section (e.g. 5–6 AM) for
   first-thing-out-of-bed habits; or expose Morning's start time as a user-adjustable boundary so the
   section stretches to cover it
 - **✅ Rename "Night" → "Bedtime"**: `DaySection` already has no `.night` case — the six cases are
@@ -1294,14 +1297,16 @@ decided 2026-12-19: fully custom segments, not just movable boundaries.)*
   (optional fields, no unique constraints, inverses on relationships).
 - **Schedules (arrangements)**: a named set of segments. Define e.g. a **Weekday** and a
   **Weekend** schedule and assign each day of the week to one (a day-of-week → schedule map in
-  Settings). "Basically any day of week" is covered by the map; no date-specific rules in v1.
+  Settings). "Basically any day of week" is covered by the map; no date-specific schedule
+  assignments in v1 (the one-off per-day override below is the exception).
 - **Override today (or any day)**: change a single day's segments without touching the schedule
   — pick a different schedule for that day, or edit that day's segment boundaries directly. Lives
   on the `Day` model (Phase 0.2.5, CloudKit-synced) as an optional override.
-- **History must not shift**: editing a schedule must not re-home items on past days. Decide
-  between snapshotting the effective segments onto `Day` when a day starts (or is first
-  edited) versus resolving by the schedule effective at that date. Snapshot is simpler and
-  keeps the Flight Report and Nav Log stable.
+- **History must not shift**: editing a schedule must not re-home items on past days, or
+  change past-day Flight Reports and Nav Log. *Decided:* snapshot the effective segments onto
+  `Day` when a day starts (or is first edited); past days always read their own snapshot,
+  never the live schedule. Resolving by "the schedule in effect at that date" is rejected: it
+  would need full schedule version history to be safe.
 - **Items and templates**: `PlanItem.daySection` becomes a reference to a segment ID, plus a
   fallback when the item's day uses a schedule that lacks that segment (e.g. an item in
   "Evening" on a weekend with no such segment → home segment by time if it has a deadline, else
