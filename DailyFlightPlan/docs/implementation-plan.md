@@ -1307,6 +1307,14 @@ decided 2026-12-19: fully custom segments, not just movable boundaries.)*
   `Day` when a day starts (or is first edited); past days always read their own snapshot,
   never the live schedule. Resolving by "the schedule in effect at that date" is rejected: it
   would need full schedule version history to be safe.
+  - *Closing the "never opened" gap:* a lazy snapshot alone would let a day that was never
+    opened pick up a later schedule edit. So (1) **backfill on migration**: the first launch
+    with this phase snapshots every existing day that has items, using the original six
+    segments with the Phase 0.2.13 boundaries (the only arrangement that has ever existed),
+    creating `Day` rows where none exist; and (2) **freeze before edit**: before any schedule
+    edit is saved, snapshot every day up to and including today that has items but no
+    snapshot yet, so the edit can only affect days that haven't started. Days with no items
+    need no snapshot; they take the live schedule when first used.
 - **Items and templates**: `PlanItem.daySection` becomes a reference to a segment ID, plus a
   fallback when the item's day uses a schedule that lacks that segment (e.g. an item in
   "Evening" on a weekend with no such segment → home segment by time if it has a deadline, else
