@@ -36,6 +36,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: >-
             --max-turns 40
+            --permission-mode default
             --allowedTools "Read,Glob,Grep,Bash(gh issue list:*),Bash(gh issue create:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label create:*)"
           prompt: |
             Audit the iOS app's source code against its architecture doc and report
@@ -60,7 +61,9 @@ jobs:
 
             Rules:
             - Verify every finding by reading the actual code. Cite `path:line` for the code
-              and the doc section it contradicts. Do not report guesses.
+              and the doc section it contradicts. For absence findings (a documented file that
+              is missing, or code the doc never mentions), cite the doc section or the directory
+              you searched instead. Do not report guesses.
             - Don't report style nits or bugs unrelated to the documented design.
             - Where the code looks like the better design, say so and recommend updating the
               doc instead of the code.
@@ -74,5 +77,6 @@ jobs:
               "Architecture audit findings".
             - Format the body as a checklist grouped by severity (Contradiction / Drift /
               Undocumented), each item with the evidence described above.
-            - If there are no discrepancies, comment on the open issue saying so (or do nothing
-              if none is open).
+            - If there are no discrepancies and an issue is open, replace its body with a short
+              "No discrepancies found as of <date>" note (so resolved findings don't linger),
+              then add a comment saying so. If none is open, do nothing.
