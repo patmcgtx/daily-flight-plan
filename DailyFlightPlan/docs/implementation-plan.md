@@ -1136,6 +1136,38 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
   service), `AppStorageKeys`, and the tests in `DayAgendaTests`. Update Phase 0.2.5's toolbar
   bullet's description once shipped.
 
+### Phase 0.2.15 — Item Form Refresh (Boarding Pass prototype)
+Prototyped a redesigned add/edit item form and kept the winner behind a Settings switch. The
+story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.md).
+- **Goals**: compact and glanceable (less scrolling, everything visible, especially context
+  picking), the flight-plan metaphor, and the paper-plan look from the Cockpit.
+- **Prototyped three designs, picked one**: Clipboard, Boarding Pass and Sentence were built and
+  tried on a phone. **Boarding Pass** won; Clipboard and Sentence were deleted afterward (they
+  survive only in git history and the story).
+- **Boarding Pass** (`ItemFormBoardingPass`): a ticket with the item, date and "Departs" on top,
+  a tear line, then context capsules (Map Plus style, "+ Add" menu of unchosen contexts), remarks
+  and a decorative barcode. The flag is an "URGENT" toggle in the header; a flagged title gets the
+  highlighter. The "Open" segment reads "Any time" in this form only.
+- **Kept for now**: the original `ItemForm` (Classic, still the default) and the Developer
+  "Item Form Style" picker in Settings, so the Mac can get its own variant (Phase 0.3.6) and
+  Boarding Pass can be compared in hand.
+- **`ItemFormRouter`**: the single entry point every call site presents (DayView, CockpitView,
+  CardDeckView, TimelineView, FlightPlanView, RoutineView). It reads the `itemFormStyle`
+  preference, a per-device `@AppStorage` value, so phone and Mac choose separately.
+  `ItemFormMode` (`.create`, `.edit`, `.newRoutine`) and a shared `ItemFormSaveFlow` modifier
+  (save, "Stop Repeating?" confirmation, routine refresh, dismiss) live in `ItemFormSupport`.
+- **Recurring dropped from one-off entry**: Boarding Pass shows weekday scheduling only when
+  creating or editing a routine from the Routines view. Classic is unchanged and still offers
+  "Make it a routine".
+- **`ItemFormViewModel` additions** (with unit tests): `isRoutine`, `showsDate`, `formTitle`,
+  `isSelected(_:)`, `toggle(_ category:)`, `toggle(_ weekday:)`.
+- **Open**:
+  - Decide whether Boarding Pass becomes the default on iPhone and Classic is retired.
+  - Not yet checked: larger Dynamic Type sizes, iPad, and the Mac layout (text-field bezels dull
+    the highlighter there).
+  - IBM Plex Mono appeared as a sans-serif on one phone; looks like a font-loading issue that
+    also affects the Cockpit. Not investigated.
+
 ---
 
 ## Version 0.3 — Settings & Device Expansion

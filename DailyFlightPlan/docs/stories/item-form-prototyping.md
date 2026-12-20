@@ -172,11 +172,13 @@ phone:
 </p>
 
 **11. What changed under the hood, and what's still open.**
-- All three new forms hide the recurring option for one-off items. The weekday picker appears only
+- Boarding Pass hides the recurring option for one-off items. The weekday picker appears only
   when creating a routine or editing one from the Routines view.
 - `ItemFormViewModel` gained `isRoutine`, `showsDate` and `formTitle`, with unit tests.
-- Not decided yet: I'm still playing with Boarding Pass before committing, so Classic is the
-  default and the other variants are still behind the Settings switch.
+- After choosing, I deleted the Clipboard and Sentence forms; they live on only in git history and
+  this story. Classic and Boarding Pass remain behind the Settings switch, with Classic still the
+  default while I keep playing with Boarding Pass. Keeping the router and the original form also
+  leaves room for a dedicated Mac desktop form later.
 - The screenshots in this story are Xcode previews, included for illustration. The decisions came
   from using each variant on my phone, which is also where I caught the truncated "Departs" label.
 - Not yet checked: larger Dynamic Type sizes, iPad and the Mac layout. On my phone the form's text

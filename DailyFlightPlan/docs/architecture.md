@@ -53,7 +53,11 @@ DailyFlightPlan/
     ├── CardDeckView.swift     — Cards tab (commented out): collapsible stacked section cards with AI summaries
     ├── TimelineView.swift     — Nav Log tab (struct TimelineView): chronological multi-day interactive list
     ├── FilterSheetView.swift  — General/Specific filter sheet, used by Maintenance and Nav Log
-    ├── ItemForm.swift
+    ├── Item Form Variants/ — the add/edit item form, switchable by style (see "Item form" below):
+    │                   ItemFormRouter (entry point), ItemFormStyle, ItemFormSupport (ItemFormMode,
+    │                   ItemFormSaveFlow, shared weekday boxes, preview helpers),
+    │                   ItemFormBoardingPass
+    ├── ItemForm.swift         — the original ("Classic") item form, still the default style
     └── CategoriesEditView.swift
 ```
 
@@ -297,7 +301,7 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
   `outstandingFlaggedCount(from:)`, and the agenda/report functions above — extracted from view-local logic so they're covered by unit
   tests (`DayViewModelTests.swift`) rather than living only in the view.
 - Otherwise shares `FlightPlanView`'s functional shape: same `DayViewModel`, same `@Query`,
-  same search/drag-and-drop/AI-summary behavior, same sheets (`ItemForm`, `SettingsView`,
+  same search/drag-and-drop/AI-summary behavior, same sheets (`ItemFormRouter`, `SettingsView`,
   `MarkdownImportView`).
 
 **Retired Day tab (`FlightPlanView.swift`) — kept for reference, not currently shown:**
@@ -315,7 +319,19 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
 - **Open card**: `HFlow` pills for untimed items + any-time `ReminderItemRow`s. Also a drop target.
 - **Drag-and-drop**: drop onto any section card or Open card reassigns `daySection` and clears deadline. Drop target highlights with accent border.
 - **Filter-driven expand/collapse**: when a filter is active, sections with matching items/events/reminders expand; empty sections collapse. User can manually override afterward.
-- **`+ Add item`** inside each section card header links to `ItemForm(date:section:)`.
+- **`+ Add item`** inside each section card header links to `ItemFormRouter(date:section:)`
+  (originally `ItemForm`; this tab is retired).
+
+**Item form (`Item Form Variants/`):** call sites never present a form directly; they present
+`ItemFormRouter` (`init(date:section:)`, `init(item:)`, `init(templateWeekdays:section:)`), which
+maps its arguments to an `ItemFormMode` and picks a design from the `itemFormStyle` preference
+(`ItemFormStyle`: `classic` = `ItemForm`, `boardingPass` = `ItemFormBoardingPass`). The preference
+is a per-device `@AppStorage` value, set in Settings under Developer, so iPhone and Mac choose
+separately. Every design shares `ItemFormViewModel` (including `isRoutine`, `showsDate`,
+`formTitle` and the context/weekday toggles) and the `ItemFormSaveFlow` modifier, so only the
+presentation differs. Boarding Pass hides the recurring option for one-off items; it appears only
+for routines. The router is also the intended seam for a dedicated Mac planning form
+(Phase 0.3.6). The design history is in `docs/stories/item-form-prototyping.md`.
 
 **Nav Log tab:** Embedded as a tab. Shows all plan items grouped by date with a filter bar and today indicator. Items are fully interactive in-place: checkbox completes, tap opens edit form, long-press shows Edit/Cancel context menu. Filters (flagged, done, category) are shared state via `@AppStorage`.
 
