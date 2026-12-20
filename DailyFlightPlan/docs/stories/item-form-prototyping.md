@@ -1,4 +1,8 @@
-# From a scrolling list to a boarding pass: redesigning the item form
+# Prototype, compare, decide: how a scrolling form became a boarding pass
+
+*A case study in rapid UI prototyping: three new designs built inside the real app, every one
+tried in hand on a phone and compared against the original, a winner chosen by how it felt to use,
+then refined.*
 
 <p align="center">
 <img src="../images/item-form/classic-light.png" width="260" alt="The original item form, a stock iOS Form where the Context section is below the fold">
@@ -10,8 +14,26 @@ Boarding Pass (right): everything on one screen.</sub>
 
 The item form is not the screen I use most. The Cockpit is, and I usually add items with the text
 paste import. But the form is where I tag items with contexts, and it had become the clumsiest part
-of the app. This is the story of redesigning it: what I wanted, the four designs we weighed, and
-how a boarding pass won.
+of the app. This is the story of redesigning it by prototyping: what I wanted, the working
+alternatives I built and compared, and how a boarding pass won.
+
+**The prototyping approach, in brief.**
+- **Start from goals, not screens.** Three drivers (compact and glanceable, the flight-plan
+  metaphor, the paper-plan look) made it possible to judge every idea against the same yardstick.
+- **Judge by the in-hand experience.** For me the user experience is the most important factor,
+  not a screenshot, mock or preview. So the prototypes live in the real app, with real data and
+  real navigation, behind a Settings switch, and I tried every variant on my phone, adding and
+  editing real tasks, before deciding.
+- **Make the comparison cheap and fair.** The view model and save flow are shared, so only the
+  presentation differs between designs, and every design was previewed with the same sample item
+  in light and dark.
+- **Explore wide, then converge.** The three new ideas were deliberately different, including one
+  that took the FAA form literally. Each got named pros and cons, and the losers were rejected
+  with reasons.
+- **Protect what works.** The original form stayed untouched as a baseline and nothing was
+  committed while I was evaluating. The logic changes got unit tests.
+- **Refine in small steps from real use,** such as the truncated "Departs" label I spotted on my
+  own device.
 
 **1. The itch: contexts were great, picking them was awkward.** Contexts are a feature I really
 enjoy. But adding or editing them on an item meant working through a basic list, and the form was
@@ -34,13 +56,21 @@ Dropping the "recurring" option from normal item entry wasn't an original goal. 
 tweak along the way to make the form more compact: weekday scheduling now appears only when adding
 or editing a routine from the Routines view.
 
-**3. The method: swap, don't replace.** The old `ItemForm.swift` stayed exactly as it was. We added
-an `ItemFormRouter` that every call site now presents; it reads an `itemFormStyle` preference and
-picks a design. A "Prototype" picker in Settings flips between them on a real device, so I could
-judge each form by actually adding tasks, not by squinting at mockups. The view model, the save
-flow and the "Stop Repeating?" confirmation are shared, so the only thing that differed between
+**3. The prototyping method: swap, don't replace.** The old `ItemForm.swift` stayed exactly as it
+was. We added an `ItemFormRouter` that every call site now presents; it reads an `itemFormStyle`
+preference and picks a design. A "Prototype" picker in Settings flips between them on a real device,
+so I could judge each form by using it in my hand, not by squinting at mockups. The view model, the
+save flow and the "Stop Repeating?" confirmation are shared, so the only thing that differed between
 variants was presentation. I asked for at least three ideas, rethought from the ground up, with at
 least one leaning hard into the FAA paper-form metaphor.
+
+<p align="center">
+<img src="../images/item-form/settings-style-picker-light.png" width="240" alt="Settings screen with the Item Form Style picker, light mode">
+&nbsp;&nbsp;
+<img src="../images/item-form/settings-style-picker-dark.png" width="240" alt="Settings screen with the Item Form Style picker, dark mode"><br>
+<sub><b>The switch</b> &middot; Settings &rarr; Prototype &rarr; Item Form Style flips every add
+and edit form between the designs, so each can be tried in hand.</sub>
+</p>
 
 **4. The baseline: Classic.** The form I started with: a plain iOS `Form` with title and notes,
 then Details, Schedule, Recurring and a Context list of checkmark rows.
@@ -118,10 +148,10 @@ chips pinned above the keyboard.
 | B · Boarding Pass | one screen | strong | yes | chosen |
 | C · Sentence | compact but sparse | weak | too minimal | too minimal |
 
-**9. The pick: Boarding Pass.** It was the tidiest and most compact, and it fit the metaphor best.
-It also just looked good: I loved the barcode and the airplane icon. Clipboard won on literal FAA
-fidelity but cost too much screen and custom UI; Sentence was the fastest idea but the least like
-the app.
+**9. The pick: Boarding Pass.** After trying all of them on my phone, it was the tidiest and most
+compact in hand, and it fit the metaphor best. It also just looked good: I loved the barcode and the
+airplane icon. Clipboard won on literal FAA fidelity but cost too much screen and custom UI;
+Sentence was the fastest idea but the least like the app.
 
 **10. Refining the winner.** A few rounds of small changes followed, mostly from using it on a
 phone:
@@ -147,7 +177,8 @@ phone:
 - `ItemFormViewModel` gained `isRoutine`, `showsDate` and `formTitle`, with unit tests.
 - Not decided yet: I'm still playing with Boarding Pass before committing, so Classic is the
   default and the other variants are still behind the Settings switch.
-- Not verified: the screenshots here are Xcode previews on an iPhone 17, not the running app.
-  Larger Dynamic Type sizes, iPad and the Mac layout haven't been checked. On my phone the form's
-  text rendered in a sans-serif rather than IBM Plex Mono, which looks like a font-loading issue
-  that also affects the Cockpit; it hasn't been investigated.
+- The screenshots in this story are Xcode previews, included for illustration. The decisions came
+  from using each variant on my phone, which is also where I caught the truncated "Departs" label.
+- Not yet checked: larger Dynamic Type sizes, iPad and the Mac layout. On my phone the form's text
+  rendered in a sans-serif rather than IBM Plex Mono, which looks like a font-loading issue that
+  also affects the Cockpit; it hasn't been investigated.
