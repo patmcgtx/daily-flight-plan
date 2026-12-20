@@ -180,7 +180,7 @@ protocol CalendarService: AnyObject {
     func availableCalendars() -> [CalendarInfo]
     func events(for date: Date, calendarIDs: Set<String>) async -> [CalendarEvent]
 }
-// CalendarEvent DTO: id, title, startDate, endDate, calendarColor, isAllDay
+// CalendarEvent DTO: id, title, startDate, endDate, calendarTitle, calendarColor, isAllDay
 // Tapping opens the Calendar app: CalendarEventRow uses @Environment(\.openURL) with a
 // calshow: URL (no UIApplication dependency)
 
