@@ -59,8 +59,8 @@ DailyFlightPlan/
     ├── MarkdownExportView.swift — Shared export sheet: Preview/Raw toggle, Copy button, `ShareLink`
     │                           backed by a temp `.md` file; takes a `title` + pre-rendered `markdown` string
     ├── MarkdownImportView.swift — Paste-to-import sheet: TextEditor → review list → commit; the
-    │                           parsing (Foundation Models, regex fallback) is in its view model
-    │                           (not in View Models/)
+     │                           parsing (Foundation Models, regex fallback) is in its view model
+     │                           under `View Models/`
     ├── CardDeckView.swift     — Cards tab (commented out): collapsible stacked section cards with AI summaries
     ├── TimelineView.swift     — Nav Log tab (struct TimelineView): chronological multi-day interactive list
     ├── FilterSheetView.swift  — General/Specific filter sheet, used by Maintenance and Nav Log
