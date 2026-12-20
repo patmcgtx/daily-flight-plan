@@ -1,0 +1,78 @@
+name: Architecture audit
+
+# Weekly check of the iOS code against DailyFlightPlan/docs/architecture.md.
+# Findings are reported in a single GitHub issue (labelled `architecture-audit`),
+# which is updated in place on each run rather than opening a new one every week.
+#
+# Requires the repository secret CLAUDE_CODE_OAUTH_TOKEN (create it locally with
+# `claude setup-token`; it bills against a Claude Pro/Max plan, not per token).
+
+on:
+  schedule:
+    - cron: "0 14 * * 1" # Mondays, 14:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+jobs:
+  audit:
+    name: Audit code against architecture doc
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Run audit
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(gh issue list:*),Bash(gh issue create:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label create:*)"
+          prompt: |
+            Audit the iOS app's source code against its architecture doc and report
+            discrepancies in the design.
+
+            Scope:
+            - Source of truth for the intended design: `DailyFlightPlan/docs/architecture.md`.
+            - Code to check: `DailyFlightPlan/DailyFlightPlan/` (app) and
+              `DailyFlightPlan/DailyFlightPlanTests/` (tests). Ignore `android/`.
+            - Also read `CLAUDE.md` for conventions (`@Observable @MainActor` view models,
+              protocol-based services via `@Environment` + `@Entry`, Swift Testing, etc.).
+
+            Look for:
+            1. Folder/file structure that differs from what the doc describes
+               (missing, extra, or misplaced files and folders).
+            2. Data models (properties, relationships, enums) that differ from the doc.
+            3. Services, view models, and views whose responsibilities, protocols, or
+               dependencies differ from the doc.
+            4. Things in the code the doc never mentions, and things in the doc that no
+               longer exist.
+            5. Violations of the architectural conventions in `CLAUDE.md`.
+
+            Rules:
+            - Verify every finding by reading the actual code. Cite `path:line` for the code
+              and the doc section it contradicts. Do not report guesses.
+            - Don't report style nits or bugs unrelated to the documented design.
+            - Where the code looks like the better design, say so and recommend updating the
+              doc instead of the code.
+            - Do not modify any files in the repo.
+
+            Reporting:
+            - Ensure the label `architecture-audit` exists (`gh label create` if not).
+            - Look for an open issue with that label (`gh issue list --label architecture-audit
+              --state open`). If one exists, edit its body with the latest findings and add a
+              short comment noting what changed since the last run. Otherwise create one titled
+              "Architecture audit findings".
+            - Format the body as a checklist grouped by severity (Contradiction / Drift /
+              Undocumented), each item with the evidence described above.
+            - If there are no discrepancies, comment on the open issue saying so (or do nothing
+              if none is open).
