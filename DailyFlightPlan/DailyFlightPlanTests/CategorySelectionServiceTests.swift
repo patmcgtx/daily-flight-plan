@@ -47,7 +47,7 @@ struct CategorySelectionServiceTests {
     ])
     func initReadsStoredSelection(stored: [String]?, expected: Set<String>) {
         withIsolatedDefaults(names: stored) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             #expect(service.selectedNames == expected)
         }
     }
@@ -57,7 +57,7 @@ struct CategorySelectionServiceTests {
     @Test("hasSelectedCategories is true only when at least one category is selected")
     func hasSelectedCategoriesReflectsSelection() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             #expect(!service.hasSelectedCategories)
             service.toggle(PlanCategory(name: "Home"))
             #expect(service.hasSelectedCategories)
@@ -67,7 +67,7 @@ struct CategorySelectionServiceTests {
     @Test("isSelected reflects whether a category's name is in the selection")
     func isSelectedReflectsMembership() {
         withIsolatedDefaults(names: ["Home"]) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             #expect(service.isSelected(PlanCategory(name: "Home")))
             #expect(!service.isSelected(PlanCategory(name: "Work")))
         }
@@ -78,7 +78,7 @@ struct CategorySelectionServiceTests {
     @Test("toggle adds an unselected category and removes a selected one, persisting the change")
     func toggleAddsAndRemoves() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let home = PlanCategory(name: "Home")
 
             service.toggle(home)
@@ -94,7 +94,7 @@ struct CategorySelectionServiceTests {
     @Test("clearAllSelections empties the selection and persists it")
     func clearAllSelectionsEmptiesSelection() {
         withIsolatedDefaults(names: ["Home", "Work"]) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             service.clearAllSelections()
             #expect(!service.hasSelectedCategories)
             #expect((defaults.stringArray(forKey: namesKey) ?? []).isEmpty)
@@ -111,7 +111,7 @@ struct CategorySelectionServiceTests {
     ])
     func shouldShowFilterModePickerReflectsSelectionCount(names: [String], expected: Bool) {
         withIsolatedDefaults(names: names) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             #expect(service.shouldShowFilterModePicker == expected)
         }
     }
@@ -121,7 +121,7 @@ struct CategorySelectionServiceTests {
     @Test("filterMode defaults to matchAny when nothing is stored")
     func filterModeDefaultsToMatchAny() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             #expect(service.filterMode == .matchAny)
         }
     }
@@ -129,10 +129,10 @@ struct CategorySelectionServiceTests {
     @Test("setFilterMode persists the mode so a new service instance reads it back")
     func setFilterModePersists() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             service.setFilterMode(.matchAll)
             #expect(service.filterMode == .matchAll)
-            #expect(CategorySelectionService(defaults: defaults).filterMode == .matchAll)
+            #expect(UserDefaultsCategorySelectionService(defaults: defaults).filterMode == .matchAll)
         }
     }
 
@@ -141,7 +141,7 @@ struct CategorySelectionServiceTests {
     @Test("filterItems returns every item unchanged when nothing is selected")
     func filterItemsReturnsAllWhenNoSelection() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let itemWithCategory = item(categories: [PlanCategory(name: "Home")])
             let itemWithout = item(categories: [])
             let result = service.filterItems([itemWithCategory, itemWithout])
@@ -157,7 +157,7 @@ struct CategorySelectionServiceTests {
     ])
     func filterItemsMatchAny(categoryNames: [String], included: Bool) {
         withIsolatedDefaults(names: ["Home"], filterMode: .matchAny) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let subject = item(categories: categoryNames.map { PlanCategory(name: $0) })
             let result = service.filterItems([subject])
             #expect(result.map(\.uuid).contains(subject.uuid) == included)
@@ -173,7 +173,7 @@ struct CategorySelectionServiceTests {
     ])
     func filterItemsMatchAll(categoryNames: [String], included: Bool) {
         withIsolatedDefaults(names: ["Home", "Work"], filterMode: .matchAll) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let subject = item(categories: categoryNames.map { PlanCategory(name: $0) })
             let result = service.filterItems([subject])
             #expect(result.map(\.uuid).contains(subject.uuid) == included)

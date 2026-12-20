@@ -18,7 +18,8 @@ DailyFlightPlan/
 │   │                   DTOs CalendarEvent and CalendarInfo (calendar picker)
 │   ├── Reminders/    — RemindersService protocol + EventKit implementation + mock (#if DEBUG);
 │   │                   DTOs ReminderItem and ReminderListInfo (list picker)
-│   └── Categories/   — CategorySelectionService (UserDefaults-backed; category filter state not synced)
+│   └── Categories/   — CategorySelectionService protocol + UserDefaultsCategorySelectionService
+│                       (UserDefaults-backed; category filter state not synced)
 ├── Theming/
 │   ├── DFPTheme.swift        — theme enum (adapted from MapsPlus); applied at the root, but no
 │   │                           live picker (see "Theme" under Key patterns)
@@ -81,8 +82,10 @@ own `#if DEBUG` file (`MockCalendarService.swift`, `MockRemindersService.swift`)
 - **`@Observable @MainActor` ViewModels** — no Combine, no ObservableObject
 - **Protocol-based services** injected via `@Environment` + `@Entry` (see
   `Common/Environment.swift`).
-  Exception: `CategorySelectionService` is a concrete `@Observable` class, injected as its
-  concrete type
+  `CategorySelectionService` follows the same shape: views see the protocol, and the live
+  `UserDefaultsCategorySelectionService` is an `@Observable` class, so reads made through the
+  protocol are still tracked. The Calendar and Reminders services and this one aren't annotated
+  `@MainActor` individually; the app target's default isolation is `MainActor`
 - **Other `@Entry` values** in `Environment.swift` — action closures set by `DayView`
   (`editItem`, `importReminderItem`, `recurringTemplatesChanged`) and the `dfpTheme` default
 - **`AppStorageKeys` enum** — single source of truth for all `@AppStorage` key strings

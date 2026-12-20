@@ -29,7 +29,7 @@ struct CategoriesSelectFlowViewModelTests {
     @Test("Initially has no selected categories")
     func initiallyNoSelections() {
         withIsolatedDefaults(names: []) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let viewModel = CategoriesSelectFlowViewModel(service: service)
             #expect(viewModel.hasSelectedCategories == false)
         }
@@ -38,7 +38,7 @@ struct CategoriesSelectFlowViewModelTests {
     @Test("clearAllSelections removes all categories")
     func clearAllSelections() {
         withIsolatedDefaults(names: ["Home", "Work"]) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let viewModel = CategoriesSelectFlowViewModel(service: service)
 
             #expect(viewModel.hasSelectedCategories == true)
@@ -50,7 +50,7 @@ struct CategoriesSelectFlowViewModelTests {
     @Test("Filter mode state comes from the service")
     func filterModeState() {
         withIsolatedDefaults(names: ["Home", "Work"]) { defaults in
-            let service = CategorySelectionService(defaults: defaults)
+            let service = UserDefaultsCategorySelectionService(defaults: defaults)
             let viewModel = CategoriesSelectFlowViewModel(service: service)
 
             #expect(viewModel.shouldShowFilterModePicker)
