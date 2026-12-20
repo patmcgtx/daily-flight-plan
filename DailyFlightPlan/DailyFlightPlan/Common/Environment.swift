@@ -42,7 +42,7 @@ extension View {
 
 /// Injects all live services into the environment. Add new services here as phases are completed.
 struct InjectLiveServicesModifier: ViewModifier {
-    @State private var categoryService = CategorySelectionService()
+    @State private var categoryService = UserDefaultsCategorySelectionService()
 
     func body(content: Content) -> some View {
         content
@@ -55,7 +55,7 @@ struct InjectLiveServicesModifier: ViewModifier {
 #if DEBUG
 
 struct InjectMockServicesModifier: ViewModifier {
-    @State private var categoryService = CategorySelectionService()
+    @State private var categoryService = UserDefaultsCategorySelectionService()
 
     func body(content: Content) -> some View {
         content
