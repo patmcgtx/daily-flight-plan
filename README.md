@@ -7,16 +7,7 @@ A daily planning and execution app for iPhone and Mac, with an early native Andr
 
 See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md).
 
-## Featured story: prototype, compare, decide
-
-When picking contexts on the add-item form got scrolly and awkward, I prototyped three new designs inside the real app behind a Settings switch, tried each one on my phone, and kept the winner: a boarding pass that fits everything on one screen. [Read how a scrolling form became a boarding pass.](DailyFlightPlan/docs/stories/item-form-prototyping.md)
-
-<p align="center">
-  <img src="DailyFlightPlan/docs/images/item-form/classic-light.png" alt="The original item form, where the Context section is below the fold" width="240">
-  &nbsp;&nbsp;
-  <img src="DailyFlightPlan/docs/images/item-form/b-boarding-pass-light.png" alt="The new Boarding Pass item form, everything on one screen" width="240"><br>
-  <sub><b>Before and after</b> &middot; The original form (left) and the Boarding Pass (right)</sub>
-</p>
+Also see how I [prototyped a new item form, tried every design on my phone, and picked a winner](DailyFlightPlan/docs/stories/item-form-prototyping.md).
 
 <p align="center">
   <img src="DailyFlightPlan/docs/images/main-light-framed.png" alt="Daily Flight Plan, light mode" width="280">
