@@ -1283,6 +1283,40 @@ one and needs a design pass (mocks) before code.
     borrows this planning layout or stays with the iPhone one.
   - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
     sidebar? Does the Mac need the Flight Report and Passed views at all?
+  - **Dedicated desktop experience, focused on planning**: the Mac stops being the iPhone UI in a
+    window and becomes its own desktop-optimized app. The paper plan look is the phone's
+    "execute" look, and it doesn't translate well to a desktop window, so the Mac gets a native
+    look and standard macOS conventions instead. Same data and logic underneath; completely
+    different experience on top.
+    - **Same data and logic, separate views**: the SwiftData models, `DayViewModel`, the services
+      (Calendar, Reminders, categories), iCloud sync, import/export and the routine
+      materialization all stay shared. Only the view layer forks, as a separate Mac view tree
+      with its own root, so the iPhone views don't accumulate `#if os(macOS)` conditionals.
+    - **A real macOS menu bar**: File (New Item, New Routine, Import…, Export Day…, Export
+      Routines…), Edit (Undo/Redo, Find, Delete, Select All), View (sidebar and inspector,
+      previous/next day, Go to Today, filters), Window and Help. Settings moves to the standard
+      Settings window (Cmd+,) instead of an in-app sheet. Every shortcut shows up in a menu so it
+      is discoverable. This builds on Part 1.
+    - **Native look and feel**: system fonts, materials and colors; standard window chrome,
+      toolbar, sidebar and inspector; lists and tables with the usual selection, context menus
+      and drag and drop; light and dark follow the system. No monospaced type, hard borders,
+      highlighter or Paper Night. Keep the accent color and app icon so it is still recognizably
+      the same app.
+    - **Built for planning, not executing**: see more than one day at once, arrange items by
+      dragging between days and segments, multi-select with bulk actions, and edit routines as a
+      set. Live-execution features (NOW marker, countdown, Passed) are optional here.
+    - **Item entry and editing on the Mac**: today the Mac shows the iPhone's item form in a
+      sheet, and it looks like a stock form that does not fit a desktop window. Replace it with an
+      inspector for the selected item, plus a quick way to add an item inline. Contexts get a
+      desktop-appropriate picker, such as tokens or a popover with all of them visible.
+      `ItemFormRouter` (added during the item form prototype; see
+      `docs/stories/item-form-prototyping.md`) is the place that chooses a form per platform, so
+      the Mac can get its own without touching the iPhone forms.
+    - **Needs a design pass first**: mocks of the window layout and the inspector before any code,
+      as noted for Part 2 above.
+    - **Open questions**: one window with a sidebar, or tabs? Multiple windows (for example one
+      per day)? Does Undo/Redo apply to item edits? Does the iPad borrow any of this at regular
+      width (see Phase 0.3.3)?
 
 ### Phase 0.3.7 — Custom Day Segments & Schedules
 Replaces Phase 0.3.1's "Day section boundaries" bullet. Today the six segments are a fixed
