@@ -57,6 +57,89 @@ struct ItemFormViewModelTests {
         #expect(!instanceViewModel.isEditingTemplate)
     }
 
+    // MARK: Routine-only fields and form title
+
+    /// The ways the form can be opened, for parameterized tests
+    enum FormKind: Sendable {
+        case newItem, newRoutine, editOneOff, editTemplate, editInstance
+
+        @MainActor func makeViewModel() -> ItemFormViewModel {
+            let template = PlanItem(title: "Template", date: .now, recurringWeekdays: [.monday], isTemplate: true)
+            switch self {
+            case .newItem:
+                return ItemFormViewModel(date: .now)
+            case .newRoutine:
+                return ItemFormViewModel(templateWeekdays: [.friday])
+            case .editOneOff:
+                return ItemFormViewModel(item: PlanItem(title: "One-off", date: .now))
+            case .editTemplate:
+                return ItemFormViewModel(item: template)
+            case .editInstance:
+                let instance = PlanItem(title: "Instance", date: .now)
+                instance.template = template
+                return ItemFormViewModel(item: instance)
+            }
+        }
+    }
+
+    @Test("Only routines show the weekday schedule, only one-offs show the date, and the title matches", arguments: [
+        (FormKind.newItem, false, true, "New Item"),
+        (FormKind.newRoutine, true, false, "New Routine"),
+        (FormKind.editOneOff, false, true, "Edit Item"),
+        (FormKind.editTemplate, true, false, "Edit Routine"),
+        (FormKind.editInstance, false, false, "Edit Item"),
+    ])
+    func routineAndTitleFlags(kind: FormKind, isRoutine: Bool, showsDate: Bool, title: String) {
+        let viewModel = kind.makeViewModel()
+        #expect(viewModel.isRoutine == isRoutine)
+        #expect(viewModel.showsDate == showsDate)
+        #expect(viewModel.formTitle == title)
+    }
+
+    // MARK: Toggling weekdays and contexts
+
+    @Test("toggle(_:) adds and removes weekdays")
+    func toggleWeekday() {
+        let viewModel = ItemFormViewModel(date: .now)
+        viewModel.toggle(.monday)
+        viewModel.toggle(.tuesday)
+        viewModel.toggle(.monday)
+        #expect(viewModel.recurringWeekdays == [.tuesday])
+    }
+
+    @Test("toggle(_:) and isSelected(_:) add and remove a context")
+    func toggleCategory() {
+        let viewModel = ItemFormViewModel(date: .now)
+        let work = PlanCategory(name: "Work")
+        #expect(!viewModel.isSelected(work))
+        viewModel.toggle(work)
+        #expect(viewModel.isSelected(work))
+        viewModel.toggle(work)
+        #expect(viewModel.selectedCategories.isEmpty)
+    }
+
+    @Test("Persisted contexts are matched by identity, not by name")
+    func toggleUsesPersistentIdentity() throws {
+        let context = try makeContext()
+        let work = PlanCategory(name: "Work")
+        let duplicateWork = PlanCategory(name: "Work")
+        context.insert(work)
+        context.insert(duplicateWork)
+        try context.save()
+
+        let viewModel = ItemFormViewModel(date: .now)
+        viewModel.toggle(work)
+        #expect(viewModel.isSelected(work))
+        #expect(!viewModel.isSelected(duplicateWork))
+
+        viewModel.toggle(duplicateWork)
+        #expect(viewModel.selectedCategories.count == 2)
+
+        viewModel.toggle(work)
+        #expect(!viewModel.isSelected(work))
+        #expect(viewModel.isSelected(duplicateWork))
+    }
+
     // MARK: willDemoteTemplate
 
     @Test("willDemoteTemplate is true only when editing a template whose weekdays have been cleared", arguments: [

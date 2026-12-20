@@ -5,20 +5,12 @@ A daily planning and execution app for iPhone and Mac, with an early native Andr
 > “Finish every day and be done with it!”
 > — Ralph Waldo Emerson
 
-See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md).
+See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md). Also see how I [prototyped a new item form and picked a winner](DailyFlightPlan/docs/stories/item-form-prototyping.md), and how I [ported the app to Android](android/README.md) as a proof of concept.
 
 <p align="center">
   <img src="DailyFlightPlan/docs/images/main-light-framed.png" alt="Daily Flight Plan, light mode" width="280">
   &nbsp;&nbsp;
   <img src="DailyFlightPlan/docs/images/main-dark-framed.png" alt="Daily Flight Plan, dark mode (Paper Night)" width="280">
-</p>
-
-## Now on Android
-
-An early native Android port (Kotlin, Jetpack Compose, Room) lives in [`android/`](android/README.md): the same design and layering, built from this app's design docs and tests. v1 is deliberately small: the Cockpit tab with local storage, plus accessibility work (measured color contrast, screen-reader support, large fonts). Sync, routines, calendar and AI are out for now.
-
-<p align="center">
-  <img src="android/docs/images/ios-vs-android-light.png" alt="Daily Flight Plan on iOS and Android side by side" width="640">
 </p>
 
 ## Goals
@@ -73,9 +65,21 @@ I turned a Day One routine I'd refined for years into a native iOS app: a Figma 
 
 **5. The flight plan.** Looking for a stronger visual style, I found it in the real FAA flight plan. After another Figma pass with its AI "Make" feature, I redesigned the main screen as a filed paper plan: monospaced type, hard borders, a yellow highlighter and a dark "Paper Night" mode.
 
-**6. The Android port.** To see how well the architecture travels, I ported a small v1 to Kotlin and Jetpack Compose in six phases, using this app's docs and tests as the spec: scaffold and theme, pure logic with tests, a Room layer, the Cockpit UI, the item form, and a polish pass. The iOS test suites became the specs for the Android ones (JUnit 5). I chose a native port over Kotlin Multiplatform, Flutter, or React Native because the iOS app stays SwiftUI and SwiftData. Along the way I measured color contrast instead of assuming it, and fixed three light-mode status colors that failed WCAG. See [`android/`](android/README.md) and the [port plan](android/docs/android-port-plan.md).
+**6. The Android port.** To see how well the architecture travels, I ported a small v1 to Kotlin and Jetpack Compose, using this app's docs and tests as the spec. See [`android/`](android/README.md) and the [port plan](android/docs/android-port-plan.md).
 
 **[Read the full story](DailyFlightPlan/docs/story.md)**, or browse the paper trail: the [original spec](DailyFlightPlan/docs/project-spec-prompt.md), [architecture](DailyFlightPlan/docs/architecture.md) and [implementation plan](DailyFlightPlan/docs/implementation-plan.md).
+
+## Project quality
+
+- **Unit tests on every pull request and push to main.** A GitHub Actions workflow
+  ([`tests.yml`](.github/workflows/tests.yml)) runs the unit tests in CI.
+- **Weekly architecture review.** A scheduled job
+  ([`architecture-audit.yml`](.github/workflows/architecture-audit.yml)) has a Claude agent read the
+  iOS code every Monday and compare it with the [architecture doc](DailyFlightPlan/docs/architecture.md)
+  and the project's conventions. It reports drift (missing or extra files, models, services and
+  views that no longer match the doc) in a single GitHub issue labelled `architecture-audit`,
+  updated in place each week rather than opening a new one. The doc stays honest, and drift
+  shows up in days, not months.
 
 ## Concept
 
@@ -159,8 +163,9 @@ Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+
 `Cmd+2` Maintenance · `Cmd+3` Nav Log · `Cmd+F` search (Cockpit)
 
 **Shared across tabs:**
-- Add and edit items via a full-featured form (title, notes, flag, deadline, section, recurring
-  days, contexts)
+- Add and edit items via a full-featured form (title, notes, flag, deadline, section, contexts;
+  recurring days when adding a routine). The default form is the original; a compact
+  "Boarding Pass" design is available under Settings > Prototype > Item Form Style
 - Long-press any item for a context menu: cancel, defer to tomorrow, edit
 - Recurring habit templates with weekday picker; per-day instances materialized lazily
 - Deadline-based items appear in Up Next and in their segment; once a deadline passes, a
@@ -211,7 +216,9 @@ DailyFlightPlan/
     ├── MarkdownImportView.swift — Paste-to-import sheet; Foundation Models structured parsing
     ├── CardDeckView.swift     — Cards tab (commented out)
     ├── TimelineView.swift     — Nav Log tab
-    ├── ItemForm.swift
+    ├── Item Form Variants/    — ItemFormRouter (entry point), ItemFormStyle, ItemFormSupport,
+    │                            ItemFormBoardingPass (the compact "boarding pass" design)
+    ├── ItemForm.swift         — the original item form (default style)
     └── CategoriesEditView.swift
 ```
 
@@ -235,6 +242,9 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.10 | Nav Log refinements + paper treatment (all days, search, filters shipped; paper treatment open) |
 | 0.2.11 | ✅ Cockpit compaction — merge all-day events into Up Next, smaller header, timed items stay in their segment |
 | 0.2.12 | ✅ Category focus mode — a flat, segment-free list of today's items in the selected contexts; Categories renamed Context in the UI |
+| 0.2.13 | Quick wins — evening boundary and flight name |
+| 0.2.14 | Focus menu and flagged focus mode |
+| 0.2.15 | Item form refresh — Boarding Pass prototype behind a Settings switch; Classic form kept |
 
 **Version 0.3** expands device support and adds missing features:
 

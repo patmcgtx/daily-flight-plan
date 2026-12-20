@@ -18,6 +18,7 @@ import SwiftData
     var selectedCategories: [PlanCategory]
 
     private let editingItem: PlanItem?
+    private let isNewRoutine: Bool
 
     var isValid: Bool {
         !title.trimmingCharacters(in: .whitespaces).isEmpty
@@ -29,11 +30,26 @@ import SwiftData
     /// True when editing a recurring template.
     var isEditingTemplate: Bool { editingItem?.isTemplate == true }
 
+    /// True when creating or editing a routine (recurring template). Only routines expose the
+    /// weekday schedule; one-off items and per-day instances never do.
+    var isRoutine: Bool { isNewRoutine || isEditingTemplate }
+
+    /// Whether the form should offer a date picker (one-offs only: templates repeat on weekdays
+    /// and instances inherit their date).
+    var showsDate: Bool { !isRoutine && !isEditingInstance }
+
+    /// Title for the form's header or navigation bar.
+    var formTitle: String {
+        if editingItem == nil { return isNewRoutine ? "New Routine" : "New Item" }
+        return isEditingTemplate ? "Edit Routine" : "Edit Item"
+    }
+
     /// True when saving would demote a template to a one-off item (all weekdays cleared).
     var willDemoteTemplate: Bool { editingItem?.isTemplate == true && recurringWeekdays.isEmpty }
 
     init(date: Date, section: DaySection? = nil) {
         editingItem = nil
+        isNewRoutine = false
         title = ""
         notes = ""
         isFlagged = false
@@ -47,6 +63,7 @@ import SwiftData
 
     init(templateWeekdays: Set<Locale.Weekday>, section: DaySection? = nil) {
         editingItem = nil
+        isNewRoutine = true
         title = ""
         notes = ""
         isFlagged = false
@@ -60,6 +77,7 @@ import SwiftData
 
     init(item: PlanItem) {
         editingItem = item
+        isNewRoutine = false
         title = item.title
         notes = item.notes
         isFlagged = item.isFlagged
@@ -70,6 +88,28 @@ import SwiftData
         // Instances inherit their schedule from the template; show nothing in the picker.
         recurringWeekdays = item.isTemplate ? item.recurringWeekdays : []
         selectedCategories = item.categories ?? []
+    }
+
+    // MARK: Context selection
+
+    func isSelected(_ category: PlanCategory) -> Bool {
+        selectedCategories.contains { $0.persistentModelID == category.persistentModelID }
+    }
+
+    func toggle(_ category: PlanCategory) {
+        if isSelected(category) {
+            selectedCategories.removeAll { $0.persistentModelID == category.persistentModelID }
+        } else {
+            selectedCategories.append(category)
+        }
+    }
+
+    func toggle(_ weekday: Locale.Weekday) {
+        if recurringWeekdays.contains(weekday) {
+            recurringWeekdays.removeAll { $0 == weekday }
+        } else {
+            recurringWeekdays.append(weekday)
+        }
     }
 
     func save(in context: ModelContext) {

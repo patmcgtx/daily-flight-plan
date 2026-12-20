@@ -13,12 +13,26 @@ struct SettingsView: View {
     let onSeedData: () -> Void
     let onDeduplicate: () -> Void
 
+    @AppStorage(AppStorageKeys.itemFormStyle.rawValue)
+    private var itemFormStyle: ItemFormStyle = .classic
+
     @State private var showDeleteItemsAlert = false
     @State private var showDeleteCategoriesAlert = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Item Form Style", selection: $itemFormStyle) {
+                        ForEach(ItemFormStyle.allCases) { style in
+                            Text(style.localizedName).tag(style)
+                        }
+                    }
+                } header: {
+                    Text("Prototype")
+                } footer: {
+                    Text("Which design the add/edit item form uses while the new forms are being compared.")
+                }
                 Section {
                     Button("Seed Sample Data") {
                         onSeedData()

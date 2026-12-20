@@ -169,7 +169,7 @@ struct DayView: View {
         .sheet(item: $itemToEdit, onDismiss: {
             if viewModel.isToday { materializeRecurringInstances(for: viewModel.selectedDate) }
         }) { item in
-            ItemForm(item: item)
+            ItemFormRouter(item: item)
         }
         .overlay {
             if isDeletingData {

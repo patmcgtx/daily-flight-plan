@@ -56,5 +56,8 @@ enum AppStorageKeys: String, CaseIterable, Identifiable {
     /// segments included, once only history is left — except the current segment.
     case showEmptySegments
 
+    /// Which item form design to present (`ItemFormStyle` raw value) — prototype switcher
+    case itemFormStyle
+
     var id: String { rawValue }
 }

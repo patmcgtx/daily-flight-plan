@@ -1136,6 +1136,38 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
   service), `AppStorageKeys`, and the tests in `DayAgendaTests`. Update Phase 0.2.5's toolbar
   bullet's description once shipped.
 
+### Phase 0.2.15 — Item Form Refresh (Boarding Pass prototype)
+Prototyped a redesigned add/edit item form and kept the winner behind a Settings switch. The
+story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.md).
+- **Goals**: compact and glanceable (less scrolling, everything visible, especially context
+  picking), the flight-plan metaphor, and the paper-plan look from the Cockpit.
+- **Prototyped three designs, picked one**: Clipboard, Boarding Pass and Sentence were built and
+  tried on a phone. **Boarding Pass** won; Clipboard and Sentence were deleted afterward (they
+  survive only in git history and the story).
+- **Boarding Pass** (`ItemFormBoardingPass`): a ticket with the item, date and "Departs" on top,
+  a tear line, then context capsules (Map Plus style, "+ Add" menu of unchosen contexts), remarks
+  and a decorative barcode. The flag is an "URGENT" toggle in the header; a flagged title gets the
+  highlighter. The "Open" segment reads "Any time" in this form only.
+- **Kept for now**: the original `ItemForm` (Classic, still the default) and the
+  "Item Form Style" picker in Settings (Prototype section), so the Mac can get its own variant (Phase 0.3.6) and
+  Boarding Pass can be compared in hand.
+- **`ItemFormRouter`**: the single entry point every call site presents (DayView, CockpitView,
+  CardDeckView, TimelineView, FlightPlanView, RoutineView). It reads the `itemFormStyle`
+  preference, a per-device `@AppStorage` value, so phone and Mac choose separately.
+  `ItemFormMode` (`.create`, `.edit`, `.newRoutine`) and a shared `ItemFormSaveFlow` modifier
+  (save, "Stop Repeating?" confirmation, routine refresh, dismiss) live in `ItemFormSupport`.
+- **Recurring dropped from one-off entry**: Boarding Pass shows weekday scheduling only when
+  creating or editing a routine from the Routines view. Classic is unchanged and still offers
+  "Make it a routine".
+- **`ItemFormViewModel` additions** (with unit tests): `isRoutine`, `showsDate`, `formTitle`,
+  `isSelected(_:)`, `toggle(_ category:)`, `toggle(_ weekday:)`.
+- **Open**:
+  - Decide whether Boarding Pass becomes the default on iPhone and Classic is retired.
+  - Not yet checked: larger Dynamic Type sizes, iPad, and the Mac layout (text-field bezels dull
+    the highlighter there).
+  - IBM Plex Mono appeared as a sans-serif on one phone; looks like a font-loading issue that
+    also affects the Cockpit. Not investigated.
+
 ---
 
 ## Version 0.3 — Settings & Device Expansion
@@ -1283,6 +1315,40 @@ one and needs a design pass (mocks) before code.
     borrows this planning layout or stays with the iPhone one.
   - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
     sidebar? Does the Mac need the Flight Report and Passed views at all?
+  - **Dedicated desktop experience, focused on planning**: the Mac stops being the iPhone UI in a
+    window and becomes its own desktop-optimized app. The paper plan look is the phone's
+    "execute" look, and it doesn't translate well to a desktop window, so the Mac gets a native
+    look and standard macOS conventions instead. Same data and logic underneath; completely
+    different experience on top.
+    - **Same data and logic, separate views**: the SwiftData models, `DayViewModel`, the services
+      (Calendar, Reminders, categories), iCloud sync, import/export and the routine
+      materialization all stay shared. Only the view layer forks, as a separate Mac view tree
+      with its own root, so the iPhone views don't accumulate `#if os(macOS)` conditionals.
+    - **A real macOS menu bar**: File (New Item, New Routine, Import…, Export Day…, Export
+      Routines…), Edit (Undo/Redo, Find, Delete, Select All), View (sidebar and inspector,
+      previous/next day, Go to Today, filters), Window and Help. Settings moves to the standard
+      Settings window (Cmd+,) instead of an in-app sheet. Every shortcut shows up in a menu so it
+      is discoverable. This builds on Part 1.
+    - **Native look and feel**: system fonts, materials and colors; standard window chrome,
+      toolbar, sidebar and inspector; lists and tables with the usual selection, context menus
+      and drag and drop; light and dark follow the system. No monospaced type, hard borders,
+      highlighter or Paper Night. Keep the accent color and app icon so it is still recognizably
+      the same app.
+    - **Built for planning, not executing**: see more than one day at once, arrange items by
+      dragging between days and segments, multi-select with bulk actions, and edit routines as a
+      set. Live-execution features (NOW marker, countdown, Passed) are optional here.
+    - **Item entry and editing on the Mac**: today the Mac shows the iPhone's item form in a
+      sheet, and it looks like a stock form that does not fit a desktop window. Replace it with an
+      inspector for the selected item, plus a quick way to add an item inline. Contexts get a
+      desktop-appropriate picker, such as tokens or a popover with all of them visible.
+      `ItemFormRouter` (added during the item form prototype; see
+      `docs/stories/item-form-prototyping.md`) is the place that chooses a form per platform, so
+      the Mac can get its own without touching the iPhone forms.
+    - **Needs a design pass first**: mocks of the window layout and the inspector before any code,
+      as noted for Part 2 above.
+    - **Open questions**: one window with a sidebar, or tabs? Multiple windows (for example one
+      per day)? Does Undo/Redo apply to item edits? Does the iPad borrow any of this at regular
+      width (see Phase 0.3.3)?
 
 ### Phase 0.3.7 — Custom Day Segments & Schedules
 Replaces Phase 0.3.1's "Day section boundaries" bullet. Today the six segments are a fixed

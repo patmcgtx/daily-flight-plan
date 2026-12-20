@@ -132,17 +132,17 @@ struct FlightPlanView: View {
         }
         .environment(\.editItem) { item in itemToEdit = item }
         .sheet(isPresented: $isAddingItem) {
-            ItemForm(date: viewModel.selectedDate)
+            ItemFormRouter(date: viewModel.selectedDate)
         }
         .sheet(isPresented: Binding(
             get: { addingToSection != nil },
             set: { if !$0 { addingToSection = nil; addingItemForDate = nil } }
         )) {
             if let section = addingToSection, let date = addingItemForDate {
-                ItemForm(date: date, section: section)
+                ItemFormRouter(date: date, section: section)
             }
         }
-        .sheet(item: $itemToEdit) { item in ItemForm(item: item) }
+        .sheet(item: $itemToEdit) { item in ItemFormRouter(item: item) }
         .onAppear { initializeExpandedSections() }
         .onChange(of: viewModel.selectedDate) { initializeExpandedSections() }
         .onChange(of: filterKey) { applyFilterToExpandedSections() }

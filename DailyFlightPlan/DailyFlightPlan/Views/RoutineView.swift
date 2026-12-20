@@ -108,7 +108,7 @@ struct RoutineView: View {
             .accessibilityLabel("Add Section")
         }
         .sheet(item: $itemToEdit) { item in
-            ItemForm(item: item)
+            ItemFormRouter(item: item)
         }
         .sheet(isPresented: $isShowingExport) {
             MarkdownExportView(title: "Export Routine", markdown: RoutineMarkdownExporter.export(templates: templates))
@@ -118,7 +118,7 @@ struct RoutineView: View {
             set: { if !$0 { addingRoutine = nil } }
         )) {
             if let request = addingRoutine {
-                ItemForm(templateWeekdays: request.weekdays, section: request.section)
+                ItemFormRouter(templateWeekdays: request.weekdays, section: request.section)
             }
         }
         .sheet(isPresented: $isPickingCustomSection, onDismiss: {
