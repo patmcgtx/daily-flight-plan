@@ -165,10 +165,12 @@ struct ItemFormBoardingPass: View {
                     Image(systemName: "chevron.up.chevron.down").font(.caption2)
                 }
                 .foregroundStyle(CockpitStyle.ink)
-                .frame(minHeight: 34)
+                .frame(minHeight: 44) // 44pt touch target
+                .contentShape(Rectangle())
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
+            .padding(.vertical, -5) // keep the layout at 34pt
 
             if viewModel.hasDeadline {
                 DatePicker("Time", selection: Bindable(viewModel).deadline,
@@ -233,8 +235,11 @@ struct ItemFormBoardingPass: View {
                     .frame(minHeight: 34)
                     .background(CockpitStyle.highlighter, in: Capsule())
                     .overlay(Capsule().strokeBorder(CockpitStyle.border, lineWidth: 1.5))
+                    .frame(minHeight: 44) // 44pt touch target around the 34pt capsule
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -5) // keep the layout at the capsule's 34pt
                 .accessibilityLabel("Remove \(category.name)")
             }
             if !unassignedCategories.isEmpty {
@@ -254,9 +259,12 @@ struct ItemFormBoardingPass: View {
                             Capsule().strokeBorder(CockpitStyle.border,
                                                    style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                         )
+                        .frame(minHeight: 44) // 44pt touch target around the 34pt capsule
+                        .contentShape(Rectangle())
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
+                .padding(.vertical, -5) // keep the layout at the capsule's 34pt
             }
         }
     }
