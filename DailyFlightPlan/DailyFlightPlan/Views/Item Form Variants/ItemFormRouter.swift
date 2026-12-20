@@ -31,9 +31,7 @@ struct ItemFormRouter: View {
     var body: some View {
         switch style {
         case .classic: classic
-        case .clipboard: ItemFormClipboard(mode: mode)
         case .boardingPass: ItemFormBoardingPass(mode: mode)
-        case .sentence: ItemFormSentence(mode: mode)
         }
     }
 
