@@ -292,4 +292,9 @@ struct ItemFormClipboard: View {
     }
 }
 
+
+#Preview("Filled") {
+    previewFilledItemForm { ItemFormClipboard(mode: .edit($0)) }
+}
+
 #endif

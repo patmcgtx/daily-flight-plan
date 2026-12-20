@@ -322,4 +322,13 @@ private struct Line: Shape {
     }
 }
 
+
+#Preview("Filled") {
+    previewFilledItemForm { ItemFormBoardingPass(mode: .edit($0)) }
+}
+
+#Preview("Filled, urgent") {
+    previewFilledItemForm(isFlagged: true) { ItemFormBoardingPass(mode: .edit($0)) }
+}
+
 #endif

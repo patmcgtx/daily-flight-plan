@@ -138,4 +138,30 @@ func previewItemFormEnvironment<Content: View>(@ViewBuilder _ content: () -> Con
         .modelContainer(container)
 }
 
+
+/// Preview helper: like `previewItemFormEnvironment`, but also hands the content a realistic
+/// item with two contexts selected — the state worth screenshotting for comparisons.
+@MainActor
+func previewFilledItemForm<Content: View>(
+    isFlagged: Bool = false, @ViewBuilder _ content: (PlanItem) -> Content
+) -> some View {
+    let container = try! ModelContainer.inMemorySampleContainer()
+    let context = container.mainContext
+    let categories = ["Health", "Work", "Home", "Personal", "Errands", "Family"]
+        .map { PlanCategory(name: $0) }
+    categories.forEach { context.insert($0) }
+    let item = PlanItem(
+        title: "Clean the kitchen", notes: "Remember the sink!",
+        isFlagged: isFlagged, date: .now, daySection: .afternoon
+    )
+    context.insert(item)
+    item.categories = categories.filter { ["Home", "Errands"].contains($0.name) }
+    return content(item)
+        .injectMockServices()
+        .modelContainer(container)
+}
+
+#Preview("Classic — filled") {
+    previewFilledItemForm { ItemForm(item: $0) }
+}
 #endif

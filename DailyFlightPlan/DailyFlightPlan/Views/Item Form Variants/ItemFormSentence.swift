@@ -280,4 +280,9 @@ struct ItemFormSentence: View {
     }
 }
 
+
+#Preview("Filled") {
+    previewFilledItemForm { ItemFormSentence(mode: .edit($0)) }
+}
+
 #endif
