@@ -6,16 +6,23 @@ Mirrors the MapsPlus app architecture. See https://github.com/patmcgtx/mapplus f
 
 ```
 DailyFlightPlan/
-├── Common/           — App entry point, Environment.swift (@Entry service injection)
-├── Persistence/      — @Model classes, ModelContainers factory (persistent + in-memory)
+├── DailyFlightPlanApp.swift, ContentView.swift — app entry point and root view, at the target
+│                       root (the Xcode default), not in Common/
+├── Common/           — Environment.swift (@Entry service injection + action/theme values),
+│                       ViewExtensions.swift (small shared View helpers)
+├── Persistence/      — @Model classes, PlanItem+Filtering (shared item-filter logic),
+│                       ModelContainers factory (persistent + in-memory) and its helpers
 ├── Preferences/      — AppStorageKeys enum (all @AppStorage keys go here)
 ├── Services/
-│   ├── Calendar/     — CalendarService protocol + EventKit implementation + mock (#if DEBUG)
-│   ├── Reminders/    — RemindersService protocol + EventKit implementation + mock (#if DEBUG)
+│   ├── Calendar/     — CalendarService protocol + EventKit implementation + mock (#if DEBUG);
+│   │                   DTOs CalendarEvent and CalendarInfo (calendar picker)
+│   ├── Reminders/    — RemindersService protocol + EventKit implementation + mock (#if DEBUG);
+│   │                   DTOs ReminderItem and ReminderListInfo (list picker)
 │   └── Categories/   — CategorySelectionService (UserDefaults-backed; category filter state not synced)
 ├── Theming/
-│   ├── DFPTheme.swift        — theme enum + ThemeViewModifier (adapted from MapsPlus); dormant,
-│   │                           see "Cockpit tab" below
+│   ├── DFPTheme.swift        — theme enum (adapted from MapsPlus); applied at the root, but no
+│   │                           live picker (see "Theme" under Key patterns)
+│   ├── ThemeViewModifier.swift — the single modifier that applies the selected theme
 │   ├── CockpitStyle.swift  — color/font tokens for the Cockpit tab's filed-flight-plan look;
 │   │                           deliberately separate from DFPTheme since it's a fixed look for
 │   │                           one tab, not a user-selectable app-wide theme
@@ -32,10 +39,11 @@ DailyFlightPlan/
     │                   CockpitBriefingRow), CockpitUpNextCard, CockpitPassedCard,
     │                   CockpitSegmentCard, CockpitOpenCard, CockpitFocusView,
     │                   CockpitPastDayReport, plus shared CockpitPill / CockpitDeadlineRow and
-    │                   CockpitCardHeaders
+    │                   CockpitCardHeaders; CockpitPreviewData holds sample data for previews
     ├── View Models/  — DayViewModel, DayViewModel+Agenda (Up Next / Passed / All Day /
     │                   Flight Report partitioning), ItemFormViewModel, CategoriesEditViewModel,
     │                   CategoriesSelectFlowViewModel
+    ├── SettingsView.swift     — Developer settings sheet (opened from the Cockpit's More menu)
     ├── DayView.swift          — TabView host: manages shared state, fetches calendar/reminders, owns all sheets
     ├── CockpitView.swift    — Cockpit tab (struct CockpitView): primary day view, paper-plan styling;
     │                           owns the queries, filters, toolbar and sheets, and picks which
@@ -49,7 +57,9 @@ DailyFlightPlan/
     │                           (same shape as above, for a single day's items)
     ├── MarkdownExportView.swift — Shared export sheet: Preview/Raw toggle, Copy button, `ShareLink`
     │                           backed by a temp `.md` file; takes a `title` + pre-rendered `markdown` string
-    ├── MarkdownImportView.swift — Paste-to-import sheet: TextEditor → Foundation Models parse → review list → commit
+    ├── MarkdownImportView.swift — Paste-to-import sheet: TextEditor → Foundation Models parse → review
+    │                           list → commit; its `MarkdownImportViewModel` is defined in this file
+    │                           (not in View Models/)
     ├── CardDeckView.swift     — Cards tab (commented out): collapsible stacked section cards with AI summaries
     ├── TimelineView.swift     — Nav Log tab (struct TimelineView): chronological multi-day interactive list
     ├── FilterSheetView.swift  — General/Specific filter sheet, used by Maintenance and Nav Log
@@ -61,16 +71,29 @@ DailyFlightPlan/
     └── CategoriesEditView.swift
 ```
 
-Mock service implementations live alongside their protocols in `#if DEBUG` blocks, not in a separate `Test Support/` folder.
+Mock service implementations sit next to their protocols in the same service folder, each in its
+own `#if DEBUG` file (`MockCalendarService.swift`, `MockRemindersService.swift`), not in a separate
+`Test Support/` folder.
 
 ## Key patterns
 
 - **`@Observable @MainActor` ViewModels** — no Combine, no ObservableObject
-- **Protocol-based services** injected via `@Environment` + `@Entry` (see `Common/Environment.swift`)
+- **Protocol-based services** injected via `@Environment` + `@Entry` (see
+  `Common/Environment.swift`).
+  Exception: `CategorySelectionService` is a concrete `@Observable` class, injected as its
+  concrete type
+- **Other `@Entry` values** in `Environment.swift` — action closures set by `DayView`
+  (`editItem`, `importReminderItem`, `recurringTemplatesChanged`) and the `dfpTheme` default
 - **`AppStorageKeys` enum** — single source of truth for all `@AppStorage` key strings
 - **`#if DEBUG` mock services** — used in SwiftUI previews; `injectMockServices()` view modifier wires them all at once
-- **Theme via single modifier** — `ThemeViewModifier` applied once at the root preserves view identity across theme changes
-- **Foundation Models structured generation** — `@Generable` structs (`ParsedTask`, `ParsedTaskList`) + `LanguageModelSession` used in `MarkdownImportView`; graceful fallback (regex strip) when `SystemLanguageModel.default.isAvailable` is false
+- **Theme via single modifier** — `ThemeViewModifier` applied once at the root preserves view
+  identity across theme changes. The theme is applied (`DailyFlightPlanApp` reads
+  `AppStorageKeys.theme`, as do `CockpitView` and `CategoryCapsule`), but the only pickers are in
+  the retired `FlightPlanView` and the commented-out `CardDeckView`, so there is no live picker
+- **Foundation Models structured generation** — `@Generable` structs (`ParsedTask`,
+  `ParsedTaskList`, both `private` to `MarkdownImportView.swift`) + `LanguageModelSession` used in
+  `MarkdownImportView`; graceful fallback (regex strip) when
+  `SystemLanguageModel.default.isAvailable` is false
 - **Pure, unit-testable Markdown exporters** — `RoutineMarkdownExporter`/`DayPlanMarkdownExporter`
   are stateless enums with static functions that take plain data (`[PlanItem]`, a `Date`) and
   return a `String`; they have no `@Query`/`@Environment` dependency, so
@@ -88,6 +111,7 @@ Mock service implementations live alongside their protocols in `#if DEBUG` block
 ```swift
 @Model class PlanItem
     uuid: UUID                      // stable drag-and-drop token (separate from persistentModelID)
+    sourceID: String                // stable cross-device identity; dedup and template coverage key on it
     title: String
     notes: String
     isFlagged: Bool
@@ -97,15 +121,15 @@ Mock service implementations live alongside their protocols in `#if DEBUG` block
     recurringWeekdays: [Locale.Weekday]  // schedule; only meaningful on templates
     isTemplate: Bool                // true for recurring habit templates
     template: PlanItem?             // back-link from a per-day instance to its template
-    instances: [PlanItem]           // forward-link from a template to its per-day instances
+    instances: [PlanItem]?          // forward-link from a template to its per-day instances
     isRecurring: Bool               // computed: isTemplate || template != nil
     status: ItemStatus              // .pending | .completed | .canceled
-    categories: [PlanCategory]
+    categories: [PlanCategory]?     // optional, like all relationships (CloudKit requires it)
     reminderIdentifier: String?     // EventKit EKReminder identifier, for future two-way sync
 
 @Model class PlanCategory
     name: String
-    items: [PlanItem]               // inverse relationship
+    items: [PlanItem]?              // inverse relationship (optional, as above)
 
 @Model class Day                    // per-calendar-day customizations; created lazily on first edit
     date: Date                      // start-of-day lookup key (no relationship to PlanItem)
@@ -114,12 +138,12 @@ Mock service implementations live alongside their protocols in `#if DEBUG` block
     modifiedAt: Date                // picks the winner in deduplicateDays(in:)
 
 enum DaySection: String, CaseIterable, Codable
-    firstThing  // before the morning rush
-    morning     // up to 10:59am
+    firstThing  // midnight – 7:29am
+    morning     // 7:30am – 10:59am
     midday      // 11:00am – 12:59pm
     afternoon   // 1:00pm – 4:59pm
-    evening     // 5:00pm – 7:59pm
-    bedtime     // 8:00pm+
+    evening     // 5:00pm – 9:59pm
+    bedtime     // 10:00pm+
 
 enum ItemStatus: String, Codable
     pending | completed | canceled
@@ -135,6 +159,11 @@ below). On past days the same data is shown as "Missed" in the read-only Flight 
 
 **Recurring habit model (template + instance):** Each recurring habit is stored as a *template* (`isTemplate = true`). Each day, `DayView` lazily creates a per-day *instance* (`template != nil`) for today only — future dates show read-only ghost projections of the template instead. Instances are independent `PlanItem` records so completing, canceling, or editing one does not affect other days or the template itself. `template` and `instances` use a self-referential `@Relationship` (not a UUID) for CloudKit compatibility. On first launch after upgrade, `migrateOldRecurringItems()` converts any pre-template recurring items to the new model.
 
+**`ModelContainers` helpers:** beyond the persistent / in-memory factories and the dedup passes
+(`deduplicateCategories`, `deduplicateDays`, `deduplicateItems`, `deduplicateInstances`), it offers
+`deleteAllItems(in:)` and `deleteAllCategories(in:)` (used by Developer settings),
+`seedSampleDataIfNeeded(in:)` (first-run sample plan) and `inMemorySampleContainer()` (previews).
+
 **Item identity & deduplication:** "What makes two `PlanItem`s the same" isn't one rule — it's three, each answering a different question:
 - **Template identity** (`ModelContainers.templateContentKey`) — is this the same *routine definition* as another template? Keyed by `title + daySection + weekday pattern`. A template's day section is part of its schedule, so two templates with the same title in different sections are legitimately distinct routines. Used by `deduplicateItems` as a fallback merge pass after matching by `sourceID`.
 - **Template coverage** (`PlanItem.coversRecurringOccurrence(ofTemplate:on:)`) — does this instance already represent *this specific template's* occurrence for a given date? Matches only via a resolved `template` link, compared by the template's `sourceID` (never by title, and never by day section — a drag-moved instance must still count as covering its template). Returns `false` if the link hasn't resolved yet (e.g. mid-CloudKit-sync) rather than falling back to a fuzzy title match, since a one-off item's `template` is *permanently* nil and a title fallback would risk an unrelated one-off suppressing a real habit. Drives `DayViewModel.recurringInstancesToMaterialize` (decides whether a template needs a new instance today) and the future-day ghost-projection filter.
@@ -145,18 +174,29 @@ The unresolved-`template`-link case (`coversRecurringOccurrence` returning `fals
 ## Services
 
 ```swift
-protocol CalendarService {
-    func events(for date: Date) async throws -> [CalendarEvent]
+protocol CalendarService: AnyObject {
+    func requestAccess() async -> Bool
+    func hasAccess() -> Bool
+    func availableCalendars() -> [CalendarInfo]
+    func events(for date: Date, calendarIDs: Set<String>) async -> [CalendarEvent]
 }
 // CalendarEvent DTO: id, title, startDate, endDate, calendarColor, isAllDay
-// Tapping opens Calendar app via UIApplication.open(calshow: url)
+// Tapping opens the Calendar app: CalendarEventRow uses @Environment(\.openURL) with a
+// calshow: URL (no UIApplication dependency)
 
-protocol RemindersService {
-    func reminders(for date: Date) async throws -> [ReminderItem]
+protocol RemindersService: AnyObject {
+    func requestAccess() async -> Bool
+    func hasAccess() -> Bool
+    func availableReminderLists() -> [ReminderListInfo]
+    func reminders(for date: Date, listIDs: Set<String>) async -> [ReminderItem]
 }
 // ReminderItem DTO: id, title, notes, dueDate, listTitle, listColor, isCompleted
 // EKEventStoreChanged notification triggers a re-fetch in DayView
 ```
+
+Both fetch methods are non-throwing (failures yield an empty list) and take a set of calendar /
+list IDs for the selection UI; an empty set means "all". `CalendarInfo` and `ReminderListInfo` are
+the DTOs behind the pickers.
 
 For SwiftData CRUD, views use `@Query` + `modelContext` directly.
 
@@ -195,7 +235,8 @@ For SwiftData CRUD, views use `@Query` + `modelContext` directly.
     (with a Cancel button, also bound to Esc) and focuses it. Non-gesture entry points: a Search
     item in the More menu, Cmd+F, and a VoiceOver "Search" action on the date heading.
     While searching or filtering to flagged/categories, only segments with matches are shown
-  - **View Options** (`CockpitViewMenu`, `camera.filters`): a `Menu` of toggles — Flagged Only,
+  - **View Options** (`CockpitViewMenu`,
+    `line.3.horizontal.decrease.circle`, filled when any setting is non-default): a `Menu` of toggles — Flagged Only,
     Completed, Maintenance, Calendar Events, Reminders, Empty Segments, UPPERCASE — sharing the
     `@AppStorage` keys; disabled or fixed on past days, where the report ignores them
   - **Categories** (`CategoriesToolbarButton`, `tag`): opens `CategoriesSelectFlow` alone in a
@@ -291,7 +332,10 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
     per-segment AI summaries cover all of them.
   - Partitioning lives in `DayViewModel+Agenda.swift` — `agenda(items:events:reminders:)` returns
     a `DayAgenda` (`allDay`, Up Next and Passed entries, and every plan item in `sectionItems`) —
-    and is covered by `DayAgendaTests`.
+    and is covered by `DayAgendaTests`. Supporting types: `DayEntry` (one Up Next / Passed row,
+    from a plan item, calendar event or reminder), `PassedRun` (consecutive plan items as one pill
+    flow, or a single reminder row), `FocusSection` (one context's card in focus mode) and
+    `PastDayReport` (the Flight Report's Completed / Missed / Canceled groups).
 - **Section cards**: flat `Rectangle` (no corner radius) per day segment, black/gray border, hard
   offset shadow. The active section's name (not the whole header) gets the yellow highlighter
   treatment instead of a tinted background.
