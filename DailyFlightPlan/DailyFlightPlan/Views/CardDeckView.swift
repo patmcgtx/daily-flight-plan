@@ -129,16 +129,16 @@ struct CardDeckView: View {
             .onChange(of: viewModel.selectedDate) { initializeExpandedSections() }
         }
         .environment(\.editItem) { item in itemToEdit = item }
-        .sheet(isPresented: $isAddingItem) { ItemForm(date: viewModel.selectedDate) }
+        .sheet(isPresented: $isAddingItem) { ItemFormRouter(date: viewModel.selectedDate) }
         .sheet(isPresented: Binding(
             get: { addingToSection != nil },
             set: { if !$0 { addingToSection = nil } }
         )) {
             if let section = addingToSection {
-                ItemForm(date: viewModel.selectedDate, section: section)
+                ItemFormRouter(date: viewModel.selectedDate, section: section)
             }
         }
-        .sheet(item: $itemToEdit) { item in ItemForm(item: item) }
+        .sheet(item: $itemToEdit) { item in ItemFormRouter(item: item) }
         .sheet(isPresented: $showCategorySelector) { categorySelectorSheet }
         .sheet(isPresented: $isShowingCategoriesEdit) {
             CategoriesEditView(allCategories: allCategories)

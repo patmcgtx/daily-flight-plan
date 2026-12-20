@@ -202,9 +202,9 @@ struct TimelineView: View {
                         InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
                     }
                 }
-                .sheet(item: $itemToEdit) { item in ItemForm(item: item) }
+                .sheet(item: $itemToEdit) { item in ItemFormRouter(item: item) }
                 .sheet(item: $addItemRequest) { request in
-                    ItemForm(date: request.date, section: request.section)
+                    ItemFormRouter(date: request.date, section: request.section)
                 }
                 .navigationTitle("Nav Log")
                 .inlineNavigationTitle()

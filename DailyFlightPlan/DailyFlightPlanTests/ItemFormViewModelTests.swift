@@ -57,6 +57,44 @@ struct ItemFormViewModelTests {
         #expect(!instanceViewModel.isEditingTemplate)
     }
 
+    // MARK: Routine-only fields and form title
+
+    @Test("Only routines show the weekday schedule, only one-offs show the date, and the title matches")
+    func routineAndTitleFlags() {
+        let template = PlanItem(title: "Template", date: .now, recurringWeekdays: [.monday], isTemplate: true)
+        let instance = PlanItem(title: "Instance", date: .now)
+        instance.template = template
+
+        let cases: [(ItemFormViewModel, isRoutine: Bool, showsDate: Bool, title: String)] = [
+            (ItemFormViewModel(date: .now), false, true, "New Item"),
+            (ItemFormViewModel(templateWeekdays: [.friday]), true, false, "New Routine"),
+            (ItemFormViewModel(item: PlanItem(title: "One-off", date: .now)), false, true, "Edit Item"),
+            (ItemFormViewModel(item: template), true, false, "Edit Routine"),
+            (ItemFormViewModel(item: instance), false, false, "Edit Item"),
+        ]
+        for (viewModel, isRoutine, showsDate, title) in cases {
+            #expect(viewModel.isRoutine == isRoutine, "\(title) isRoutine")
+            #expect(viewModel.showsDate == showsDate, "\(title) showsDate")
+            #expect(viewModel.formTitle == title)
+        }
+    }
+
+    @Test("toggle(_:) adds and removes weekdays and contexts")
+    func toggleWeekdayAndCategory() {
+        let viewModel = ItemFormViewModel(date: .now)
+        viewModel.toggle(.monday)
+        viewModel.toggle(.tuesday)
+        viewModel.toggle(.monday)
+        #expect(viewModel.recurringWeekdays == [.tuesday])
+
+        let work = PlanCategory(name: "Work")
+        #expect(!viewModel.isSelected(work))
+        viewModel.toggle(work)
+        #expect(viewModel.isSelected(work))
+        viewModel.toggle(work)
+        #expect(viewModel.selectedCategories.isEmpty)
+    }
+
     // MARK: willDemoteTemplate
 
     @Test("willDemoteTemplate is true only when editing a template whose weekdays have been cleared", arguments: [
