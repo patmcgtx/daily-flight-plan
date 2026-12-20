@@ -326,7 +326,7 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
 `ItemFormRouter` (`init(date:section:)`, `init(item:)`, `init(templateWeekdays:section:)`), which
 maps its arguments to an `ItemFormMode` and picks a design from the `itemFormStyle` preference
 (`ItemFormStyle`: `classic` = `ItemForm`, `boardingPass` = `ItemFormBoardingPass`). The preference
-is a per-device `@AppStorage` value, set in Settings under Developer, so iPhone and Mac choose
+is a per-device `@AppStorage` value, set in Settings under Prototype, so iPhone and Mac choose
 separately. Every design shares `ItemFormViewModel` (including `isRoutine`, `showsDate`,
 `formTitle` and the context/weekday toggles) and the `ItemFormSaveFlow` modifier, so only the
 presentation differs. Boarding Pass hides the recurring option for one-off items; it appears only

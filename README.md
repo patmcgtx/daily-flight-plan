@@ -165,7 +165,7 @@ Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+
 **Shared across tabs:**
 - Add and edit items via a full-featured form (title, notes, flag, deadline, section, contexts;
   recurring days when adding a routine). The default form is the original; a compact
-  "Boarding Pass" design is available under Settings > Developer > Item Form Style
+  "Boarding Pass" design is available under Settings > Prototype > Item Form Style
 - Long-press any item for a context menu: cancel, defer to tomorrow, edit
 - Recurring habit templates with weekday picker; per-day instances materialized lazily
 - Deadline-based items appear in Up Next and in their segment; once a deadline passes, a

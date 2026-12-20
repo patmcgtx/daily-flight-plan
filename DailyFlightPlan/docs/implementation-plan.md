@@ -1148,8 +1148,8 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
   a tear line, then context capsules (Map Plus style, "+ Add" menu of unchosen contexts), remarks
   and a decorative barcode. The flag is an "URGENT" toggle in the header; a flagged title gets the
   highlighter. The "Open" segment reads "Any time" in this form only.
-- **Kept for now**: the original `ItemForm` (Classic, still the default) and the Developer
-  "Item Form Style" picker in Settings, so the Mac can get its own variant (Phase 0.3.6) and
+- **Kept for now**: the original `ItemForm` (Classic, still the default) and the
+  "Item Form Style" picker in Settings (Prototype section), so the Mac can get its own variant (Phase 0.3.6) and
   Boarding Pass can be compared in hand.
 - **`ItemFormRouter`**: the single entry point every call site presents (DayView, CockpitView,
   CardDeckView, TimelineView, FlightPlanView, RoutineView). It reads the `itemFormStyle`
