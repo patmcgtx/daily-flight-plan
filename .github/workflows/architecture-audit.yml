@@ -37,7 +37,7 @@ jobs:
           claude_args: >-
             --max-turns 40
             --permission-mode default
-            --allowedTools "Read,Glob,Grep,Bash(gh issue list:*),Bash(gh issue create:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label create:*)"
+            --allowedTools "Read,Glob,Grep,Bash(gh issue list:*),Bash(gh issue create:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label list:*),Bash(gh label create:*)"
           prompt: |
             Audit the iOS app's source code against its architecture doc and report
             discrepancies in the design.
@@ -70,6 +70,8 @@ jobs:
             - Do not modify any files in the repo.
 
             Reporting:
+            - Run each `gh` command separately from the repository root, without `cd`,
+              command chaining, pipes, or command substitution.
             - Ensure the label `architecture-audit` exists (`gh label create` if not).
             - Look for an open issue with that label (`gh issue list --label architecture-audit
               --state open`). If one exists, edit its body with the latest findings and add a
