@@ -68,24 +68,36 @@ struct ItemFormBoardingPass: View {
 
     private var mainSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
+            HStack(spacing: 8) {
+                Image(systemName: "airplane")
                 Text(viewModel.isRoutine ? "STANDING ORDERS" : "BOARDING PASS")
                     .font(CockpitStyle.mono(.caption, weight: .bold))
                 Spacer()
-                Image(systemName: "airplane")
+                flagButton
             }
             .foregroundStyle(CockpitStyle.routeBlue)
 
             field("ITEM") {
+                let isUrgent = viewModel.isFlagged
                 TextField("", text: Bindable(viewModel).title,
-                          prompt: Text("What needs doing?").foregroundStyle(CockpitStyle.muted),
+                          prompt: Text("What needs doing?")
+                              .foregroundStyle(isUrgent ? CockpitStyle.inkOnHighlighter.opacity(0.5)
+                                                        : CockpitStyle.muted),
                           axis: .vertical)
                     .font(CockpitStyle.mono(.title2, weight: .bold))
-                    .foregroundStyle(CockpitStyle.ink)
+                    .foregroundStyle(isUrgent ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                    // Urgent items get the highlighter treatment. The padding is cancelled out
+                    // below so the text doesn't shift when the highlight appears.
+                    .padding(.horizontal, 6)
+                    .background(isUrgent ? CockpitStyle.highlighter : Color.clear)
+                    .padding(.horizontal, -6)
                     .lineLimit(1...3)
+                    .animation(.snappy, value: isUrgent)
             }
 
-            HStack(alignment: .top, spacing: 16) {
+            // A flow layout so "Departs" drops to its own line instead of truncating when the
+            // date and a set time together are too wide
+            HFlow(itemSpacing: 16, rowSpacing: 16) {
                 if viewModel.showsDate {
                     field("DATE") {
                         DatePicker("Date", selection: Bindable(viewModel).date,
@@ -95,21 +107,6 @@ struct ItemFormBoardingPass: View {
                     }
                 }
                 field("DEPARTS") { departureControl }
-                Spacer(minLength: 0)
-                field("PRIORITY") {
-                    Button {
-                        viewModel.isFlagged.toggle()
-                    } label: {
-                        Image(systemName: viewModel.isFlagged ? "flag.fill" : "flag")
-                            .font(.title3)
-                            .foregroundStyle(viewModel.isFlagged ? Color.red : CockpitStyle.muted)
-                            .frame(width: 44, height: 34)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Flagged")
-                    .accessibilityAddTraits(viewModel.isFlagged ? .isSelected : [])
-                }
             }
 
             if viewModel.isRoutine {
@@ -119,11 +116,33 @@ struct ItemFormBoardingPass: View {
         .padding(18)
     }
 
+    /// Urgent toggle, tucked into the ticket header so the row below has room for "Departs".
+    private var flagButton: some View {
+        Button {
+            viewModel.isFlagged.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Text("URGENT")
+                    .font(CockpitStyle.mono(.caption, weight: .bold))
+                    .foregroundStyle(viewModel.isFlagged ? CockpitStyle.ink : CockpitStyle.muted)
+                Image(systemName: viewModel.isFlagged ? "flag.fill" : "flag")
+                    .font(.title3)
+                    .foregroundStyle(viewModel.isFlagged ? Color.red : CockpitStyle.muted)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -10) // keep the 44pt target without making the header taller
+        .accessibilityLabel("Urgent")
+        .accessibilityAddTraits(viewModel.isFlagged ? .isSelected : [])
+    }
+
     /// A menu of Open / segments / "At a set time", with a time picker when that's chosen.
     private var departureControl: some View {
         HStack(spacing: 6) {
             Menu {
-                Button("Open") {
+                Button("Any time") {
                     viewModel.hasDeadline = false
                     viewModel.daySection = nil
                 }
@@ -139,14 +158,14 @@ struct ItemFormBoardingPass: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(viewModel.hasDeadline ? "AT" : (viewModel.daySection?.displayName ?? "Open").uppercased())
+                    Text(viewModel.hasDeadline ? "AT" : (viewModel.daySection?.displayName ?? "Any time").uppercased())
                         .font(CockpitStyle.mono(.callout, weight: .bold))
+                        .lineLimit(1)
+                        .fixedSize()
                     Image(systemName: "chevron.up.chevron.down").font(.caption2)
                 }
                 .foregroundStyle(CockpitStyle.ink)
-                .padding(.horizontal, 10)
                 .frame(minHeight: 34)
-                .background(CockpitStyle.highlighter.opacity(0.55))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -283,6 +302,18 @@ private struct Line: Shape {
 
 #Preview("Create") {
     previewItemFormEnvironment { ItemFormBoardingPass(mode: .create(date: .now, section: .morning)) }
+}
+
+#Preview("Edit urgent") {
+    previewItemFormEnvironment {
+        ItemFormBoardingPass(mode: .edit(PlanItem(
+            title: "Renew passport before the trip",
+            notes: "Photos first",
+            isFlagged: true,
+            date: .now,
+            daySection: .midday
+        )))
+    }
 }
 
 #Preview("New routine") {
