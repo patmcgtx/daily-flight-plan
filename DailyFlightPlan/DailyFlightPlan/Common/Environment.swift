@@ -28,10 +28,6 @@ extension EnvironmentValues {
     /// dedupe/materialize today's instances without needing a live `@Query` over all templates
     /// (expensive to keep subscribed — see the performance sprint notes in known-bugs.md).
     @Entry var recurringTemplatesChanged: (() -> Void)? = nil
-
-    // MARK: Default settings
-
-    @Entry var dfpTheme: DFPTheme = .cupertino
 }
 
 extension View {
