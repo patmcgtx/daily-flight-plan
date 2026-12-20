@@ -5,22 +5,12 @@ A daily planning and execution app for iPhone and Mac, with an early native Andr
 > “Finish every day and be done with it!”
 > — Ralph Waldo Emerson
 
-See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md).
-
-Also see how I [prototyped a new item form, tried every design on my phone, and picked a winner](DailyFlightPlan/docs/stories/item-form-prototyping.md).
+See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md). Also see how I [prototyped a new item form and picked a winner](DailyFlightPlan/docs/stories/item-form-prototyping.md), and how I ported the app to [`Android`](android/README.md) as a proof of concept.
 
 <p align="center">
   <img src="DailyFlightPlan/docs/images/main-light-framed.png" alt="Daily Flight Plan, light mode" width="280">
   &nbsp;&nbsp;
   <img src="DailyFlightPlan/docs/images/main-dark-framed.png" alt="Daily Flight Plan, dark mode (Paper Night)" width="280">
-</p>
-
-## Now on Android
-
-An early native Android port (Kotlin, Jetpack Compose, Room) lives in [`android/`](android/README.md): the same design and layering, built from this app's design docs and tests. v1 is deliberately small: the Cockpit tab with local storage, plus accessibility work (measured color contrast, screen-reader support, large fonts). Sync, routines, calendar and AI are out for now.
-
-<p align="center">
-  <img src="android/docs/images/ios-vs-android-light.png" alt="Daily Flight Plan on iOS and Android side by side" width="640">
 </p>
 
 ## Goals
