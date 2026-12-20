@@ -7,6 +7,17 @@ A daily planning and execution app for iPhone and Mac, with an early native Andr
 
 See this app's [plan and progress](DailyFlightPlan/docs/implementation-plan.md).
 
+## Featured story: prototype, compare, decide
+
+When picking contexts on the add-item form got scrolly and awkward, I prototyped three new designs inside the real app behind a Settings switch, tried each one on my phone, and kept the winner: a boarding pass that fits everything on one screen. [Read how a scrolling form became a boarding pass.](DailyFlightPlan/docs/stories/item-form-prototyping.md)
+
+<p align="center">
+  <img src="DailyFlightPlan/docs/images/item-form/classic-light.png" alt="The original item form, where the Context section is below the fold" width="240">
+  &nbsp;&nbsp;
+  <img src="DailyFlightPlan/docs/images/item-form/b-boarding-pass-light.png" alt="The new Boarding Pass item form, everything on one screen" width="240"><br>
+  <sub><b>Before and after</b> &middot; The original form (left) and the Boarding Pass (right)</sub>
+</p>
+
 <p align="center">
   <img src="DailyFlightPlan/docs/images/main-light-framed.png" alt="Daily Flight Plan, light mode" width="280">
   &nbsp;&nbsp;
@@ -74,8 +85,6 @@ I turned a Day One routine I'd refined for years into a native iOS app: a Figma 
 **5. The flight plan.** Looking for a stronger visual style, I found it in the real FAA flight plan. After another Figma pass with its AI "Make" feature, I redesigned the main screen as a filed paper plan: monospaced type, hard borders, a yellow highlighter and a dark "Paper Night" mode.
 
 **6. The Android port.** To see how well the architecture travels, I ported a small v1 to Kotlin and Jetpack Compose in six phases, using this app's docs and tests as the spec: scaffold and theme, pure logic with tests, a Room layer, the Cockpit UI, the item form, and a polish pass. The iOS test suites became the specs for the Android ones (JUnit 5). I chose a native port over Kotlin Multiplatform, Flutter, or React Native because the iOS app stays SwiftUI and SwiftData. Along the way I measured color contrast instead of assuming it, and fixed three light-mode status colors that failed WCAG. See [`android/`](android/README.md) and the [port plan](android/docs/android-port-plan.md).
-
-**7. Prototyping the item form.** When picking contexts on the add-item form got scrolly and awkward, I prototyped three new designs inside the real app behind a Settings switch, tried each on my phone, and kept the winner: a boarding pass that fits everything on one screen. See [Prototype, compare, decide](DailyFlightPlan/docs/stories/item-form-prototyping.md).
 
 **[Read the full story](DailyFlightPlan/docs/story.md)**, or browse the paper trail: the [original spec](DailyFlightPlan/docs/project-spec-prompt.md), [architecture](DailyFlightPlan/docs/architecture.md) and [implementation plan](DailyFlightPlan/docs/implementation-plan.md).
 
