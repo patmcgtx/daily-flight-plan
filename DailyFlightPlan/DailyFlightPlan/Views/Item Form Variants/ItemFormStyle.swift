@@ -9,6 +9,7 @@ enum ItemFormStyle: String, CaseIterable, Identifiable {
 
     case classic
     case boardingPass
+    case register
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum ItemFormStyle: String, CaseIterable, Identifiable {
         switch self {
         case .classic: "Classic (current)"
         case .boardingPass: "Boarding Pass"
+        case .register: "Register (Figma)"
         }
     }
 }

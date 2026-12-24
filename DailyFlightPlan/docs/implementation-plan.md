@@ -900,6 +900,13 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     divider, and form-style schedule cards (code like `MX-01 / STANDARD`, weekday chips,
     segment bands, full-width rows with time, note subtitle, flag and chevron). Not carried over
     from the mockup: DM Sans (system font used), the "FORM DFP-1" app bar, and its edit dialog.
+  - The same Figma concept's edit dialog became a matching **Register (Figma)** item form
+    (`ItemFormRegister.swift`, picked under Settings → Prototype → Item Form Style): coded
+    header with a close button, schedule presets plus Mon–Sun toggles for routines, time and
+    day segment side by side (a set time disables the segment picker), notes, and Delete /
+    Save actions. Additions beyond the mockup, since the model needs them: date (one-offs),
+    flagged and contexts. Delete is offered for routines and one-off items, not per-day
+    occurrences, and a new routine can't be saved with no days.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
