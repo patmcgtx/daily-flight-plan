@@ -11,6 +11,8 @@
 //  - taskCard: an inspection task card — soft rounded card, teal header and a step-by-step rail
 //  - register: from the Figma Make concept — a blueprint hero, then "form" schedule cards with a
 //              coded header, weekday chips and full-width tappable rows
+//  - registerPaper: the Register layout redrawn in the Cockpit's paper look — mono type, square
+//              borders, hard offset shadows and highlighter-yellow accents
 import SwiftUI
 import Flow
 
@@ -23,8 +25,12 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
     case placard
     case taskCard
     case register
+    case registerPaper
 
     var id: String { rawValue }
+
+    /// Whether this design opens with a hero banner (and so hides the large navigation title).
+    var hasHero: Bool { self == .register || self == .registerPaper }
 
     var localizedName: String {
         switch self {
@@ -33,6 +39,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .placard: "Placard"
         case .taskCard: "Task Card"
         case .register: "Register (Figma)"
+        case .registerPaper: "Register (Paper)"
         }
     }
 
@@ -44,6 +51,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .placard: PlacardPalette.backdrop
         case .taskCard: TaskCardPalette.backdrop
         case .register: RegisterPalette.page
+        case .registerPaper: CockpitStyle.background
         }
     }
 
@@ -55,6 +63,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .placard: PlacardPalette.text
         case .taskCard: TaskCardPalette.accent
         case .register: RegisterPalette.ink
+        case .registerPaper: CockpitStyle.ink
         }
     }
 
@@ -66,6 +75,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .placard: 20
         case .taskCard: 18
         case .register: 16
+        case .registerPaper: 20   // Room for the hard offset shadow.
         }
     }
 }
@@ -120,6 +130,7 @@ struct MaintenanceScheduleCard: View {
             case .logbook: LogbookScheduleView(ctx: ctx)
             case .placard: PlacardScheduleView(ctx: ctx)
             case .register: RegisterScheduleView(ctx: ctx)
+            case .registerPaper: RegisterPaperScheduleView(ctx: ctx)
             case .taskCard, .paper: TaskCardScheduleView(ctx: ctx)
             }
         }
@@ -1048,6 +1059,273 @@ private struct RegisterScheduleView: View {
         .padding(.vertical, 8)
         .frame(minHeight: 44)
         .overlay(alignment: .bottom) { Rectangle().fill(P.divider).frame(height: 1) }
+        .maintenanceItem(item, ctx)
+    }
+}
+
+// MARK: - Register (Paper)
+
+/// The Register hero redrawn as a paper form header: flat surface, square border, mono type.
+struct MaintenanceRegisterPaperHero: View {
+    let routineCount: Int
+    let scheduleCount: Int
+    let onNewRoutine: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "wrench")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 32, height: 32)
+                    .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1))
+                Text("Ground operations")
+                    .font(CockpitStyle.mono(.caption, weight: .semibold))
+                    .cockpitUppercase()
+                    .tracking(1.5)
+            }
+            .foregroundStyle(CockpitStyle.muted)
+            .padding(.bottom, 14)
+
+            Text("Maintenance")
+                .font(CockpitStyle.mono(.largeTitle, weight: .bold))
+                .cockpitUppercase()
+                .foregroundStyle(CockpitStyle.ink)
+            Text("Standing maintenance schedule")
+                .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+                .foregroundStyle(CockpitStyle.routeBlue)
+                .padding(.top, 2)
+            Text("Manage repeat work here. Check off each occurrence in Cockpit or Nav Log.")
+                .font(CockpitStyle.mono(.subheadline))
+                .foregroundStyle(CockpitStyle.ink)
+                .padding(.top, 10)
+
+            Rectangle().fill(CockpitStyle.border).frame(height: 1).padding(.top, 18)
+            HStack(spacing: 12) {
+                Text(String(format: "%02d ROUTINES / %02d SCHEDULES", routineCount, scheduleCount))
+                    .font(CockpitStyle.mono(.caption, weight: .semibold))
+                    .foregroundStyle(CockpitStyle.muted)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button(action: onNewRoutine) {
+                    Label("New routine", systemImage: "plus")
+                        .font(CockpitStyle.mono(.subheadline, weight: .bold))
+                        .foregroundStyle(CockpitStyle.inkOnHighlighter)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(CockpitStyle.highlighter)
+                        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 12)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cockpitCard()
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider in the paper look.
+struct MaintenanceRegisterPaperDivider: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("SCHEDULE REGISTER")
+            Rectangle().fill(CockpitStyle.border).frame(height: 1)
+            Text("7-DAY CYCLE")
+        }
+        .font(CockpitStyle.mono(.caption, weight: .bold))
+        .tracking(1)
+        .foregroundStyle(CockpitStyle.ink)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct RegisterPaperScheduleView: View {
+    let ctx: MaintenanceCardContext
+
+    private static let days: [(Locale.Weekday, String)] = [
+        (.monday, "Mon"), (.tuesday, "Tue"), (.wednesday, "Wed"), (.thursday, "Thu"),
+        (.friday, "Fri"), (.saturday, "Sat"), (.sunday, "Sun")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if ctx.isExpanded {
+                if ctx.segments.isEmpty {
+                    Text("No routines on this schedule yet.")
+                        .font(CockpitStyle.mono(.subheadline))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .padding(14)
+                } else {
+                    ForEach(ctx.segments) { segmentView($0) }
+                }
+            }
+        }
+        .cockpitCard()
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    ctx.toggleCard()
+                } label: {
+                    HStack(spacing: 8) {
+                        Text("\(ctx.code) / \(ctx.isDeletable ? "CUSTOM" : "STANDARD")")
+                            .font(CockpitStyle.mono(.caption, weight: .bold))
+                            .tracking(1)
+                            .foregroundStyle(CockpitStyle.muted)
+                        if !ctx.isExpanded {
+                            Text("· \(ctx.countLabel)")
+                                .font(CockpitStyle.mono(.caption))
+                                .foregroundStyle(CockpitStyle.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(ctx.name), \(ctx.countLabel)")
+                .accessibilityHint(ctx.isExpanded ? "Collapse" : "Expand")
+
+                if ctx.isDeletable {
+                    Button(action: ctx.deleteCard) {
+                        Image(systemName: "trash").frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(CockpitStyle.muted)
+                    .accessibilityLabel("Delete \(ctx.name) schedule")
+                }
+                MaintenanceAddMenu(ctx: ctx) {
+                    Image(systemName: "plus").font(.title3).frame(width: 44, height: 44)
+                }
+                .foregroundStyle(CockpitStyle.ink)
+            }
+
+            Text(ctx.name)
+                .font(CockpitStyle.mono(.title3, weight: .bold))
+                .cockpitUppercase()
+                .foregroundStyle(CockpitStyle.ink)
+                .padding(.bottom, 8)
+
+            // Weekday chips: a lit one is a highlighter-yellow stamp, an unlit one an empty box.
+            HStack(spacing: 4) {
+                ForEach(Self.days, id: \.0) { day, label in
+                    let isOn = ctx.weekdays.contains(day)
+                    Text(label)
+                        .font(CockpitStyle.mono(.caption, weight: .semibold))
+                        .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(isOn ? CockpitStyle.highlighter : Color.clear)
+                        .overlay(Rectangle().stroke(isOn ? CockpitStyle.border : CockpitStyle.muted.opacity(0.6), lineWidth: 1))
+                }
+            }
+            .frame(maxWidth: 300)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Repeats on")
+            .accessibilityValue(Self.days.filter { ctx.weekdays.contains($0.0) }.map(\.1).joined(separator: ", "))
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 2)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(CockpitStyle.background.opacity(0.6))
+        .overlay(alignment: .bottom) { Rectangle().fill(CockpitStyle.border).frame(height: 1) }
+    }
+
+    private func segmentView(_ seg: MaintenanceSegment) -> some View {
+        let collapsed = ctx.isSegmentCollapsed(seg)
+        return MaintenanceDropZone(onDrop: { ctx.dropOnSegment($0, seg.segment) }) { targeted in
+            VStack(alignment: .leading, spacing: 0) {
+                Button { ctx.toggleSegment(seg) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(seg.title)
+                            .font(CockpitStyle.mono(.subheadline, weight: .bold))
+                            .cockpitUppercase()
+                            .foregroundStyle(CockpitStyle.ink)
+                        Text(seg.segment?.timeRangeLabel ?? "Any time")
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
+                        Spacer(minLength: 0)
+                        if collapsed {
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(CockpitStyle.muted)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(CockpitStyle.background.opacity(0.35))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .bottom) { Rectangle().fill(CockpitStyle.border.opacity(0.5)).frame(height: 1) }
+
+                if collapsed {
+                    Group {
+                        if ctx.isSummaryLoading(seg) {
+                            Text("···")
+                        } else {
+                            Text(ctx.summary(seg)).lineLimit(2)
+                        }
+                    }
+                    .font(CockpitStyle.mono(.footnote))
+                    .foregroundStyle(CockpitStyle.muted)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                } else {
+                    ForEach(seg.items) { row($0) }
+                }
+            }
+            .background(targeted ? CockpitStyle.highlighter.opacity(0.3) : Color.clear)
+            .onAppear { ctx.segmentAppeared(seg) }
+        }
+    }
+
+    private func row(_ item: PlanItem) -> some View {
+        HStack(spacing: 8) {
+            Group {
+                if let deadline = item.deadline {
+                    Text(deadline, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+                } else {
+                    Text("—")
+                }
+            }
+            .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+            .foregroundStyle(CockpitStyle.muted)
+            .frame(width: 52, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 2) {
+                // As in the Cockpit pills, a flagged routine gets a highlighter swipe, not an icon.
+                Text(item.title)
+                    .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+                    .cockpitUppercase()
+                    .foregroundStyle(item.isFlagged ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                    .padding(.horizontal, item.isFlagged ? 3 : 0)
+                    .background(item.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
+                if !item.notes.isEmpty {
+                    Text(item.notes)
+                        .font(CockpitStyle.mono(.caption))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(item.isFlagged ? "Flagged" : "")
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(CockpitStyle.muted)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
+        .overlay(alignment: .bottom) { Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1) }
         .maintenanceItem(item, ctx)
     }
 }

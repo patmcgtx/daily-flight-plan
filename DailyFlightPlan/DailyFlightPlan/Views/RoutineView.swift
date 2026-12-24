@@ -66,6 +66,13 @@ struct RoutineView: View {
                             onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
                         )
                         MaintenanceRegisterDivider()
+                    } else if maintenanceStyle == .registerPaper {
+                        MaintenanceRegisterPaperHero(
+                            routineCount: templates.count,
+                            scheduleCount: 3 + sortedCustomGroups.count,
+                            onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
+                        )
+                        MaintenanceRegisterPaperDivider()
                     }
                     scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
                     scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false, code: "MX-02")
@@ -84,7 +91,7 @@ struct RoutineView: View {
                     InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
                 }
             }
-            .navigationTitle(maintenanceStyle == .register ? "" : "Maintenance")
+            .navigationTitle(maintenanceStyle.hasHero ? "" : "Maintenance")
             .toolbar {
                 ToolbarItem(placement: .trailingBar) {
                     SearchToggleButton(
