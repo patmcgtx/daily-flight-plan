@@ -14,6 +14,7 @@
 //  - registerPaper: the Register layout redrawn in the Cockpit's paper look — mono type, square
 //              borders, hard offset shadows and highlighter-yellow accents
 import SwiftUI
+import SwiftData
 import Flow
 
 // MARK: - Style
@@ -1329,3 +1330,137 @@ private struct RegisterPaperScheduleView: View {
         .maintenanceItem(item, ctx)
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+
+/// Sample schedule data for the card previews. Items aren't inserted into a store.
+private enum MaintenancePreviewData {
+
+    private static let everyDay: [Locale.Weekday] = [
+        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday
+    ]
+
+    /// Routines spread over several segments: untimed, timed, flagged and with notes.
+    static func segments() -> [MaintenanceSegment] {
+        func at(_ hour: Int, _ minute: Int = 0) -> Date {
+            Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: .now) ?? .now
+        }
+        func routine(
+            _ title: String, _ section: DaySection?, notes: String = "",
+            flagged: Bool = false, deadline: Date? = nil
+        ) -> PlanItem {
+            PlanItem(
+                title: title, notes: notes, isFlagged: flagged, deadline: deadline,
+                daySection: section, recurringWeekdays: everyDay, isTemplate: true
+            )
+        }
+        return [
+            MaintenanceSegment(segment: .firstThing, items: [
+                routine("Slow breathing", .firstThing),
+                routine("Take vitamins", .firstThing, notes: "With food"),
+            ]),
+            MaintenanceSegment(segment: .morning, items: [
+                routine("Stand-up notes", .morning, deadline: at(9)),
+                routine("Plan the day", .morning, flagged: true),
+                routine("Stretch", .morning),
+            ]),
+            MaintenanceSegment(segment: .afternoon, items: [
+                routine("Walk outside", .afternoon, notes: "Even if it's cold", deadline: at(15, 30)),
+            ]),
+            MaintenanceSegment(segment: nil, items: [
+                routine("Tidy desk", nil),
+            ]),
+        ]
+    }
+
+    /// A card context with inert actions. `collapsedSegments` holds segment ids to show collapsed.
+    static func context(
+        name: String, code: String, weekdays: Set<Locale.Weekday>,
+        isDeletable: Bool = false, isExpanded: Bool = true,
+        segments: [MaintenanceSegment], collapsedSegments: Set<String> = []
+    ) -> MaintenanceCardContext {
+        MaintenanceCardContext(
+            name: name, code: code, weekdays: weekdays,
+            totalItems: segments.reduce(0) { $0 + $1.items.count },
+            isDeletable: isDeletable, isExpanded: isExpanded, segments: segments,
+            toggleCard: {}, add: { _ in }, deleteCard: {}, edit: { _ in }, delete: { _ in },
+            dropOnCard: { _ in true }, dropOnSegment: { _, _ in true },
+            isSegmentCollapsed: { collapsedSegments.contains($0.id) },
+            toggleSegment: { _ in },
+            summary: { "A short summary of \($0.items.count) routines." },
+            isSummaryLoading: { _ in false },
+            segmentAppeared: { _ in }
+        )
+    }
+}
+
+/// Every card state in one style: expanded with a collapsed segment, custom and deletable,
+/// a collapsed card, and an empty one — under the hero for the styles that have one.
+private struct MaintenanceCardPreview: View {
+    let style: MaintenanceStyle
+
+    private typealias D = MaintenancePreviewData
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: style.cardSpacing) {
+                if style == .register {
+                    MaintenanceRegisterHero(routineCount: 7, scheduleCount: 4, onNewRoutine: {})
+                    MaintenanceRegisterDivider()
+                } else if style == .registerPaper {
+                    MaintenanceRegisterPaperHero(routineCount: 7, scheduleCount: 4, onNewRoutine: {})
+                    MaintenanceRegisterPaperDivider()
+                }
+                MaintenanceScheduleCard(style: style, ctx: D.context(
+                    name: "Every Day", code: "MX-01",
+                    weekdays: [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday],
+                    segments: D.segments(), collapsedSegments: [DaySection.afternoon.rawValue]
+                ))
+                MaintenanceScheduleCard(style: style, ctx: D.context(
+                    name: "Gym Days", code: "MX-C01", weekdays: [.monday, .wednesday, .friday],
+                    isDeletable: true, segments: Array(D.segments().prefix(2))
+                ))
+                MaintenanceScheduleCard(style: style, ctx: D.context(
+                    name: "Weekends", code: "MX-03", weekdays: [.saturday, .sunday],
+                    isExpanded: false, segments: D.segments()
+                ))
+                MaintenanceScheduleCard(style: style, ctx: D.context(
+                    name: "Travel Days", code: "MX-C02", weekdays: [.thursday],
+                    isDeletable: true, segments: []
+                ))
+            }
+            .padding()
+        }
+        .background { style.background.ignoresSafeArea() }
+        .tint(style.tint)
+    }
+}
+
+/// The whole Maintenance tab locked to one style. A throwaway defaults suite stands in for the
+/// app's, so previewing never changes the style picked in Settings.
+@MainActor
+private func maintenanceTabPreview(_ style: MaintenanceStyle) -> some View {
+    let defaults = UserDefaults(suiteName: "MaintenancePreview.\(style.rawValue)") ?? .standard
+    defaults.set(style.rawValue, forKey: AppStorageKeys.maintenanceStyle.rawValue)
+    return RoutineView()
+        .injectMockServices()
+        .modelContainer(try! ModelContainer.inMemorySampleContainer())
+        .defaultAppStorage(defaults)
+}
+
+#Preview("Cards: Logbook") { MaintenanceCardPreview(style: .logbook) }
+#Preview("Cards: Placard") { MaintenanceCardPreview(style: .placard) }
+#Preview("Cards: Task Card") { MaintenanceCardPreview(style: .taskCard) }
+#Preview("Cards: Register (Figma)") { MaintenanceCardPreview(style: .register) }
+#Preview("Cards: Register (Paper)") { MaintenanceCardPreview(style: .registerPaper) }
+
+#Preview("Tab: Paper") { maintenanceTabPreview(.paper) }
+#Preview("Tab: Logbook") { maintenanceTabPreview(.logbook) }
+#Preview("Tab: Placard") { maintenanceTabPreview(.placard) }
+#Preview("Tab: Task Card") { maintenanceTabPreview(.taskCard) }
+#Preview("Tab: Register (Figma)") { maintenanceTabPreview(.register) }
+#Preview("Tab: Register (Paper)") { maintenanceTabPreview(.registerPaper) }
+
+#endif

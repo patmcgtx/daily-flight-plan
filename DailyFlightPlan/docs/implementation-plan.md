@@ -1656,6 +1656,19 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
     report sections' state moved into `CockpitPastDayReport`; "move to now" is now
     `DayViewModel.moveToNow(_:in:)`. No separate future-day view was needed, since the live
     layout already covers it (Up Next titled "Scheduled").
+- **Unify the Cockpit paper styling shared across tabs**: the Cockpit and Maintenance tabs share
+  `CockpitStyle` tokens, but a few treatments are re-stated by hand instead of shared, so they can
+  drift apart. A pure refactor with no visual change:
+  - *Card chrome*: `CockpitSegmentCard` draws the flat surface, square border and offset shadow
+    inline, which `.cockpitCard()` (in `CockpitStyle.swift`) already mirrors for Maintenance. Have
+    it use `.cockpitCard(borderColor:lineWidth:)`, and check whether `CockpitOpenCard`,
+    `CockpitFlightStatusCard` and `CockpitFocusView` (which also draw the surface and/or shadow
+    inline) can do the same.
+  - *Flagged-title highlighter*: the `inkOnHighlighter` text, 3 pt horizontal padding and
+    `highlighter.opacity(0.8)` background is copied in `CockpitPill` (pill and
+    `CockpitDeadlineRow`), `CockpitPastDayReport`, `RoutineView` (two routine rows) and the
+    Register (Paper) row in `MaintenanceStyles.swift`. Pull it into one shared view modifier that
+    takes the unflagged text color, since each site picks a different one.
 - Audit and fix architectural issues — too much logic in views that belongs in view models, or view
   model logic that belongs in services
 - Check and clean up file and class organization; update the architecture doc (the Cockpit
