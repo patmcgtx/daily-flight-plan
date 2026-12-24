@@ -64,10 +64,24 @@ class Day {
 
     /// The auto-generated mock flight number: the three-letter weekday plus the date as YYYYMMDD,
     /// e.g. "SAT 20261219".
-    static func defaultFlightNumber(for date: Date) -> String {
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .weekday], from: date)
+    ///
+    /// Computed with a fixed Gregorian calendar so a non-Gregorian regional calendar (Buddhist,
+    /// Japanese, ...) can't change the year, month or day. `calendar` is injectable for tests;
+    /// the live default keeps the user's time zone, so the date is their local day.
+    static func defaultFlightNumber(
+        for date: Date,
+        calendar: Calendar = gregorianCalendar(in: Calendar.current.timeZone)
+    ) -> String {
+        let comps = calendar.dateComponents([.year, .month, .day, .weekday], from: date)
         let weekday = weekdayAbbreviations[((comps.weekday ?? 1) - 1) % 7]
         return "\(weekday) \(comps.year ?? 0)\(String(format: "%02d", comps.month ?? 0))\(String(format: "%02d", comps.day ?? 0))"
+    }
+
+    /// A Gregorian calendar fixed to the given time zone.
+    static func gregorianCalendar(in timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 
     /// The flight name to display: the user's entry if it isn't blank, else the default number.
