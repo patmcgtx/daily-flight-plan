@@ -59,12 +59,20 @@ struct RoutineView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: maintenanceStyle.cardSpacing) {
-                    scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false)
-                    scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false)
-                    scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false)
+                    if maintenanceStyle == .register {
+                        MaintenanceRegisterHero(
+                            routineCount: templates.count,
+                            scheduleCount: 3 + sortedCustomGroups.count,
+                            onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
+                        )
+                        MaintenanceRegisterDivider()
+                    }
+                    scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
+                    scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false, code: "MX-02")
+                    scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false, code: "MX-03")
                     
-                    ForEach(sortedCustomGroups, id: \.key) { group in
-                        scheduleCard(group.name, pattern: group.pattern, isDeletable: true)
+                    ForEach(Array(sortedCustomGroups.enumerated()), id: \.element.key) { index, group in
+                        scheduleCard(group.name, pattern: group.pattern, isDeletable: true, code: String(format: "MX-C%02d", index + 1))
                     }
                 }
                 .padding()
@@ -76,7 +84,7 @@ struct RoutineView: View {
                     InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
                 }
             }
-            .navigationTitle("Maintenance")
+            .navigationTitle(maintenanceStyle == .register ? "" : "Maintenance")
             .toolbar {
                 ToolbarItem(placement: .trailingBar) {
                     SearchToggleButton(
@@ -171,19 +179,21 @@ struct RoutineView: View {
     // MARK: Schedule card
     
     @ViewBuilder
-    private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
+    private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool, code: String) -> some View {
         if maintenanceStyle == .paper {
             paperScheduleCard(name, pattern: pattern, isDeletable: isDeletable)
         } else {
-            styledScheduleCard(name, pattern: pattern, isDeletable: isDeletable)
+            styledScheduleCard(name, pattern: pattern, isDeletable: isDeletable, code: code)
         }
     }
 
     /// Hands the data and actions to one of the prototype designs in `MaintenanceStyles.swift`.
-    private func styledScheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
+    private func styledScheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool, code: String) -> some View {
         func key(_ entry: SegmentGroup) -> String { segmentKey(cardName: name, entry: entry) }
         let context = MaintenanceCardContext(
             name: name,
+            code: code,
+            weekdays: pattern,
             totalItems: items(for: pattern).count,
             isDeletable: isDeletable,
             isExpanded: !collapsedCards.contains(name),

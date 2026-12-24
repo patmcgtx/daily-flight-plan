@@ -895,6 +895,11 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     rounded card, teal header, step rail). The original look remains as "Paper" (the default)
     until one is picked; then delete the losers, as with the item-form prototypes in
     Phase 0.2.15.
+  - A fourth option, **Register (Figma)**, was built from a Figma Make concept: a navy blueprint
+    hero ("GROUND OPERATIONS", routine/schedule counts, amber "New routine"), a "SCHEDULE REGISTER"
+    divider, and form-style schedule cards (code like `MX-01 / STANDARD`, weekday chips,
+    segment bands, full-width rows with time, note subtitle, flag and chevron). Not carried over
+    from the mockup: DM Sans (system font used), the "FORM DFP-1" app bar, and its edit dialog.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed

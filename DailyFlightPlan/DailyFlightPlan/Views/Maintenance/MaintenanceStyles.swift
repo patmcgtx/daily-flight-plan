@@ -9,6 +9,8 @@
 //  - logbook:  a flat, ruled aircraft logbook page — serif type, blue ink, dotted leaders, no boxes
 //  - placard:  a riveted aluminum placard with a hazard-stripe band and hanging maintenance tags
 //  - taskCard: an inspection task card — soft rounded card, teal header and a step-by-step rail
+//  - register: from the Figma Make concept — a blueprint hero, then "form" schedule cards with a
+//              coded header, weekday chips and full-width tappable rows
 import SwiftUI
 import Flow
 
@@ -20,6 +22,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
     case logbook
     case placard
     case taskCard
+    case register
 
     var id: String { rawValue }
 
@@ -29,6 +32,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .logbook: "Logbook"
         case .placard: "Placard"
         case .taskCard: "Task Card"
+        case .register: "Register (Figma)"
         }
     }
 
@@ -39,6 +43,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .logbook: LogbookPalette.page
         case .placard: PlacardPalette.backdrop
         case .taskCard: TaskCardPalette.backdrop
+        case .register: RegisterPalette.page
         }
     }
 
@@ -49,6 +54,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .logbook: LogbookPalette.ink
         case .placard: PlacardPalette.text
         case .taskCard: TaskCardPalette.accent
+        case .register: RegisterPalette.ink
         }
     }
 
@@ -59,6 +65,7 @@ enum MaintenanceStyle: String, CaseIterable, Identifiable {
         case .logbook: 28
         case .placard: 20
         case .taskCard: 18
+        case .register: 16
         }
     }
 }
@@ -76,6 +83,9 @@ struct MaintenanceSegment: Identifiable {
 /// Everything a styled schedule card needs from `RoutineView`, so each design only draws.
 struct MaintenanceCardContext {
     let name: String
+    /// "MX-01"-style form code (the Register design).
+    let code: String
+    let weekdays: Set<Locale.Weekday>
     let totalItems: Int
     let isDeletable: Bool
     let isExpanded: Bool
@@ -109,6 +119,7 @@ struct MaintenanceScheduleCard: View {
             switch style {
             case .logbook: LogbookScheduleView(ctx: ctx)
             case .placard: PlacardScheduleView(ctx: ctx)
+            case .register: RegisterScheduleView(ctx: ctx)
             case .taskCard, .paper: TaskCardScheduleView(ctx: ctx)
             }
         }
@@ -722,6 +733,317 @@ private struct TaskCardScheduleView: View {
             }
         }
         .padding(.vertical, 5)
+        .maintenanceItem(item, ctx)
+    }
+}
+
+// MARK: - Register (from the Figma Make concept)
+
+enum RegisterPalette {
+    static let page = dyn(0xF1EFE6, 0x0F1417)
+    static let card = dyn(0xF7FAF9, 0x15222A)
+    static let headerBand = dyn(0xE5EFEE, 0x1B2E37)
+    static let segmentBand = dyn(0xEDF3F2, 0x182830)
+    static let ink = dyn(0x172F38, 0xE6F0EF)
+    static let codeInk = dyn(0x395963, 0x9CC3CC)
+    static let secondary = dyn(0x48636B, 0x93AEB5)
+    static let border = dyn(0xA4B6BA, 0x2E4650)
+    static let divider = dyn(0xDCE6E6, 0x233840)
+    static let chipOn = dyn(0x2E5B65, 0x6FD3C7)
+    static let chipOnText = dyn(0xFFFFFF, 0x0F1417)
+    static let chipOff = dyn(0x405F67, 0x7C9AA2)
+    static let danger = dyn(0x863C31, 0xFF8C7A)
+    static let navy = Color(red: 0x14 / 255, green: 0x2C / 255, blue: 0x36 / 255)
+    static let navyLine = Color(red: 0x67 / 255, green: 0x8A / 255, blue: 0x98 / 255)
+    static let navyText = Color(red: 0xBC / 255, green: 0xE0 / 255, blue: 0xE5 / 255)
+    static let amber = Color(red: 0xF5 / 255, green: 0xBF / 255, blue: 0x62 / 255)
+}
+
+/// The blueprint-style banner above the schedule list (Register design only).
+struct MaintenanceRegisterHero: View {
+    let routineCount: Int
+    let scheduleCount: Int
+    let onNewRoutine: () -> Void
+
+    private typealias P = RegisterPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "wrench")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 32, height: 32)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(P.navyLine, lineWidth: 1))
+                Text("GROUND OPERATIONS")
+                    .font(CockpitStyle.mono(.caption, weight: .semibold))
+                    .tracking(1.5)
+            }
+            .foregroundStyle(P.navyText)
+            .padding(.bottom, 14)
+
+            Text("Maintenance")
+                .font(.system(size: 38, weight: .bold))
+                .tracking(-1.5)
+                .foregroundStyle(.white)
+            Text("Standing maintenance schedule")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(P.navyText)
+                .padding(.top, 2)
+            Text("Manage repeat work here. Check off each occurrence in Cockpit or Nav Log.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(maxWidth: 260, alignment: .leading)
+                .padding(.top, 10)
+
+            Rectangle().fill(P.navyLine).frame(height: 1).padding(.top, 18)
+            HStack(spacing: 12) {
+                Text(String(format: "%02d ROUTINES / %02d SCHEDULES", routineCount, scheduleCount))
+                    .font(CockpitStyle.mono(.caption, weight: .semibold))
+                    .foregroundStyle(P.navyText)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button(action: onNewRoutine) {
+                    Label("New routine", systemImage: "plus")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color(red: 0.14, green: 0.13, blue: 0.08))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(P.amber, in: RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 12)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                // Blueprint grid.
+                Canvas { context, size in
+                    var path = Path()
+                    var x: CGFloat = 0
+                    while x <= size.width { path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height)); x += 18 }
+                    var y: CGFloat = 0
+                    while y <= size.height { path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y)) ; y += 18 }
+                    context.stroke(path, with: .color(P.navyLine.opacity(0.19)), lineWidth: 1)
+                }
+                // A faint aircraft plan view inside a registration circle.
+                ZStack {
+                    Circle().stroke(P.navyLine.opacity(0.7), lineWidth: 1).frame(width: 84, height: 84)
+                    Image(systemName: "airplane")
+                        .font(.system(size: 52, weight: .ultraLight))
+                        .rotationEffect(.degrees(-90))
+                }
+                .foregroundStyle(P.navyLine)
+                .opacity(0.5)
+                .padding(.top, 20)
+                .padding(.trailing, 14)
+            }
+            .background(P.navy)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.2, green: 0.32, blue: 0.36), lineWidth: 1))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider.
+struct MaintenanceRegisterDivider: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("SCHEDULE REGISTER")
+            Rectangle().fill(RegisterPalette.border).frame(height: 1)
+            Text("7-DAY CYCLE")
+        }
+        .font(CockpitStyle.mono(.caption, weight: .bold))
+        .tracking(1)
+        .foregroundStyle(RegisterPalette.ink)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct RegisterScheduleView: View {
+    let ctx: MaintenanceCardContext
+
+    private typealias P = RegisterPalette
+
+    private static let days: [(Locale.Weekday, String)] = [
+        (.monday, "Mon"), (.tuesday, "Tue"), (.wednesday, "Wed"), (.thursday, "Thu"),
+        (.friday, "Fri"), (.saturday, "Sat"), (.sunday, "Sun")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if ctx.isExpanded {
+                if ctx.segments.isEmpty {
+                    Text("No routines on this schedule yet.")
+                        .font(.subheadline)
+                        .foregroundStyle(P.secondary)
+                        .padding(14)
+                } else {
+                    ForEach(ctx.segments) { segmentView($0) }
+                }
+            }
+        }
+        .background(P.card)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(P.border, lineWidth: 1))
+        .shadow(color: .black.opacity(0.06), radius: 2, x: 0, y: 1)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    ctx.toggleCard()
+                } label: {
+                    HStack(spacing: 8) {
+                        Text("\(ctx.code) / \(ctx.isDeletable ? "CUSTOM" : "STANDARD")")
+                            .font(CockpitStyle.mono(.caption, weight: .bold))
+                            .tracking(1)
+                            .foregroundStyle(P.codeInk)
+                        if !ctx.isExpanded {
+                            Text("· \(ctx.countLabel)")
+                                .font(CockpitStyle.mono(.caption))
+                                .foregroundStyle(P.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(ctx.name), \(ctx.countLabel)")
+                .accessibilityHint(ctx.isExpanded ? "Collapse" : "Expand")
+
+                if ctx.isDeletable {
+                    Button(action: ctx.deleteCard) {
+                        Image(systemName: "trash").frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(P.danger)
+                    .accessibilityLabel("Delete \(ctx.name) schedule")
+                }
+                MaintenanceAddMenu(ctx: ctx) {
+                    Image(systemName: "plus").font(.title3).frame(width: 44, height: 44)
+                }
+                .foregroundStyle(P.ink)
+            }
+
+            Text(ctx.name)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(P.ink)
+                .padding(.bottom, 8)
+
+            HStack(spacing: 4) {
+                ForEach(Self.days, id: \.0) { day, label in
+                    let isOn = ctx.weekdays.contains(day)
+                    Text(label)
+                        .font(CockpitStyle.mono(.caption, weight: .semibold))
+                        .foregroundStyle(isOn ? P.chipOnText : P.chipOff)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(isOn ? P.chipOn : Color.clear, in: RoundedRectangle(cornerRadius: 3))
+                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(isOn ? P.chipOn : P.border, lineWidth: 1))
+                }
+            }
+            .frame(maxWidth: 300)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Repeats on")
+            .accessibilityValue(Self.days.filter { ctx.weekdays.contains($0.0) }.map(\.1).joined(separator: ", "))
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 2)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(P.headerBand)
+        .overlay(alignment: .bottom) { Rectangle().fill(P.border.opacity(0.7)).frame(height: 1) }
+    }
+
+    private func segmentView(_ seg: MaintenanceSegment) -> some View {
+        let collapsed = ctx.isSegmentCollapsed(seg)
+        return MaintenanceDropZone(onDrop: { ctx.dropOnSegment($0, seg.segment) }) { targeted in
+            VStack(alignment: .leading, spacing: 0) {
+                Button { ctx.toggleSegment(seg) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(seg.title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(P.ink)
+                        Text(seg.segment?.timeRangeLabel ?? "Any time")
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(P.codeInk)
+                        Spacer(minLength: 0)
+                        if collapsed {
+                            Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(P.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(P.segmentBand)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .top) { Rectangle().fill(P.divider).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(P.divider).frame(height: 1) }
+
+                if collapsed {
+                    Group {
+                        if ctx.isSummaryLoading(seg) {
+                            Text("···")
+                        } else {
+                            Text(ctx.summary(seg)).lineLimit(2)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(P.secondary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                } else {
+                    ForEach(seg.items) { row($0) }
+                }
+            }
+            .background(targeted ? P.chipOn.opacity(0.15) : Color.clear)
+            .onAppear { ctx.segmentAppeared(seg) }
+        }
+    }
+
+    private func row(_ item: PlanItem) -> some View {
+        HStack(spacing: 8) {
+            Group {
+                if let deadline = item.deadline {
+                    Text(deadline, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+                } else {
+                    Text("—")
+                }
+            }
+            .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+            .foregroundStyle(P.codeInk)
+            .frame(width: 52, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(P.ink)
+                if !item.notes.isEmpty {
+                    Text(item.notes)
+                        .font(.subheadline)
+                        .foregroundStyle(P.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            if item.isFlagged {
+                Image(systemName: "flag.fill").font(.footnote).foregroundStyle(P.ink)
+                    .accessibilityLabel("Flagged")
+            }
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(P.secondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
+        .overlay(alignment: .bottom) { Rectangle().fill(P.divider).frame(height: 1) }
         .maintenanceItem(item, ctx)
     }
 }
