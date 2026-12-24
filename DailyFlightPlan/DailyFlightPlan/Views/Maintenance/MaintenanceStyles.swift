@@ -1318,9 +1318,6 @@ private struct RegisterPaperScheduleView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(item.isFlagged ? "Flagged" : "")
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(CockpitStyle.muted)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

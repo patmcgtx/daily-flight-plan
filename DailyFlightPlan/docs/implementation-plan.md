@@ -905,7 +905,8 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     Mono, `CockpitStyle` colors, square borders with the hard offset shadow (`cockpitCard()`),
     and highlighter-yellow for the lit weekday chips, the "New routine" button and flagged
     routines (a highlighter swipe behind the title, as in the Cockpit pills, instead of a flag
-    icon). The hero is a flat paper card rather than the navy blueprint.
+    icon). The hero is a flat paper card rather than the navy blueprint. Rows drop the Figma
+    version's trailing chevron.
   - The same Figma concept's edit dialog became a matching **Register (Figma)** item form
     (`ItemFormRegister.swift`, picked under Settings → Prototype → Item Form Style): coded
     header with a close button, schedule presets plus Mon–Sun toggles for routines, time and
