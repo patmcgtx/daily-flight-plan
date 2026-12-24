@@ -35,7 +35,7 @@ enum DaySection: String, CaseIterable, Codable, Identifiable {
         case .midday:      return 11 * 60       // 11:00 AM
         case .afternoon:   return 13 * 60       // 1:00 PM
         case .evening:     return 17 * 60       // 5:00 PM
-        case .bedtime:     return 22 * 60       // 10:00 PM
+        case .bedtime:     return 21 * 60       // 9:00 PM
         }
     }
 
@@ -46,7 +46,7 @@ enum DaySection: String, CaseIterable, Codable, Identifiable {
         case .morning:     return 10 * 60 + 59  // 10:59 AM
         case .midday:      return 12 * 60 + 59  // 12:59 PM
         case .afternoon:   return 16 * 60 + 59  // 4:59 PM
-        case .evening:     return 21 * 60 + 59  // 9:59 PM
+        case .evening:     return 20 * 60 + 59  // 8:59 PM
         case .bedtime:     return 23 * 60 + 59  // 11:59 PM
         }
     }
@@ -65,8 +65,8 @@ enum DaySection: String, CaseIterable, Codable, Identifiable {
         case .morning:     return "7:30 – 11 AM"
         case .midday:      return "11 AM – 1 PM"
         case .afternoon:   return "1 – 5 PM"
-        case .evening:     return "5 – 10 PM"
-        case .bedtime:     return "10 PM – midnight"
+        case .evening:     return "5 – 9 PM"
+        case .bedtime:     return "9 PM – midnight"
         }
     }
 

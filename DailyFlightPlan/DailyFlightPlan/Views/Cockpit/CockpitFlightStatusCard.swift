@@ -104,7 +104,7 @@ struct CockpitFlightStatusCard: View {
         dayForEditing().setFlightName(text)
     }
 
-    /// The flight name caption, editable inline. It shows the default "DFP YYYYMMDD" number as
+    /// The flight name caption, editable inline. It shows the default "<WEEKDAY> YYYYMMDD" number as
     /// real text, so the user can tweak it (e.g. append a suffix) rather than retype the date.
     private var flightNameField: some View {
         FlightNameField(

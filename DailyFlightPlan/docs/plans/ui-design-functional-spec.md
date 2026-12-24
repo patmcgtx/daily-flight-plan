@@ -13,8 +13,8 @@ The app has three tabs, in this order: **Day**, **Routine**, **Timeline**.
   clock-time deadline, an optional day-section assignment, zero or more categories, a status
   (pending / completed / canceled), and a recurring flag.
 - **Day sections** (fixed, not yet user-customizable): First Thing (before 7:30 AM), Morning
-  (7:30–11 AM), Midday (11 AM–1 PM), Afternoon (1–5 PM), Evening (5–10 PM),
-  Bedtime (10 PM–midnight).
+  (7:30–11 AM), Midday (11 AM–1 PM), Afternoon (1–5 PM), Evening (5–9 PM),
+  Bedtime (9 PM–midnight).
 - An item with no deadline and no day section is "Open" (any-time).
 - **Recurring items ("routines")** are stored as a template; a per-day instance is created
   automatically for today only. Past days show any historical instances that were created for

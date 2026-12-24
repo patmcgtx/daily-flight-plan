@@ -1078,7 +1078,7 @@ everything you can do in that context right now, whatever the time of day. Open 
     `RoutineMarkdownExporter`), since it's a data format, and the retired `FlightPlanView` /
     `CardDeckView`.
 
-### Phase 0.2.13 — Quick Wins: Evening Boundary & Flight Name
+### ✅ Phase 0.2.13 — Quick Wins: Evening Boundary & Flight Name
 Two small, independent changes to the daily screen; same reasoning as Phase 0.2.11 for going
 ahead of the larger open 0.2 phases.
 - **Evening ends at 9 PM; Bedtime starts at 9 PM**: `DaySection` boundaries become Evening
@@ -1089,8 +1089,8 @@ ahead of the larger open 0.2 phases.
     9:30 PM simply moves from Evening to Bedtime. Items with an explicit `daySection` keep it.
   - Hard-coded for now; Phase 0.3.7 makes the boundaries user-editable and replaces these
     constants with a default schedule.
-  - The Android port mirrors `DaySection`, so make the same change there (and note it in
-    `android/docs/android-port-plan.md`) to keep the apps in step.
+  - The Android port is a one-time proof of concept and isn't maintained, so it keeps the old
+    boundaries.
 - **Default flight name is the three-letter weekday plus the date, `<WEEKDAY> YYYYMMDD`**
   (e.g. "SAT 20261219"; was "DFP YYYYMMDD"): the
   weekday replaces the "DFP" prefix in the computed default shown in the Flight
@@ -1101,6 +1101,8 @@ ahead of the larger open 0.2 phases.
   locale or the UPPERCASE view option. Edge case: a day where the user typed exactly the old
   "DFP 20261219" now counts as a custom name — acceptable. Update the docs that mention the
   `DFP YYYYMMDD` mock flight number (Phase 0.2.4, Phase 0.2.5) and the tests that assert it.
+- *Done:* `DaySection` boundaries and `Day.defaultFlightNumber(for:)` changed, with tests
+  updated. The older phase notes that mention `DFP YYYYMMDD` were left as history.
 
 ### Phase 0.2.14 — Focus Menu & Flagged Focus
 Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into two ideas:
@@ -1136,7 +1138,7 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
   service), `AppStorageKeys`, and the tests in `DayAgendaTests`. Update Phase 0.2.5's toolbar
   bullet's description once shipped.
 
-### Phase 0.2.15 — Item Form Refresh (Boarding Pass prototype)
+### ✅ Phase 0.2.15 — Item Form Refresh (Boarding Pass prototype)
 Prototyped a redesigned add/edit item form and kept the winner behind a Settings switch. The
 story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.md).
 - **Goals**: compact and glanceable (less scrolling, everything visible, especially context
@@ -1161,7 +1163,7 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
   "Make it a routine".
 - **`ItemFormViewModel` additions** (with unit tests): `isRoutine`, `showsDate`, `formTitle`,
   `isSelected(_:)`, `toggle(_ category:)`, `toggle(_ weekday:)`.
-- **Open**:
+- **Open follow-ups** (the prototype itself shipped in #82):
   - Decide whether Boarding Pass becomes the default on iPhone and Classic is retired.
   - Not yet checked: larger Dynamic Type sizes, iPad, and the Mac layout (text-field bezels dull
     the highlighter there).
@@ -1361,6 +1363,12 @@ decided 2026-12-19: fully custom segments, not just movable boundaries.)*
   Ship with the current six as the default arrangement. Segment identity needs a stable ID
   (UUID) so renaming or moving one doesn't orphan items; keep CloudKit constraints in mind
   (optional fields, no unique constraints, inverses on relationships).
+  - **Store only each segment's start; derive the rest.** Today a boundary is written out in
+    several places in `DaySection.swift` (`startMinutes`, `endMinutes` and two
+    `timeRangeLabel` strings, as Phase 0.2.13 found), and nothing keeps them consistent. In
+    the new model keep just the start time, derive a segment's end from the next segment's
+    start (minus one minute, or midnight for the last), and generate `timeRangeLabel` from
+    the two, so moving a boundary is a one-value edit.
 - **Schedules (arrangements)**: a named set of segments. Define e.g. a **Weekday** and a
   **Weekend** schedule and assign each day of the week to one (a day-of-week → schedule map in
   Settings). "Basically any day of week" is covered by the map; no date-specific schedule

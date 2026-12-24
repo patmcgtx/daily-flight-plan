@@ -34,14 +34,37 @@ struct DayTests {
         #expect(days.first?.date == Calendar.current.startOfDay(for: date))
     }
 
-    @Test("displayFlightNumber falls back to DFP + YYYYMMDD until a non-blank name is set",
-          arguments: [("", "DFP 20260615"), ("   ", "DFP 20260615"), ("Deep Work", "Deep Work")])
+    @Test("displayFlightNumber falls back to weekday + YYYYMMDD until a non-blank name is set",
+          arguments: [("", "MON 20260615"), ("   ", "MON 20260615"), ("Deep Work", "Deep Work")])
     func displayFlightNumberFallsBackToDefault(entered: String, expected: String) {
         let date = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9))!
         let day = Day(date: date)
         day.setFlightName(entered)
 
         #expect(day.displayFlightNumber == expected)
+    }
+
+    @Test("The default flight number uses the Gregorian calendar and the given time zone's local day",
+          arguments: [("UTC", "MON 20260615"), ("America/Los_Angeles", "MON 20260615"),
+                      ("Asia/Tokyo", "TUE 20260616")])
+    func defaultFlightNumberUsesGregorianInTimeZone(zoneID: String, expected: String) throws {
+        // 2026-06-15 23:30 UTC, which is already June 16 in Tokyo.
+        let instant = Date(timeIntervalSince1970: 1_781_566_200)
+        let zone = try #require(TimeZone(identifier: zoneID))
+        let calendar = Day.gregorianCalendar(in: zone)
+
+        #expect(Day.defaultFlightNumber(for: instant, calendar: calendar) == expected)
+    }
+
+    @Test("A Buddhist calendar would give a different year, which the fixed Gregorian calendar avoids")
+    func gregorianCalendarIgnoresRegionalCalendar() throws {
+        let instant = Date(timeIntervalSince1970: 1_781_566_200)
+        let zone = try #require(TimeZone(identifier: "UTC"))
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = zone
+
+        #expect(buddhist.component(.year, from: instant) == 2569)
+        #expect(Day.gregorianCalendar(in: zone).component(.year, from: instant) == 2026)
     }
 
     @Test("setFlightName caps the name at the maximum length")

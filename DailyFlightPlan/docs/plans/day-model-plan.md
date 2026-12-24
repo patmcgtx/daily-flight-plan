@@ -9,7 +9,7 @@ for the category selector.
 `Day` (`Persistence/Day.swift`), a CloudKit-synced `@Model`:
 
 - `date: Date` — start-of-day lookup key, normalized in `init` via `Day.normalized(_:)`.
-- `flightName: String` — `""` means "use the default `DFP YYYYMMDD` number".
+- `flightName: String` — `""` means "use the default `<WEEKDAY> YYYYMMDD` number".
 - `intention: String` — the day's note; `""` means none.
 - `modifiedAt: Date` — stamped by `setFlightName(_:)` / `setIntention(_:)`; used to pick a winner
   when merging duplicates.
