@@ -1199,10 +1199,13 @@ private struct RegisterPaperScheduleView: View {
                     .foregroundStyle(CockpitStyle.muted)
                     .accessibilityLabel("Delete \(ctx.name) schedule")
                 }
-                MaintenanceAddMenu(ctx: ctx) {
+                // Straight to the new-routine form; the form has its own segment picker.
+                Button { ctx.add(nil) } label: {
                     Image(systemName: "plus").font(.title3).frame(width: 44, height: 44)
                 }
+                .buttonStyle(.plain)
                 .foregroundStyle(CockpitStyle.ink)
+                .accessibilityLabel("Add Routine")
             }
 
             Text(ctx.name)
