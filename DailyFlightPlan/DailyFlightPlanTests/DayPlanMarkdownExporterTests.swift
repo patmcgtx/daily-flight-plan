@@ -152,8 +152,8 @@ struct DayPlanMarkdownExporterTests {
 
     @Test("Flight number and intention appear in the header only when non-blank",
           arguments: [
-            ("DFP 20260615", "Ship the release", true, true),
-            ("DFP 20260615", "   ", true, false),
+            ("MON 20260615", "Ship the release", true, true),
+            ("MON 20260615", "   ", true, false),
             ("  ", "Ship the release", false, true),
             ("", "", false, false)
           ])

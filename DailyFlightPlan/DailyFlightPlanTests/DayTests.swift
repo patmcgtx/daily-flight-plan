@@ -34,8 +34,8 @@ struct DayTests {
         #expect(days.first?.date == Calendar.current.startOfDay(for: date))
     }
 
-    @Test("displayFlightNumber falls back to DFP + YYYYMMDD until a non-blank name is set",
-          arguments: [("", "DFP 20260615"), ("   ", "DFP 20260615"), ("Deep Work", "Deep Work")])
+    @Test("displayFlightNumber falls back to weekday + YYYYMMDD until a non-blank name is set",
+          arguments: [("", "MON 20260615"), ("   ", "MON 20260615"), ("Deep Work", "Deep Work")])
     func displayFlightNumberFallsBackToDefault(entered: String, expected: String) {
         let date = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9))!
         let day = Day(date: date)

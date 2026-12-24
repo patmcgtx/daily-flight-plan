@@ -18,7 +18,7 @@ class Day {
     /// Start-of-day of the calendar day this row describes. Always normalized via `normalized(_:)`.
     var date: Date = Date()
 
-    /// The user's custom flight name. Empty means "use the default `DFP YYYYMMDD` number".
+    /// The user's custom flight name. Empty means "use the default `<WEEKDAY> YYYYMMDD` number".
     var flightName: String = ""
 
     /// The day's intention / "destination" note. Empty means none has been written.
@@ -58,10 +58,16 @@ class Day {
         Calendar.current.startOfDay(for: date)
     }
 
-    /// The auto-generated mock flight number: "DFP" plus the date as YYYYMMDD.
+    /// Fixed three-letter weekday abbreviations, indexed by `Calendar` weekday - 1 (Sunday = 1).
+    /// Not locale-derived, so the flight number reads the same everywhere.
+    private static let weekdayAbbreviations = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+
+    /// The auto-generated mock flight number: the three-letter weekday plus the date as YYYYMMDD,
+    /// e.g. "SAT 20261219".
     static func defaultFlightNumber(for date: Date) -> String {
-        let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return "DFP \(comps.year ?? 0)\(String(format: "%02d", comps.month ?? 0))\(String(format: "%02d", comps.day ?? 0))"
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .weekday], from: date)
+        let weekday = weekdayAbbreviations[((comps.weekday ?? 1) - 1) % 7]
+        return "\(weekday) \(comps.year ?? 0)\(String(format: "%02d", comps.month ?? 0))\(String(format: "%02d", comps.day ?? 0))"
     }
 
     /// The flight name to display: the user's entry if it isn't blank, else the default number.

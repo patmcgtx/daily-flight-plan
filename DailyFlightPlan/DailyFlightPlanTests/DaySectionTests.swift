@@ -42,8 +42,8 @@ struct DaySectionTests {
         (DaySection.morning, "7:30 – 11 AM"),
         (DaySection.midday, "11 AM – 1 PM"),
         (DaySection.afternoon, "1 – 5 PM"),
-        (DaySection.evening, "5 – 10 PM"),
-        (DaySection.bedtime, "10 PM – midnight"),
+        (DaySection.evening, "5 – 9 PM"),
+        (DaySection.bedtime, "9 PM – midnight"),
     ])
     func timeRangeLabel(section: DaySection, expected: String) {
         #expect(section.timeRangeLabel == expected)
@@ -54,8 +54,8 @@ struct DaySectionTests {
         (DaySection.morning, 7, 10),
         (DaySection.midday, 11, 12),
         (DaySection.afternoon, 13, 16),
-        (DaySection.evening, 17, 21),
-        (DaySection.bedtime, 22, 23),
+        (DaySection.evening, 17, 20),
+        (DaySection.bedtime, 21, 23),
     ])
     func hourBoundaries(section: DaySection, expectedStartHour: Int, expectedEndHour: Int) {
         #expect(section.startHour == expectedStartHour)
@@ -74,8 +74,8 @@ struct DaySectionTests {
         (hour: 13, minute: 0, expected: DaySection.afternoon),
         (hour: 16, minute: 59, expected: DaySection.afternoon),
         (hour: 17, minute: 0, expected: DaySection.evening),
-        (hour: 21, minute: 59, expected: DaySection.evening),
-        (hour: 22, minute: 0, expected: DaySection.bedtime),
+        (hour: 20, minute: 59, expected: DaySection.evening),
+        (hour: 21, minute: 0, expected: DaySection.bedtime),
         (hour: 23, minute: 59, expected: DaySection.bedtime),
     ])
     func containingResolvesBoundaryTimes(hour: Int, minute: Int, expected: DaySection) {

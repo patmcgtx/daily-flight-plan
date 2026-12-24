@@ -155,7 +155,7 @@ holds only the Xcode-template UI and launch tests.
 
 @Model class Day                    // per-calendar-day customizations; created lazily on first edit
     date: Date                      // start-of-day lookup key (no relationship to PlanItem)
-    flightName: String              // "" means use the default "DFP YYYYMMDD" flight number
+    flightName: String              // "" means use the default "<WEEKDAY> YYYYMMDD" flight number
     intention: String               // the day's "destination" note
     modifiedAt: Date                // picks the winner in deduplicateDays(in:)
     // helpers: isBlank (nothing customized), displayFlightNumber (flightName, else default),
@@ -168,8 +168,8 @@ enum DaySection: String, CaseIterable, Codable, Identifiable
     morning     // 7:30am – 10:59am
     midday      // 11:00am – 12:59pm
     afternoon   // 1:00pm – 4:59pm
-    evening     // 5:00pm – 9:59pm
-    bedtime     // 10:00pm+
+    evening     // 5:00pm – 8:59pm
+    bedtime     // 9:00pm+
 
 enum ItemStatus: String, Codable
     pending | completed | canceled
