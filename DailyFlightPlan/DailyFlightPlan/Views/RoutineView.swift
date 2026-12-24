@@ -67,6 +67,7 @@ struct RoutineView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .background { CockpitStyle.background.ignoresSafeArea() }
             .safeAreaInset(edge: .top) {
                 if isShowingSearch {
                     InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
@@ -92,7 +93,11 @@ struct RoutineView: View {
                     .accessibilityLabel("Export Routines")
                 }
             }
+            #if os(iOS)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar, .tabBar)
+            #endif
         }
+        .tint(CockpitStyle.ink)
         .overlay(alignment: .bottomTrailing) {
             Button {
                 isPickingCustomSection = true
@@ -164,7 +169,7 @@ struct RoutineView: View {
     
     @ViewBuilder
     private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
-        let segments = sortedSegments(for: pattern)
+        let segments = sortedSegments(for: pattern).filter { !$0.items.isEmpty }
         let totalItems = items(for: pattern).count
         let isExpanded = !collapsedCards.contains(name)
         
@@ -175,14 +180,26 @@ struct RoutineView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Text(name)
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
+                            .font(CockpitStyle.mono(.title2, weight: .bold))
+                            .cockpitUppercase()
+                            .foregroundStyle(CockpitStyle.ink.opacity(0.85))
                         Spacer()
-                        Button {
-                            addingRoutine = RoutineAddRequest(weekdays: pattern, section: nil)
+                        // Empty segments are hidden, so this menu is how you add into any
+                        // segment (including ones that don't currently show).
+                        Menu {
+                            ForEach(DaySection.allCases) { section in
+                                Button(section.displayName) {
+                                    addingRoutine = RoutineAddRequest(weekdays: pattern, section: section)
+                                }
+                            }
+                            Divider()
+                            Button("Open (no segment)") {
+                                addingRoutine = RoutineAddRequest(weekdays: pattern, section: nil)
+                            }
                         } label: {
                             Image(systemName: "plus")
                                 .fontWeight(.semibold)
+                                .frame(minWidth: 28, minHeight: 28)
                         }
                         .accessibilityLabel("Add Routine")
                         if isDeletable {
@@ -190,30 +207,34 @@ struct RoutineView: View {
                                 sectionToDelete = (name, pattern)
                             } label: {
                                 Image(systemName: "trash")
+                                    .frame(minWidth: 28, minHeight: 28)
                             }
                             .accessibilityLabel("Delete Section")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(CockpitStyle.muted)
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor.opacity(0.04))
+                    .padding(16)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .contentShape(Rectangle())
-                
-                Divider()
 
-                // Always render segment cards, even when totalItems == 0 — each segment shows
-                // its own "No routines yet." state, and (unlike a single placeholder Text) still
-                // exposes a per-segment drop target so a drag can land directly in a segment on
-                // an otherwise-empty schedule card.
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(segments) { entry in
-                        segmentCard(for: entry, cardName: name, pattern: pattern)
+                Rectangle().fill(CockpitStyle.border).frame(height: 1)
+
+                // Only segments that actually hold a routine are listed; the header's "+" menu
+                // adds into any other segment.
+                if segments.isEmpty {
+                    Text("No routines yet.")
+                        .font(CockpitStyle.mono(.subheadline))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .padding(16)
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(segments) { entry in
+                            segmentCard(for: entry, cardName: name, pattern: pattern)
+                        }
                     }
+                    .padding(12)
                 }
-                .padding(12)
             } else {
                 Button {
                     withAnimation(.spring(duration: 0.3)) { _ = collapsedCards.remove(name) }
@@ -221,63 +242,57 @@ struct RoutineView: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(name)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
+                                .font(CockpitStyle.mono(.headline, weight: .bold))
+                                .cockpitUppercase()
+                                .foregroundStyle(CockpitStyle.ink)
                             Text(totalItems == 0 ? "No routines" : "\(totalItems) routine\(totalItems == 1 ? "" : "s")")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(CockpitStyle.mono(.caption))
+                                .foregroundStyle(CockpitStyle.muted)
                         }
                         Spacer()
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color.accentColor.opacity(0.04))
+                    .padding(16)
                     .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .contentShape(Rectangle())
             }
         }
-        .background { RoundedRectangle(cornerRadius: 18).fill(.background) }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.secondary.opacity(0.2), lineWidth: 0.5)
-        }
-        .shadow(color: .black.opacity(0.05), radius: 10, x: 0, y: 4)
+        .cockpitCard()
         .dropDestination(for: String.self) { dropped, _ in
             guard let uuidString = dropped.first else { return false }
             return reassign(uuidString: uuidString, to: pattern)
         }
     }
-    
+
     // MARK: Routine pill
     
     @ViewBuilder
     private func routinePill(_ template: PlanItem) -> some View {
         Button { itemToEdit = template } label: {
             HStack(spacing: 4) {
-                if template.isFlagged {
-                    Image(systemName: "flag.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                }
-                Text(template.title)
-                    .font(.subheadline)
                 if let deadline = template.deadline {
                     Text(deadline, format: .dateTime.hour().minute())
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(CockpitStyle.mono(.caption2))
+                        .foregroundStyle(CockpitStyle.muted)
                 }
+                // Flagged routines get the highlighter treatment, as in the Cockpit.
+                Text(template.title)
+                    .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+                    .cockpitUppercase()
+                    .lineLimit(1)
+                    .foregroundStyle(template.isFlagged ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                    .padding(.horizontal, template.isFlagged ? 3 : 0)
+                    .background(template.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
                 if !template.notes.isEmpty {
                     Image(systemName: "note.text")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(CockpitStyle.muted)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
+            .background { Rectangle().stroke(CockpitStyle.border, lineWidth: 1) }
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -333,15 +348,16 @@ struct RoutineView: View {
             }
 
             if isExpanded {
-                Divider()
+                Rectangle().fill(CockpitStyle.border).frame(height: 1)
 
                 Button {
                     addingRoutine = RoutineAddRequest(weekdays: pattern, section: entry.segment)
                 } label: {
                     Label("Add item", systemImage: "plus")
-                        .font(.caption)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.horizontal, 12)
+                        .font(CockpitStyle.mono(.caption, weight: .semibold))
+                        .cockpitUppercase()
+                        .foregroundStyle(CockpitStyle.ink)
+                        .padding(.horizontal, 16)
                         .padding(.top, 10)
                         .padding(.bottom, 2)
                 }
@@ -349,9 +365,9 @@ struct RoutineView: View {
 
                 if total == 0 {
                     Text("No routines yet.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 12)
+                        .font(CockpitStyle.mono(.subheadline))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
@@ -360,11 +376,11 @@ struct RoutineView: View {
                                 ForEach(deadlineItems) { template in
                                     routineDeadlineRow(template)
                                     if template.id != deadlineItems.last?.id {
-                                        Divider().padding(.leading, 58)
+                                        Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1)
                                     }
                                 }
                             }
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 16)
                         }
                         if !pillItems.isEmpty {
                             HFlow(itemSpacing: 6, rowSpacing: 6) {
@@ -372,7 +388,7 @@ struct RoutineView: View {
                                     routinePill(template)
                                 }
                             }
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 16)
                             .padding(.top, deadlineItems.isEmpty ? 10 : 6)
                             .padding(.bottom, 10)
                         } else {
@@ -382,17 +398,11 @@ struct RoutineView: View {
                 }
             }
         }
-        .background { RoundedRectangle(cornerRadius: 14).fill(.background) }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(.separator, lineWidth: 0.5)
-        }
-        .overlay {
-            if dropTargetedSegmentKey == key {
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.accentColor, lineWidth: 2)
-            }
-        }
+        .cockpitCard(
+            borderColor: dropTargetedSegmentKey == key ? CockpitStyle.highlighter : CockpitStyle.border,
+            lineWidth: dropTargetedSegmentKey == key ? 3 : 1,
+            shadow: false
+        )
         .dropDestination(for: String.self) { dropped, _ in
             guard let uuidString = dropped.first else { return false }
             return reassignSegment(uuidString: uuidString, to: entry.segment, pattern: pattern)
@@ -407,32 +417,35 @@ struct RoutineView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     Text(entry.segment?.displayName ?? "Open")
-                        .font(isExpanded ? .headline : .subheadline.bold())
+                        .font(CockpitStyle.mono(isExpanded ? .headline : .subheadline, weight: .bold))
+                        .cockpitUppercase()
+                        .foregroundStyle(CockpitStyle.ink)
                     if let segment = entry.segment {
                         Text("·")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
                         Text(segment.timeRangeLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(CockpitStyle.mono(.caption))
+                            .cockpitUppercase()
+                            .foregroundStyle(CockpitStyle.muted)
                     }
                 }
                 if !isExpanded {
                     if total == 0 {
                         Text("No routines")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
                     } else if let summary = segmentSummaries[key] {
                         Text(summary)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
                             .lineLimit(2)
                     } else if loadingSummarySegments.contains(key) {
-                        loadingDotsView
+                        CockpitLoadingDots()
                     } else {
                         Text(quickSummary(for: entry))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
                             .lineLimit(1)
                     }
                 }
@@ -440,26 +453,13 @@ struct RoutineView: View {
             Spacer()
             if total > 0 {
                 Text("\(total)")
-                    .font(.caption2.monospacedDigit().bold())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.secondary.opacity(0.15), in: Capsule())
+                    .font(CockpitStyle.mono(.caption2, weight: .bold))
+                    .foregroundStyle(CockpitStyle.muted)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
-
-    private var loadingDotsView: some View {
-        Text("···")
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .phaseAnimator([1.0, 0.3]) { view, opacity in
-                view.opacity(opacity)
-            } animation: { _ in
-                .easeInOut(duration: 0.7)
-            }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     /// A deterministic, always-available preview of a segment's routines — shown until (or instead
@@ -550,21 +550,19 @@ struct RoutineView: View {
             HStack(spacing: 10) {
                 if let deadline = template.deadline {
                     Text(deadline, format: .dateTime.hour().minute())
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, alignment: .trailing)
+                        .font(CockpitStyle.mono(.caption))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .frame(width: 64, alignment: .trailing)
                 }
                 Text(template.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
+                    .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+                    .cockpitUppercase()
+                    .foregroundStyle(template.isFlagged ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                    .padding(.horizontal, template.isFlagged ? 3 : 0)
+                    .background(template.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 4) {
-                    if template.isFlagged {
-                        Image(systemName: "flag.fill").font(.caption2).foregroundStyle(.orange)
-                    }
-                    if !template.notes.isEmpty {
-                        Image(systemName: "note.text").font(.caption2).foregroundStyle(.tertiary)
-                    }
+                if !template.notes.isEmpty {
+                    Image(systemName: "note.text").font(.caption2).foregroundStyle(CockpitStyle.muted)
                 }
             }
             .padding(.vertical, 8)

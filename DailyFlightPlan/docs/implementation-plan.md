@@ -863,7 +863,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   This keeps only that second part: one button, one text field, one `@Generable` call, no
   conversation, no tab, no streaming.
 
-### Phase 0.2.8 — Maintenance Refinements / paper treatment
+### ✅ Phase 0.2.8 — Maintenance Refinements / paper treatment
 - **Give `RoutineView` the "paper" treatment**: adopt `CockpitStyle`/patterns from `CockpitView`
   (Phase 0.2.4) so Maintenance matches the Cockpit tab's (and, once Phase 0.2.10 lands, Nav
   Log's) visual language, rather than being the only tab still on the old card style.
@@ -874,6 +874,18 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   only — the Mac drops the paper look (Phase 0.3.6).
 - **Show only segments that actually have a routine**:get rid of all those empty segments; it's a
   lot when combined with all the day combos.
+- *Done:* `RoutineView` restyled in place with `CockpitStyle` — cream background, square bordered
+  cards with hard offset shadows (the new shared `cockpitCard()` modifier in `CockpitStyle.swift`),
+  IBM Plex Mono type with the UPPERCASE option honored, highlighter-yellow flagged routines, bordered
+  square pills, hidden glass toolbar background. Empty segments no longer render. **Deviations:**
+  - Because empty segments have no card, a schedule card's header `+` is now a menu of segments
+    (plus "Open") so a routine can still be added into any of them. An empty schedule card is
+    only a drop target for the weekday pattern (the card-level drop), not for a specific segment.
+  - Reused `CockpitLoadingDots`; the segment/schedule headers are Maintenance's own (the Cockpit's
+    `CockpitCardHeader` carries a progress ring and NOW marker that don't apply). `CockpitSegmentCard`
+    wasn't refactored onto `cockpitCard()` — left for the Nav Log pass in Phase 0.2.10, which should
+    adopt the same modifier.
+  - Not yet checked on device (Simulator build only compiled).
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed

@@ -86,3 +86,23 @@ enum CockpitStyle {
         #endif
     }
 }
+
+extension View {
+    /// The paper look's card chrome: flat surface, square black border and a hard offset shadow.
+    /// Mirrors what `CockpitSegmentCard` draws inline, for tabs (Maintenance) that share it.
+    func cockpitCard(
+        borderColor: Color = CockpitStyle.border,
+        lineWidth: CGFloat = 1.5,
+        shadow: Bool = true
+    ) -> some View {
+        self
+            .background { Rectangle().fill(CockpitStyle.surface) }
+            .clipShape(Rectangle())
+            .overlay { Rectangle().stroke(borderColor, lineWidth: lineWidth) }
+            .background {
+                if shadow {
+                    Rectangle().fill(CockpitStyle.shadow).offset(x: 3, y: 4)
+                }
+            }
+    }
+}
