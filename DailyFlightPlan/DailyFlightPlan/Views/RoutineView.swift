@@ -24,6 +24,9 @@ struct RoutineView: View {
     @State private var isShowingSearch = false
     @FocusState private var isSearchFieldFocused: Bool
 
+    @AppStorage(AppStorageKeys.maintenanceStyle.rawValue)
+    private var maintenanceStyle: MaintenanceStyle = .paper
+
     @State private var itemToEdit: PlanItem?
     @State private var addingRoutine: RoutineAddRequest?
     @State private var isShowingExport = false
@@ -55,7 +58,7 @@ struct RoutineView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: maintenanceStyle.cardSpacing) {
                     scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false)
                     scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false)
                     scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false)
@@ -67,7 +70,7 @@ struct RoutineView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background { CockpitStyle.background.ignoresSafeArea() }
+            .background { maintenanceStyle.background.ignoresSafeArea() }
             .safeAreaInset(edge: .top) {
                 if isShowingSearch {
                     InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
@@ -97,7 +100,7 @@ struct RoutineView: View {
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar, .tabBar)
             #endif
         }
-        .tint(CockpitStyle.ink)
+        .tint(maintenanceStyle.tint)
         .overlay(alignment: .bottomTrailing) {
             Button {
                 isPickingCustomSection = true
@@ -169,6 +172,60 @@ struct RoutineView: View {
     
     @ViewBuilder
     private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
+        if maintenanceStyle == .paper {
+            paperScheduleCard(name, pattern: pattern, isDeletable: isDeletable)
+        } else {
+            styledScheduleCard(name, pattern: pattern, isDeletable: isDeletable)
+        }
+    }
+
+    /// Hands the data and actions to one of the prototype designs in `MaintenanceStyles.swift`.
+    private func styledScheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
+        func key(_ entry: SegmentGroup) -> String { segmentKey(cardName: name, entry: entry) }
+        let context = MaintenanceCardContext(
+            name: name,
+            totalItems: items(for: pattern).count,
+            isDeletable: isDeletable,
+            isExpanded: !collapsedCards.contains(name),
+            segments: sortedSegments(for: pattern).filter { !$0.items.isEmpty },
+            toggleCard: {
+                withAnimation(.spring(duration: 0.3)) {
+                    if collapsedCards.contains(name) {
+                        collapsedCards.remove(name)
+                    } else {
+                        collapsedCards.insert(name)
+                    }
+                }
+            },
+            add: { section in addingRoutine = RoutineAddRequest(weekdays: pattern, section: section) },
+            deleteCard: { sectionToDelete = (name, pattern) },
+            edit: { itemToEdit = $0 },
+            delete: { deleteTemplate($0) },
+            dropOnCard: { reassign(uuidString: $0, to: pattern) },
+            dropOnSegment: { reassignSegment(uuidString: $0, to: $1, pattern: pattern) },
+            isSegmentCollapsed: { collapsedSegments.contains(key($0)) },
+            toggleSegment: { entry in
+                withAnimation(.spring(duration: 0.3)) {
+                    if collapsedSegments.contains(key(entry)) {
+                        collapsedSegments.remove(key(entry))
+                    } else {
+                        collapsedSegments.insert(key(entry))
+                    }
+                }
+            },
+            summary: { segmentSummaries[key($0)] ?? quickSummary(for: $0) },
+            isSummaryLoading: { loadingSummarySegments.contains(key($0)) && segmentSummaries[key($0)] == nil },
+            segmentAppeared: { entry in
+                if !entry.items.isEmpty {
+                    generateSegmentSummaryIfNeeded(key: key(entry), items: entry.items)
+                }
+            }
+        )
+        return MaintenanceScheduleCard(style: maintenanceStyle, ctx: context)
+    }
+
+    @ViewBuilder
+    private func paperScheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
         let segments = sortedSegments(for: pattern).filter { !$0.items.isEmpty }
         let totalItems = items(for: pattern).count
         let isExpanded = !collapsedCards.contains(name)
@@ -579,11 +636,7 @@ struct RoutineView: View {
     
     // MARK: Data helpers
     
-    private struct SegmentGroup: Identifiable {
-        let segment: DaySection?
-        let items: [PlanItem]
-        var id: String { segment?.rawValue ?? "open" }
-    }
+    private typealias SegmentGroup = MaintenanceSegment
     
     private func sortedSegments(for pattern: Set<Locale.Weekday>) -> [SegmentGroup] {
         var grouped: [DaySection?: [PlanItem]] = [:]

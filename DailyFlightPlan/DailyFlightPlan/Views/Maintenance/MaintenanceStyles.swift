@@ -1,0 +1,727 @@
+//
+//  MaintenanceStyles.swift
+//  DailyFlightPlan
+//
+// Prototype designs for the Maintenance tab's schedule cards, switchable from Settings
+// (Developer menu) while they are compared. `paper` is the Cockpit-derived look built first and
+// is still drawn inline by `RoutineView`; the other three live here:
+//
+//  - logbook:  a flat, ruled aircraft logbook page — serif type, blue ink, dotted leaders, no boxes
+//  - placard:  a riveted aluminum placard with a hazard-stripe band and hanging maintenance tags
+//  - taskCard: an inspection task card — soft rounded card, teal header and a step-by-step rail
+import SwiftUI
+import Flow
+
+// MARK: - Style
+
+enum MaintenanceStyle: String, CaseIterable, Identifiable {
+
+    case paper
+    case logbook
+    case placard
+    case taskCard
+
+    var id: String { rawValue }
+
+    var localizedName: String {
+        switch self {
+        case .paper: "Paper (Cockpit look)"
+        case .logbook: "Logbook"
+        case .placard: "Placard"
+        case .taskCard: "Task Card"
+        }
+    }
+
+    /// The scroll view's backdrop.
+    var background: Color {
+        switch self {
+        case .paper: CockpitStyle.background
+        case .logbook: LogbookPalette.page
+        case .placard: PlacardPalette.backdrop
+        case .taskCard: TaskCardPalette.backdrop
+        }
+    }
+
+    /// Toolbar/tab tint.
+    var tint: Color {
+        switch self {
+        case .paper: CockpitStyle.ink
+        case .logbook: LogbookPalette.ink
+        case .placard: PlacardPalette.text
+        case .taskCard: TaskCardPalette.accent
+        }
+    }
+
+    /// Space between schedule cards.
+    var cardSpacing: CGFloat {
+        switch self {
+        case .paper: 16
+        case .logbook: 28
+        case .placard: 20
+        case .taskCard: 18
+        }
+    }
+}
+
+// MARK: - Shared model + context
+
+/// One day segment's routines inside a schedule (items already sorted: timed first, then A–Z).
+struct MaintenanceSegment: Identifiable {
+    let segment: DaySection?
+    let items: [PlanItem]
+    var id: String { segment?.rawValue ?? "open" }
+    var title: String { segment?.displayName ?? "Open" }
+}
+
+/// Everything a styled schedule card needs from `RoutineView`, so each design only draws.
+struct MaintenanceCardContext {
+    let name: String
+    let totalItems: Int
+    let isDeletable: Bool
+    let isExpanded: Bool
+    /// Only segments that hold at least one routine.
+    let segments: [MaintenanceSegment]
+    let toggleCard: () -> Void
+    let add: (DaySection?) -> Void
+    let deleteCard: () -> Void
+    let edit: (PlanItem) -> Void
+    let delete: (PlanItem) -> Void
+    let dropOnCard: (String) -> Bool
+    let dropOnSegment: (String, DaySection?) -> Bool
+    let isSegmentCollapsed: (MaintenanceSegment) -> Bool
+    let toggleSegment: (MaintenanceSegment) -> Void
+    let summary: (MaintenanceSegment) -> String
+    let isSummaryLoading: (MaintenanceSegment) -> Bool
+    let segmentAppeared: (MaintenanceSegment) -> Void
+
+    var countLabel: String {
+        totalItems == 0 ? "No routines" : "\(totalItems) routine\(totalItems == 1 ? "" : "s")"
+    }
+}
+
+/// Entry point: picks the drawing for a non-`paper` style.
+struct MaintenanceScheduleCard: View {
+    let style: MaintenanceStyle
+    let ctx: MaintenanceCardContext
+
+    var body: some View {
+        Group {
+            switch style {
+            case .logbook: LogbookScheduleView(ctx: ctx)
+            case .placard: PlacardScheduleView(ctx: ctx)
+            case .taskCard, .paper: TaskCardScheduleView(ctx: ctx)
+            }
+        }
+        .dropDestination(for: String.self) { dropped, _ in
+            guard let uuidString = dropped.first else { return false }
+            return ctx.dropOnCard(uuidString)
+        }
+    }
+}
+
+// MARK: - Shared pieces
+
+private func dyn(_ light: Int, _ dark: Int) -> Color {
+    func color(_ hex: Int) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+    return CockpitStyle.adaptive(light: color(light), dark: color(dark))
+}
+
+/// The "+" menu: lists every segment (empty ones are hidden, so this is how to add to them).
+private struct MaintenanceAddMenu<Label: View>: View {
+    let ctx: MaintenanceCardContext
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Menu {
+            ForEach(DaySection.allCases) { section in
+                Button(section.displayName) { ctx.add(section) }
+            }
+            Divider()
+            Button("Open (no segment)") { ctx.add(nil) }
+        } label: {
+            label().frame(minWidth: 32, minHeight: 32).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Add Routine")
+    }
+}
+
+private struct MaintenanceControls: View {
+    let ctx: MaintenanceCardContext
+    let tint: Color
+
+    var body: some View {
+        if ctx.isExpanded {
+            MaintenanceAddMenu(ctx: ctx) {
+                Image(systemName: "plus").fontWeight(.semibold)
+            }
+            .foregroundStyle(tint)
+            if ctx.isDeletable {
+                Button(action: ctx.deleteCard) {
+                    Image(systemName: "trash").frame(minWidth: 32, minHeight: 32)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(tint.opacity(0.7))
+                .accessibilityLabel("Delete Section")
+            }
+        }
+    }
+}
+
+/// Drop target for one segment; hands its content whether a drag is currently over it.
+private struct MaintenanceDropZone<Content: View>: View {
+    let onDrop: (String) -> Bool
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var isTargeted = false
+
+    var body: some View {
+        content(isTargeted)
+            .dropDestination(for: String.self) { dropped, _ in
+                guard let uuidString = dropped.first else { return false }
+                return onDrop(uuidString)
+            } isTargeted: { isTargeted = $0 }
+            .animation(.easeInOut(duration: 0.15), value: isTargeted)
+    }
+}
+
+private extension View {
+    /// Tap to edit, long-press menu, and drag — the same behavior in every design.
+    func maintenanceItem(_ item: PlanItem, _ ctx: MaintenanceCardContext) -> some View {
+        self
+            .contentShape(Rectangle())
+            .onTapGesture { ctx.edit(item) }
+            .accessibilityAddTraits(.isButton)
+            .contextMenu {
+                Button { ctx.edit(item) } label: { Label("Edit", systemImage: "pencil") }
+                Divider()
+                Button("Delete", role: .destructive) { ctx.delete(item) }
+            }
+            .draggable(item.uuid.uuidString)
+    }
+}
+
+private struct HorizontalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
+
+// MARK: - Logbook
+
+enum LogbookPalette {
+    static let page = dyn(0xF6F2E7, 0x14171C)
+    static let ink = dyn(0x1D3A8A, 0x9DB8FF)
+    static let text = dyn(0x22262B, 0xE6E8EB)
+    static let muted = dyn(0x6B7280, 0x8B93A0)
+    static let rule = dyn(0xB8C4DA, 0x3A4254)
+    static let margin = dyn(0xD9534F, 0xE57373)
+    static let highlight = dyn(0xFFE866, 0x8A7A1F)
+}
+
+private struct LogbookScheduleView: View {
+    let ctx: MaintenanceCardContext
+
+    private typealias P = LogbookPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if ctx.isExpanded {
+                if ctx.segments.isEmpty {
+                    Text("No entries yet.")
+                        .font(.system(.subheadline, design: .serif).italic())
+                        .foregroundStyle(P.muted)
+                        .padding(.vertical, 12)
+                } else {
+                    ForEach(ctx.segments) { segmentView($0) }
+                }
+            }
+        }
+        .padding(.leading, 20)
+        .overlay(alignment: .leading) {
+            // The red margin line of a ledger page.
+            Rectangle().fill(P.margin.opacity(0.55)).frame(width: 1).padding(.leading, 8)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Button {
+                    ctx.toggleCard()
+                } label: {
+                    HStack {
+                        Text(ctx.name)
+                            .font(.system(.title2, design: .serif).bold().italic())
+                            .foregroundStyle(P.ink)
+                        Spacer(minLength: 0)
+                        if !ctx.isExpanded {
+                            Text(ctx.countLabel)
+                                .font(.system(.caption, design: .serif).italic())
+                                .foregroundStyle(P.muted)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                MaintenanceControls(ctx: ctx, tint: P.ink)
+            }
+            // Double rule under the title, like a ruled ledger heading.
+            Rectangle().fill(P.ink).frame(height: 1.5)
+            Rectangle().fill(P.ink.opacity(0.5)).frame(height: 0.5)
+        }
+        .padding(.bottom, 6)
+    }
+
+    private func segmentView(_ seg: MaintenanceSegment) -> some View {
+        let collapsed = ctx.isSegmentCollapsed(seg)
+        return MaintenanceDropZone(onDrop: { ctx.dropOnSegment($0, seg.segment) }) { targeted in
+            VStack(alignment: .leading, spacing: 6) {
+                Button { ctx.toggleSegment(seg) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(seg.title)
+                            .font(.system(.footnote, design: .serif).weight(.semibold))
+                            .textCase(.uppercase)
+                            .tracking(1.5)
+                            .foregroundStyle(P.text)
+                        if let section = seg.segment {
+                            Text(section.timeRangeLabel)
+                                .font(.system(.caption, design: .serif).italic())
+                                .foregroundStyle(P.muted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: collapsed ? "chevron.right" : "chevron.down")
+                            .font(.caption2)
+                            .foregroundStyle(P.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if collapsed {
+                    if ctx.isSummaryLoading(seg) {
+                        Text("···").foregroundStyle(P.muted)
+                    } else {
+                        Text(ctx.summary(seg))
+                            .font(.system(.caption, design: .serif).italic())
+                            .foregroundStyle(P.muted)
+                            .lineLimit(2)
+                    }
+                } else {
+                    ForEach(seg.items) { row($0) }
+                }
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .background(targeted ? P.ink.opacity(0.10) : Color.clear)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(P.rule).frame(height: 0.5)
+            }
+            .onAppear { ctx.segmentAppeared(seg) }
+        }
+    }
+
+    private func row(_ item: PlanItem) -> some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            Text(item.title)
+                .font(.system(.body, design: .serif))
+                .foregroundStyle(P.text)
+                .padding(.horizontal, item.isFlagged ? 3 : 0)
+                .background(item.isFlagged ? P.highlight.opacity(0.7) : Color.clear)
+            if !item.notes.isEmpty {
+                Image(systemName: "note.text").font(.caption2).foregroundStyle(P.muted)
+            }
+            if let deadline = item.deadline {
+                // Dotted leader from the title to the time, as in a ledger.
+                HorizontalLine()
+                    .stroke(P.muted.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [0.5, 4]))
+                    .frame(height: 4)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 4)
+                Text(deadline, format: .dateTime.hour().minute())
+                    .font(.system(.subheadline, design: .serif).italic())
+                    .foregroundStyle(P.ink)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.vertical, 3)
+        .maintenanceItem(item, ctx)
+    }
+}
+
+// MARK: - Placard
+
+enum PlacardPalette {
+    static let backdrop = dyn(0xC4C8CE, 0x0D0F12)
+    static let plateTop = dyn(0xF1F3F5, 0x2C3239)
+    static let plateBottom = dyn(0xC9CDD2, 0x1B1F25)
+    static let edge = dyn(0x8A9099, 0x4A515B)
+    static let text = dyn(0x1B1E22, 0xE8EAED)
+    static let muted = dyn(0x5A616B, 0x98A0AB)
+    static let engraving = dyn(0x9AA1AB, 0x3B424B)
+    static let yellow = Color(red: 0.96, green: 0.77, blue: 0.0)
+    static let red = Color(red: 0.84, green: 0.16, blue: 0.16)
+    /// Tags stay light in both appearances, like real paper/plastic tags.
+    static let tag = Color(red: 0.98, green: 0.97, blue: 0.93)
+    static let tagInk = Color(red: 0.11, green: 0.12, blue: 0.13)
+}
+
+private struct HazardStripes: View {
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(PlacardPalette.yellow))
+            let stripe: CGFloat = 9
+            var x = -size.height
+            while x < size.width {
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + stripe, y: size.height))
+                path.addLine(to: CGPoint(x: x + stripe + size.height, y: 0))
+                path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                path.closeSubpath()
+                context.fill(path, with: .color(.black.opacity(0.85)))
+                x += stripe * 2
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct Rivet: View {
+    var body: some View {
+        Circle()
+            .fill(LinearGradient(
+                colors: [PlacardPalette.plateTop, PlacardPalette.edge],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+            .overlay(Circle().stroke(PlacardPalette.edge, lineWidth: 0.5))
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PlacardScheduleView: View {
+    let ctx: MaintenanceCardContext
+
+    private typealias P = PlacardPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HazardStripes().frame(height: 12)
+            header
+            if ctx.isExpanded {
+                if ctx.segments.isEmpty {
+                    Text("NO TASKS POSTED")
+                        .font(.system(.caption, design: .rounded).weight(.heavy))
+                        .tracking(1.5)
+                        .foregroundStyle(P.muted)
+                        .padding(16)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(ctx.segments) { segmentView($0) }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 18)
+                }
+            }
+        }
+        .background(
+            LinearGradient(colors: [P.plateTop, P.plateBottom], startPoint: .top, endPoint: .bottom)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(P.edge, lineWidth: 1.5))
+        .overlay(alignment: .topLeading) { Rivet().padding(5) }
+        .overlay(alignment: .topTrailing) { Rivet().padding(5) }
+        .overlay(alignment: .bottomLeading) { Rivet().padding(6) }
+        .overlay(alignment: .bottomTrailing) { Rivet().padding(6) }
+        .shadow(color: .black.opacity(0.25), radius: 6, x: 0, y: 3)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button {
+                ctx.toggleCard()
+            } label: {
+                HStack(spacing: 10) {
+                    // A yellow engraved-label plate for the schedule name.
+                    Text(ctx.name)
+                        .font(.system(.headline, design: .rounded).weight(.heavy))
+                        .textCase(.uppercase)
+                        .tracking(1.5)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(P.yellow, in: RoundedRectangle(cornerRadius: 4))
+                    if !ctx.isExpanded {
+                        Text(ctx.countLabel)
+                            .font(.system(.caption, design: .rounded).weight(.bold))
+                            .foregroundStyle(P.muted)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            MaintenanceControls(ctx: ctx, tint: P.text)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    private func segmentView(_ seg: MaintenanceSegment) -> some View {
+        let collapsed = ctx.isSegmentCollapsed(seg)
+        return MaintenanceDropZone(onDrop: { ctx.dropOnSegment($0, seg.segment) }) { targeted in
+            VStack(alignment: .leading, spacing: 8) {
+                Button { ctx.toggleSegment(seg) } label: {
+                    HStack(spacing: 8) {
+                        Text(seg.title)
+                            .font(.system(.caption, design: .rounded).weight(.heavy))
+                            .textCase(.uppercase)
+                            .tracking(1.5)
+                            .foregroundStyle(P.text)
+                        if let section = seg.segment {
+                            Text(section.timeRangeLabel)
+                                .font(.system(.caption2, design: .rounded).weight(.semibold))
+                                .foregroundStyle(P.muted)
+                        }
+                        // An engraved groove running out to the edge of the plate.
+                        Rectangle().fill(P.engraving).frame(height: 1.5)
+                        Text("\(seg.items.count)")
+                            .font(.system(.caption2, design: .rounded).weight(.heavy))
+                            .foregroundStyle(P.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if collapsed {
+                    if ctx.isSummaryLoading(seg) {
+                        Text("···").foregroundStyle(P.muted)
+                    } else {
+                        Text(ctx.summary(seg))
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(P.muted)
+                            .lineLimit(2)
+                    }
+                } else {
+                    HFlow(itemSpacing: 8, rowSpacing: 8) {
+                        ForEach(seg.items) { tagView($0) }
+                    }
+                }
+            }
+            .padding(6)
+            .background(targeted ? P.yellow.opacity(0.25) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .onAppear { ctx.segmentAppeared(seg) }
+        }
+    }
+
+    /// A hanging maintenance tag: string hole at the left, red when flagged ("remove before flight").
+    private func tagView(_ item: PlanItem) -> some View {
+        let fill = item.isFlagged ? P.red : P.tag
+        let ink = item.isFlagged ? Color.white : P.tagInk
+        return HStack(spacing: 6) {
+            Circle()
+                .stroke(ink.opacity(0.55), lineWidth: 1.2)
+                .frame(width: 7, height: 7)
+            if let deadline = item.deadline {
+                Text(deadline, format: .dateTime.hour().minute())
+                    .font(.system(.caption2, design: .monospaced).weight(.bold))
+                    .foregroundStyle(ink.opacity(0.75))
+            }
+            Text(item.title)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+            if !item.notes.isEmpty {
+                Image(systemName: "note.text").font(.caption2).foregroundStyle(ink.opacity(0.6))
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .padding(.vertical, 6)
+        .background(fill, in: UnevenRoundedRectangle(
+            topLeadingRadius: 10, bottomLeadingRadius: 10, bottomTrailingRadius: 4, topTrailingRadius: 4
+        ))
+        .overlay(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 10, bottomLeadingRadius: 10, bottomTrailingRadius: 4, topTrailingRadius: 4
+            )
+            .stroke(.black.opacity(0.25), lineWidth: 0.75)
+        )
+        .shadow(color: .black.opacity(0.18), radius: 1.5, x: 0, y: 1)
+        .maintenanceItem(item, ctx)
+    }
+}
+
+// MARK: - Task Card
+
+enum TaskCardPalette {
+    static let backdrop = dyn(0xE6EFEE, 0x0C1312)
+    static let card = dyn(0xFFFFFF, 0x16201F)
+    static let accent = dyn(0x0F766E, 0x5EEAD4)
+    static let headerFill = dyn(0x0F766E, 0x134E4A)
+    static let text = dyn(0x10201E, 0xE6F2F0)
+    static let muted = dyn(0x5B6F6C, 0x8FA6A2)
+    static let flag = Color.orange
+}
+
+private struct TaskCardScheduleView: View {
+    let ctx: MaintenanceCardContext
+
+    private typealias P = TaskCardPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if ctx.isExpanded {
+                if ctx.segments.isEmpty {
+                    Text("No routines yet.")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(P.muted)
+                        .padding(18)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(ctx.segments.enumerated()), id: \.element.id) { index, seg in
+                            stepView(seg, isLast: index == ctx.segments.count - 1)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
+                }
+            }
+        }
+        .background(P.card)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: .black.opacity(0.10), radius: 10, x: 0, y: 4)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button {
+                ctx.toggleCard()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("TASK CARD")
+                        .font(.system(.caption2, design: .rounded).weight(.bold))
+                        .tracking(2)
+                        .foregroundStyle(.white.opacity(0.7))
+                    HStack {
+                        Text(ctx.name)
+                            .font(.system(.title3, design: .rounded).weight(.bold))
+                            .foregroundStyle(.white)
+                        Spacer(minLength: 0)
+                        if !ctx.isExpanded {
+                            Text(ctx.countLabel)
+                                .font(.system(.caption, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            MaintenanceControls(ctx: ctx, tint: .white)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .background(P.headerFill)
+    }
+
+    /// One step on the rail: a numbered node, the segment's name and time, then its tasks.
+    private func stepView(_ seg: MaintenanceSegment, isLast: Bool) -> some View {
+        let collapsed = ctx.isSegmentCollapsed(seg)
+        return MaintenanceDropZone(onDrop: { ctx.dropOnSegment($0, seg.segment) }) { targeted in
+            HStack(alignment: .top, spacing: 12) {
+                VStack(spacing: 0) {
+                    Circle()
+                        .strokeBorder(P.accent, lineWidth: 3)
+                        .background(Circle().fill(P.card))
+                        .frame(width: 16, height: 16)
+                        .padding(.top, 3)
+                    if !isLast {
+                        Rectangle().fill(P.accent.opacity(0.3)).frame(width: 2)
+                    }
+                }
+                .frame(width: 16)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { ctx.toggleSegment(seg) } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(seg.title)
+                                .font(.system(.headline, design: .rounded))
+                                .foregroundStyle(P.text)
+                            if let section = seg.segment {
+                                Text(section.timeRangeLabel)
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundStyle(P.muted)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: collapsed ? "chevron.right" : "chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(P.muted)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    if collapsed {
+                        if ctx.isSummaryLoading(seg) {
+                            Text("···").foregroundStyle(P.muted)
+                        } else {
+                            Text(ctx.summary(seg))
+                                .font(.system(.caption, design: .rounded))
+                                .foregroundStyle(P.muted)
+                                .lineLimit(2)
+                        }
+                    } else {
+                        ForEach(seg.items) { taskRow($0) }
+                    }
+                }
+                .padding(.bottom, isLast ? 8 : 18)
+            }
+            .padding(6)
+            .background(targeted ? P.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+            .onAppear { ctx.segmentAppeared(seg) }
+        }
+    }
+
+    private func taskRow(_ item: PlanItem) -> some View {
+        HStack(spacing: 10) {
+            // An empty dashed "sign-off" bubble, as on a paper inspection card.
+            Circle()
+                .stroke(P.muted.opacity(0.7), style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5]))
+                .frame(width: 16, height: 16)
+            Text(item.title)
+                .font(.system(.subheadline, design: .rounded).weight(.medium))
+                .foregroundStyle(P.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if item.isFlagged {
+                Image(systemName: "flag.fill").font(.caption2).foregroundStyle(P.flag)
+            }
+            if !item.notes.isEmpty {
+                Image(systemName: "note.text").font(.caption2).foregroundStyle(P.muted)
+            }
+            if let deadline = item.deadline {
+                Text(deadline, format: .dateTime.hour().minute())
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .foregroundStyle(P.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(P.accent.opacity(0.12), in: Capsule())
+            }
+        }
+        .padding(.vertical, 5)
+        .maintenanceItem(item, ctx)
+    }
+}

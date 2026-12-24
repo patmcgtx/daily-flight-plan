@@ -886,6 +886,15 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     wasn't refactored onto `cockpitCard()` — left for the Nav Log pass in Phase 0.2.10, which should
     adopt the same modifier.
   - Not yet checked on device (Simulator build only compiled).
+  - **Style prototypes:** the Cockpit-derived look read too much like the Cockpit tab, and its
+    nested rectangles were confusing on device. Three alternatives were added in
+    `Views/Maintenance/MaintenanceStyles.swift`, switchable from Settings (Developer menu) →
+    Prototype → Maintenance Style (`AppStorageKeys.maintenanceStyle`): **Logbook** (flat ruled
+    page, serif, blue ink, dotted leaders, no boxes), **Placard** (riveted aluminum plate,
+    hazard-stripe band, hanging maintenance tags, red for flagged) and **Task Card** (soft
+    rounded card, teal header, step rail). The original look remains as "Paper" (the default)
+    until one is picked; then delete the losers, as with the item-form prototypes in
+    Phase 0.2.15.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed

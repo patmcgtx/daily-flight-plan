@@ -65,14 +65,14 @@ enum CockpitStyle {
         }
     }
 
-    private static func rgb(_ r: Int, _ g: Int, _ b: Int) -> Color {
+    static func rgb(_ r: Int, _ g: Int, _ b: Int) -> Color {
         Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
 
     /// A `Color` that resolves to `light` or `dark` based on the active trait/appearance at
     /// render time, so call sites can use a plain `Color` constant without threading
     /// `colorScheme` through every view.
-    private static func adaptive(light: Color, dark: Color) -> Color {
+    static func adaptive(light: Color, dark: Color) -> Color {
         #if os(iOS)
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)

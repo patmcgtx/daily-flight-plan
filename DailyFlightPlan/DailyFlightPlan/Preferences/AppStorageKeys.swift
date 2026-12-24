@@ -59,5 +59,8 @@ enum AppStorageKeys: String, CaseIterable, Identifiable {
     /// Which item form design to present (`ItemFormStyle` raw value) — prototype switcher
     case itemFormStyle
 
+    /// Which Maintenance tab design to present (`MaintenanceStyle` raw value) — prototype switcher
+    case maintenanceStyle
+
     var id: String { rawValue }
 }
