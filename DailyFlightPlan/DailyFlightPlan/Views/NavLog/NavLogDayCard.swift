@@ -52,10 +52,25 @@ struct NavLogDayCard: View {
     let items: [PlanItem]
     /// Today and future days can have items added; the past is a record.
     let canAdd: Bool
+    /// Keys of collapsed days and segments. Owned by the parent rather than this view because a
+    /// lazy stack discards a card's `@State` once it scrolls off screen.
+    @Binding var collapsed: Set<String>
     let onAdd: (DaySection?) -> Void
     let onEdit: (PlanItem) -> Void
 
     private let calendar = Calendar.current
+
+    private var dayKey: String { "day-\(date.timeIntervalSinceReferenceDate)" }
+    private func segmentKey(_ section: DaySection?) -> String {
+        "seg-\(date.timeIntervalSinceReferenceDate)-\(section?.rawValue ?? "open")"
+    }
+    private var isDayCollapsed: Bool { collapsed.contains(dayKey) }
+
+    private func toggle(_ key: String) {
+        withAnimation(.snappy(duration: 0.2)) {
+            if collapsed.contains(key) { collapsed.remove(key) } else { collapsed.insert(key) }
+        }
+    }
 
     private var isToday: Bool { calendar.isDateInToday(date) }
 
@@ -63,19 +78,23 @@ struct NavLogDayCard: View {
         let segments = NavLogSegment.group(items)
         VStack(alignment: .leading, spacing: 0) {
             header
-            if segments.isEmpty {
+            if isDayCollapsed {
+                EmptyView()
+            } else if segments.isEmpty {
                 Text("Nothing planned")
                     .font(CockpitStyle.mono(.subheadline))
                     .foregroundStyle(CockpitStyle.muted)
                     .padding(16)
             } else {
                 ForEach(segments) { segment in
-                    segmentBand(segment.section)
-                    ForEach(segment.items) { item in
-                        NavLogItemRow(item: item) { onEdit(item) }
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1)
-                            }
+                    segmentBand(segment.section, count: segment.items.count)
+                    if !collapsed.contains(segmentKey(segment.section)) {
+                        ForEach(segment.items) { item in
+                            NavLogItemRow(item: item) { onEdit(item) }
+                                .overlay(alignment: .bottom) {
+                                    Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1)
+                                }
+                        }
                     }
                 }
             }
@@ -106,6 +125,8 @@ struct NavLogDayCard: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
+            chevron(isCollapsed: isDayCollapsed)
+                .frame(height: 28)
             VStack(alignment: .leading, spacing: 6) {
                 if let relativeLabel {
                     Text(relativeLabel)
@@ -146,15 +167,32 @@ struct NavLogDayCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(CockpitStyle.routeBlue.opacity(0.18))
-        .overlay(alignment: .bottom) { Rectangle().fill(CockpitStyle.border).frame(height: 1.5) }
+        .overlay(alignment: .bottom) {
+            if !isDayCollapsed { Rectangle().fill(CockpitStyle.border).frame(height: 1.5) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { toggle(dayKey) }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHint(isDayCollapsed ? "Expands the day" : "Collapses the day")
+    }
+
+    private func chevron(isCollapsed: Bool) -> some View {
+        Image(systemName: "chevron.down")
+            .font(.caption.bold())
+            .foregroundStyle(CockpitStyle.ink)
+            .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+            .frame(width: 16)
+            .accessibilityHidden(true)
     }
 
     // MARK: Segment band
 
-    private func segmentBand(_ section: DaySection?) -> some View {
+    private func segmentBand(_ section: DaySection?, count: Int) -> some View {
+        let isSegmentCollapsed = collapsed.contains(segmentKey(section))
         let isNow = isToday && section != nil && section == DaySection.containing(.now)
         return HStack(spacing: 8) {
+            chevron(isCollapsed: isSegmentCollapsed)
             Text(section?.displayName ?? "Open")
                 .font(CockpitStyle.mono(.subheadline, weight: .bold))
                 .cockpitUppercase()
@@ -167,6 +205,12 @@ struct NavLogDayCard: View {
                     .padding(.horizontal, 4)
                     .background(CockpitStyle.highlighter)
                     .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1))
+            }
+            if isSegmentCollapsed {
+                Text("\(count)")
+                    .font(CockpitStyle.mono(.caption2, weight: .bold))
+                    .foregroundStyle(CockpitStyle.muted)
+                    .accessibilityLabel("\(count) items")
             }
             Spacer(minLength: 0)
             if let section {
@@ -192,8 +236,11 @@ struct NavLogDayCard: View {
         .frame(minHeight: 44)
         .background(CockpitStyle.border.opacity(0.12))
         .overlay(alignment: .bottom) { Rectangle().fill(CockpitStyle.border.opacity(0.5)).frame(height: 1) }
+        .contentShape(Rectangle())
+        .onTapGesture { toggle(segmentKey(section)) }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityHint(isSegmentCollapsed ? "Expands the segment" : "Collapses the segment")
     }
 }
 
@@ -311,23 +358,36 @@ struct NavLogItemRow: View {
 
 #if DEBUG
 
-#Preview("Day cards") {
-    let items = CockpitPreviewData.items()
-    ScrollView {
-        VStack(spacing: 20) {
-            NavLogDayCard(date: .now, items: items, canAdd: true, onAdd: { _ in }, onEdit: { _ in })
-            NavLogDayCard(
-                date: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now,
-                items: items, canAdd: false, onAdd: { _ in }, onEdit: { _ in }
-            )
-            NavLogDayCard(
-                date: Calendar.current.date(byAdding: .day, value: 2, to: .now) ?? .now,
-                items: [], canAdd: true, onAdd: { _ in }, onEdit: { _ in }
-            )
+private struct DayCardsPreview: View {
+    @State private var collapsed: Set<String> = []
+    private let items = CockpitPreviewData.items()
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                NavLogDayCard(
+                    date: .now, items: items, canAdd: true, collapsed: $collapsed,
+                    onAdd: { _ in }, onEdit: { _ in }
+                )
+                NavLogDayCard(
+                    date: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now,
+                    items: items, canAdd: false, collapsed: $collapsed,
+                    onAdd: { _ in }, onEdit: { _ in }
+                )
+                NavLogDayCard(
+                    date: Calendar.current.date(byAdding: .day, value: 2, to: .now) ?? .now,
+                    items: [], canAdd: true, collapsed: $collapsed,
+                    onAdd: { _ in }, onEdit: { _ in }
+                )
+            }
+            .padding()
         }
-        .padding()
+        .background(CockpitStyle.background)
     }
-    .background(CockpitStyle.background)
+}
+
+#Preview("Day cards") {
+    DayCardsPreview()
 }
 
 #endif

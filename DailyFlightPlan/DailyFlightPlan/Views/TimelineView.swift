@@ -47,6 +47,8 @@ struct TimelineView: View {
     /// False until the first scroll to today has settled, so edge-triggered loading doesn't fire
     /// for the oldest card that's briefly on screen at launch.
     @State private var didInitialScroll = false
+    /// Collapsed days and segments, kept here so they survive cards being recycled by the lazy stack.
+    @State private var collapsed: Set<String> = []
 
     private let calendar = Calendar.current
     private var today: Date { calendar.startOfDay(for: .now) }
@@ -155,6 +157,7 @@ struct TimelineView: View {
                                     date: group.date,
                                     items: group.items,
                                     canAdd: group.date >= today,
+                                    collapsed: $collapsed,
                                     onAdd: { section in
                                         addItemRequest = AddItemRequest(date: group.date, section: section)
                                     },
