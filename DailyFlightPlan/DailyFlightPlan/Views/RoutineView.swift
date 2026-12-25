@@ -109,6 +109,9 @@ struct RoutineView: View {
                     FilterToolbarButton(activeTab: .routines)
                 }
                 ToolbarItem(placement: .trailingBar) {
+                    CategoriesToolbarButton()
+                }
+                ToolbarItem(placement: .trailingBar) {
                     Button {
                         isShowingExport = true
                     } label: {
