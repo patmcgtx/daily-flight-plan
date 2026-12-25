@@ -16,38 +16,11 @@ struct CockpitFocusView: View {
     @AppStorage(AppStorageKeys.showCompleted.rawValue)
     private var showCompleted: Bool = false
 
-    @Environment(\.categorySelectionService)
-    private var categorySelectionService: CategorySelectionService?
-
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text("Context")
-                    .font(CockpitStyle.mono(.caption2, weight: .bold))
-                    .cockpitUppercase()
-                    .foregroundStyle(CockpitStyle.muted)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button {
-                    withAnimation(.spring(duration: 0.3)) {
-                        categorySelectionService?.clearAllSelections()
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(CockpitStyle.muted)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Leave context focus")
-                .accessibilityHint("Shows the whole day again, by segment")
-            }
-            .padding(.leading, 16)
-            // The row is mostly empty space, so let the cards sit closer underneath it.
-            .padding(.bottom, -8)
+            ContextHeaderRow(clearHint: "Shows the whole day again, by segment")
 
             ForEach(sections) { section in
                 card(section)

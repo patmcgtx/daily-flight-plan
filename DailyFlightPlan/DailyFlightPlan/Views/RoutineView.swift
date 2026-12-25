@@ -66,6 +66,13 @@ struct RoutineView: View {
                         )
                         MaintenanceRegisterPaperDivider()
                     }
+                    if let service = categorySelectionService, service.hasSelectedCategories {
+                        ContextHeaderRow(
+                            names: Array(service.selectedNames),
+                            matchAll: service.filterMode == .matchAll,
+                            clearHint: "Shows every routine again"
+                        )
+                    }
                     if isScheduleVisible(Self.everyDay) {
                         scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
                     }
