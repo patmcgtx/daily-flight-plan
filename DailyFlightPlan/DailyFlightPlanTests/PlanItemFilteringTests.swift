@@ -165,4 +165,19 @@ struct PlanItemMissedTests {
         let item = PlanItem(title: "Item", date: day, deadline: deadline, daySection: section, status: status)
         #expect(item.isMissed(now: now, calendar: calendar) == expected)
     }
+
+    @Test(
+        "isMissed ends a section-only item at the section's own end minute (First Thing ends 7:29)",
+        arguments: [
+            (hour: 7, minute: 29, expected: false),
+            (hour: 7, minute: 30, expected: true),
+            (hour: 7, minute: 45, expected: true),
+        ]
+    )
+    func isMissedUsesSectionEndMinute(hour: Int, minute: Int, expected: Bool) {
+        let start = calendar.startOfDay(for: .now)
+        let at = calendar.date(bySettingHour: hour, minute: minute, second: 30, of: start) ?? start
+        let item = PlanItem(title: "Item", date: start, daySection: .firstThing)
+        #expect(item.isMissed(now: at, calendar: calendar) == expected)
+    }
 }

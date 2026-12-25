@@ -68,7 +68,7 @@ extension PlanItem {
         if day < today { return true }
         guard let section = daySection,
               let sectionEnd = calendar.date(
-                  bySettingHour: section.endHour, minute: 59, second: 59, of: now
+                  bySettingHour: section.endMinutes / 60, minute: section.endMinutes % 60, second: 59, of: now
               ) else { return false }
         return sectionEnd < now
     }
