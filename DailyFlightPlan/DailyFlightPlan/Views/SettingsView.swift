@@ -16,9 +16,6 @@ struct SettingsView: View {
     @AppStorage(AppStorageKeys.itemFormStyle.rawValue)
     private var itemFormStyle: ItemFormStyle = .classic
 
-    @AppStorage(AppStorageKeys.maintenanceStyle.rawValue)
-    private var maintenanceStyle: MaintenanceStyle = .paper
-
     @State private var showDeleteItemsAlert = false
     @State private var showDeleteCategoriesAlert = false
 
@@ -31,15 +28,10 @@ struct SettingsView: View {
                             Text(style.localizedName).tag(style)
                         }
                     }
-                    Picker("Maintenance Style", selection: $maintenanceStyle) {
-                        ForEach(MaintenanceStyle.allCases) { style in
-                            Text(style.localizedName).tag(style)
-                        }
-                    }
                 } header: {
                     Text("Prototype")
                 } footer: {
-                    Text("Which designs the add/edit item form and the Maintenance tab use while they are being compared.")
+                    Text("Which design the add/edit item form uses while the new forms are being compared.")
                 }
                 Section {
                     Button("Seed Sample Data") {

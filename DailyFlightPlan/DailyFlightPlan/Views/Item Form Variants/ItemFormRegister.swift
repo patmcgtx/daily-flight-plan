@@ -6,6 +6,44 @@ import SwiftUI
 import SwiftData
 import Flow
 
+// MARK: - Palette
+
+private func dyn(_ light: Int, _ dark: Int) -> Color {
+    func color(_ hex: Int) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+    return CockpitStyle.adaptive(light: color(light), dark: color(dark))
+}
+
+/// Colors for the Register item form (from the Figma Make concept).
+enum RegisterPalette {
+    static let page = dyn(0xF1EFE6, 0x0F1417)
+    static let card = dyn(0xF7FAF9, 0x15222A)
+    static let headerBand = dyn(0xE5EFEE, 0x1B2E37)
+    static let segmentBand = dyn(0xEDF3F2, 0x182830)
+    static let ink = dyn(0x172F38, 0xE6F0EF)
+    static let codeInk = dyn(0x395963, 0x9CC3CC)
+    static let secondary = dyn(0x48636B, 0x93AEB5)
+    static let border = dyn(0xA4B6BA, 0x2E4650)
+    static let divider = dyn(0xDCE6E6, 0x233840)
+    static let chipOn = dyn(0x2E5B65, 0x6FD3C7)
+    static let chipOnText = dyn(0xFFFFFF, 0x0F1417)
+    static let chipOff = dyn(0x405F67, 0x7C9AA2)
+    static let danger = dyn(0x863C31, 0xFF8C7A)
+    static let field = dyn(0xFFFFFF, 0x0F1A20)
+    static let fieldBorder = dyn(0x8A9FA3, 0x3C5560)
+    static let selectedFill = dyn(0xD2E5E4, 0x24424A)
+    static let disabledAmber = dyn(0xEBE1CD, 0x3A352A)
+    static let navy = Color(red: 0x14 / 255, green: 0x2C / 255, blue: 0x36 / 255)
+    static let navyLine = Color(red: 0x67 / 255, green: 0x8A / 255, blue: 0x98 / 255)
+    static let navyText = Color(red: 0xBC / 255, green: 0xE0 / 255, blue: 0xE5 / 255)
+    static let amber = Color(red: 0xF5 / 255, green: 0xBF / 255, blue: 0x62 / 255)
+}
+
 /// Variant C — "Register", from the Figma Make concept that pairs with the Register Maintenance
 /// style. A plain "form" sheet on the Register palette: a coded header with a close button,
 /// labelled bordered fields, schedule presets plus weekday toggles for routines, time + segment

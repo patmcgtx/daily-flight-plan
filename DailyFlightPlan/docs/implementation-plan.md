@@ -874,46 +874,37 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   only — the Mac drops the paper look (Phase 0.3.6).
 - **Show only segments that actually have a routine**:get rid of all those empty segments; it's a
   lot when combined with all the day combos.
-- *Done:* `RoutineView` restyled in place with `CockpitStyle` — cream background, square bordered
-  cards with hard offset shadows (the new shared `cockpitCard()` modifier in `CockpitStyle.swift`),
-  IBM Plex Mono type with the UPPERCASE option honored, highlighter-yellow flagged routines, bordered
-  square pills, hidden glass toolbar background. Empty segments no longer render. **Deviations:**
-  - Because empty segments have no card, a schedule card's header `+` is now a menu of segments
-    (plus "Open") so a routine can still be added into any of them. An empty schedule card is
-    only a drop target for the weekday pattern (the card-level drop), not for a specific segment.
-  - Reused `CockpitLoadingDots`; the segment/schedule headers are Maintenance's own (the Cockpit's
-    `CockpitCardHeader` carries a progress ring and NOW marker that don't apply). `CockpitSegmentCard`
-    wasn't refactored onto `cockpitCard()` — left for the Nav Log pass in Phase 0.2.10, which should
-    adopt the same modifier.
-  - Not yet checked on device (Simulator build only compiled).
-  - **Style prototypes:** the Cockpit-derived look read too much like the Cockpit tab, and its
-    nested rectangles were confusing on device. Three alternatives were added in
-    `Views/Maintenance/MaintenanceStyles.swift`, switchable from Settings (Developer menu) →
-    Prototype → Maintenance Style (`AppStorageKeys.maintenanceStyle`): **Logbook** (flat ruled
-    page, serif, blue ink, dotted leaders, no boxes), **Placard** (riveted aluminum plate,
-    hazard-stripe band, hanging maintenance tags, red for flagged) and **Task Card** (soft
-    rounded card, teal header, step rail). The original look remains as "Paper" (the default)
-    until one is picked; then delete the losers, as with the item-form prototypes in
-    Phase 0.2.15.
-  - A fourth option, **Register (Figma)**, was built from a Figma Make concept: a navy blueprint
-    hero ("GROUND OPERATIONS", routine/schedule counts, amber "New routine"), a "SCHEDULE REGISTER"
-    divider, and form-style schedule cards (code like `MX-01 / STANDARD`, weekday chips,
-    segment bands, full-width rows with time, note subtitle, flag and chevron). Not carried over
-    from the mockup: DM Sans (system font used), the "FORM DFP-1" app bar, and its edit dialog.
-  - A fifth option, **Register (Paper)**, redraws the same layout (hero, divider, coded schedule
-    cards, weekday chips, segment bands, full-width rows) in the Cockpit's paper look: IBM Plex
-    Mono, `CockpitStyle` colors, square borders with the hard offset shadow (`cockpitCard()`),
-    and highlighter-yellow for the lit weekday chips, the "New routine" button and flagged
-    routines (a highlighter swipe behind the title, as in the Cockpit pills, instead of a flag
-    icon). The hero is a flat paper card rather than the navy blueprint. Rows drop the Figma
-    version's trailing chevron.
-  - The same Figma concept's edit dialog became a matching **Register (Figma)** item form
-    (`ItemFormRegister.swift`, picked under Settings → Prototype → Item Form Style): coded
-    header with a close button, schedule presets plus Mon–Sun toggles for routines, time and
-    day segment side by side (a set time disables the segment picker), notes, and Delete /
-    Save actions. Additions beyond the mockup, since the model needs them: date (one-offs),
-    flagged and contexts. Delete is offered for routines and one-off items, not per-day
-    occurrences, and a new routine can't be saved with no days.
+- *Done:* Maintenance uses the **Register (Paper)** design. A first pass (the Cockpit's paper
+  look drawn inline) read too much like the Cockpit tab and its nested rectangles were confusing
+  on device, so several alternatives were prototyped behind a Settings switch: Logbook, Placard,
+  Task Card, a Register layout taken from a Figma Make concept, and that Register layout redrawn
+  in the paper look. Register (Paper) won; the rest were deleted. It lives in
+  `Views/Maintenance/MaintenanceStyles.swift`, and `RoutineView` feeds it a
+  `MaintenanceCardContext` so the design only draws.
+  - *Look:* a flat paper hero ("Ground operations", routine/schedule counts, a highlighter
+    "New routine" button), a "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider, then coded schedule
+    cards (`MX-01 / STANDARD`, `MX-C01 / CUSTOM`) with weekday chips, segment bands and
+    full-width rows (mono time or "—", title, note line). IBM Plex Mono, `CockpitStyle` colors,
+    square borders with the hard offset shadow (the shared `cockpitCard()` modifier in
+    `CockpitStyle.swift`), highlighter-yellow for lit weekday chips and flagged routines (a swipe
+    behind the title, as in the Cockpit pills, not a flag icon). UPPERCASE option honored.
+  - *Behavior kept:* tap to edit, long-press Edit/Delete, drag between segments and schedules,
+    collapsing schedules and segments (collapsed segments show the AI/quick summary), and
+    custom-schedule delete.
+  - *Empty segments no longer render.* A schedule card's `+` goes straight to the new-routine
+    form (which has its own segment picker), so an empty segment isn't a drop target; an empty
+    schedule card only accepts a drop for the weekday pattern.
+  - *Per-platform choice:* `MaintenanceStyle.current` picks the design, with a `macOS` branch
+    ready for the dedicated Mac variation planned in Phase 0.3.6 (currently the same design).
+  - *Item form:* the same Figma concept also produced **Register (Figma)**, an item form
+    (`ItemFormRegister.swift`, Settings → Prototype → Item Form Style): coded header with a close
+    button, schedule presets plus Mon–Sun toggles for routines, time and day segment side by side
+    (a set time disables the segment picker), notes, and Delete / Save actions. Additions beyond
+    the mockup, since the model needs them: date (one-offs), flagged and contexts. Delete is
+    offered for routines and one-off items, not per-day occurrences, and a new routine can't be
+    saved with no days. It stays one of the item-form prototypes alongside Classic and
+    Boarding Pass until one is chosen.
+  - Not yet checked on device.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
