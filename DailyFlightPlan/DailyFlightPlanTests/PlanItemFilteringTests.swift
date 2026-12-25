@@ -141,3 +141,28 @@ struct PlanItemFilteringTests {
         #expect(result.map(\.uuid) == [missed.uuid])
     }
 }
+
+struct PlanItemMissedTests {
+
+    private let calendar = Calendar.current
+    private var now: Date { calendar.date(bySettingHour: 14, minute: 0, second: 0, of: .now) ?? .now }
+
+    @Test(
+        "isMissed is true only for pending items whose time has passed",
+        arguments: [
+            (status: ItemStatus.pending, dayOffset: -1, deadlineHour: Int?.none, section: DaySection?.none, expected: true),
+            (status: ItemStatus.completed, dayOffset: -1, deadlineHour: Int?.none, section: DaySection?.none, expected: false),
+            (status: ItemStatus.canceled, dayOffset: -1, deadlineHour: Int?.none, section: DaySection?.none, expected: false),
+            (status: ItemStatus.pending, dayOffset: 0, deadlineHour: Int?.some(9), section: DaySection?.none, expected: true),
+            (status: ItemStatus.pending, dayOffset: 0, deadlineHour: Int?.some(18), section: DaySection?.none, expected: false),
+            (status: ItemStatus.pending, dayOffset: 0, deadlineHour: Int?.none, section: DaySection?.none, expected: false),
+            (status: ItemStatus.pending, dayOffset: 1, deadlineHour: Int?.some(9), section: DaySection?.none, expected: false),
+        ]
+    )
+    func isMissed(status: ItemStatus, dayOffset: Int, deadlineHour: Int?, section: DaySection?, expected: Bool) {
+        let day = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now)) ?? now
+        let deadline = deadlineHour.flatMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: day) }
+        let item = PlanItem(title: "Item", date: day, deadline: deadline, daySection: section, status: status)
+        #expect(item.isMissed(now: now, calendar: calendar) == expected)
+    }
+}

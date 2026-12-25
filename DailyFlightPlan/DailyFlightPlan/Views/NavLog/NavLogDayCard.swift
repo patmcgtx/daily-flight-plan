@@ -90,7 +90,7 @@ struct NavLogDayCard: View {
                     segmentBand(segment.section, count: segment.items.count)
                     if !collapsed.contains(segmentKey(segment.section)) {
                         ForEach(segment.items) { item in
-                            NavLogItemRow(item: item) { onEdit(item) }
+                            NavLogItemRow(item: item, isMissed: item.isMissed()) { onEdit(item) }
                                 .overlay(alignment: .bottom) {
                                     Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1)
                                 }
@@ -250,6 +250,8 @@ struct NavLogItemRow: View {
 
     let item: PlanItem
     var showDate: Bool = false
+    /// Pending but past due, so it's announced as missed rather than upcoming.
+    var isMissed: Bool = false
     let onEdit: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -258,7 +260,7 @@ struct NavLogItemRow: View {
         switch item.status {
         case .completed: "Completed"
         case .canceled: "Canceled"
-        case .pending: "Upcoming"
+        case .pending: isMissed ? "Missed" : "Upcoming"
         }
     }
 
@@ -280,7 +282,6 @@ struct NavLogItemRow: View {
             .frame(width: 44, alignment: .leading)
 
             Button {
-                guard item.status != .canceled else { return }
                 withAnimation(.spring(duration: 0.2)) {
                     item.status = item.status == .completed ? .pending : .completed
                     try? modelContext.save()
@@ -291,7 +292,13 @@ struct NavLogItemRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(item.status == .completed ? "Mark \(item.title) as not complete" : "Complete \(item.title)")
+            // A canceled item's status can't be toggled, so don't offer the action.
+            .disabled(item.status == .canceled)
+            .accessibilityLabel(
+                item.status == .canceled ? item.title
+                    : item.status == .completed ? "Mark \(item.title) as not complete"
+                    : "Complete \(item.title)"
+            )
             .accessibilityValue(statusLabel)
 
             VStack(alignment: .leading, spacing: 3) {

@@ -132,19 +132,7 @@ struct TimelineView: View {
         return categorySelectionService?.filterItems(filtered) ?? filtered
     }
 
-    /// Pending item whose deadline, day-section window, or entire day has already passed.
-    private func isMissed(_ item: PlanItem) -> Bool {
-        guard item.status == .pending else { return false }
-        let day = calendar.startOfDay(for: item.date)
-        guard day <= today else { return false }
-        if let deadline = item.deadline { return deadline < Date.now }
-        if day < today { return true }
-        guard let section = item.daySection,
-              let sectionEnd = calendar.date(
-                  bySettingHour: section.endHour, minute: 59, second: 59, of: Date.now
-              ) else { return false }
-        return sectionEnd < Date.now
-    }
+    private func isMissed(_ item: PlanItem) -> Bool { item.isMissed(calendar: calendar) }
 
     var body: some View {
         NavigationStack {
@@ -184,9 +172,9 @@ struct TimelineView: View {
                         } else if results.isEmpty {
                             ContentUnavailableView.search(text: searchText)
                         } else {
-                            VStack(spacing: 0) {
+                            LazyVStack(spacing: 0) {
                                 ForEach(results) { item in
-                                    NavLogItemRow(item: item, showDate: true) { itemToEdit = item }
+                                    NavLogItemRow(item: item, showDate: true, isMissed: isMissed(item)) { itemToEdit = item }
                                         .overlay(alignment: .bottom) {
                                             Rectangle().fill(CockpitStyle.border.opacity(0.25)).frame(height: 1)
                                         }

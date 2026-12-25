@@ -55,3 +55,21 @@ extension Sequence where Element == PlanItem {
         }
     }
 }
+
+extension PlanItem {
+    /// A pending item whose deadline, day-section window, or entire day has already passed.
+    /// Shared by the Nav Log's Missed filter and its rows' accessibility values.
+    func isMissed(now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard status == .pending else { return false }
+        let today = calendar.startOfDay(for: now)
+        let day = calendar.startOfDay(for: date)
+        guard day <= today else { return false }
+        if let deadline { return deadline < now }
+        if day < today { return true }
+        guard let section = daySection,
+              let sectionEnd = calendar.date(
+                  bySettingHour: section.endHour, minute: 59, second: 59, of: now
+              ) else { return false }
+        return sectionEnd < now
+    }
+}
