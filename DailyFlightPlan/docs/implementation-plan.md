@@ -904,7 +904,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     offered for routines and one-off items, not per-day occurrences, and a new routine can't be
     saved with no days. It stays one of the item-form prototypes alongside Classic and
     Boarding Pass until one is chosen.
-  - Not yet checked on device.
+  - *Checked:* reviewed on device and approved.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
