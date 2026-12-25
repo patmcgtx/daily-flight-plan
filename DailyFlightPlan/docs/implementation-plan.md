@@ -978,7 +978,7 @@ same date at once). Every day should now start fresh by default; nothing moves a
   data), that single section matched both `groupedByDate.first` and `.last`, so its `onAppear` grew
   `pastDaysWindow` and `futureDaysWindow` simultaneously on first render instead of only when
   scrolling to an edge — guarded with `groupedByDate.count > 1`
-- **Further break each day into day segments** *(builds on "Segmented by time of day" above)*: make
+- **✅ Further break each day into day segments** *(builds on "Segmented by time of day" above; done by the paper treatment below)*: make
   the per-segment grouping a stronger visual unit — e.g. collapsible segments or more distinct
   segment containers — so a day is easier to chunk and process at a glance.
 - **✅ Removed dead date-header navigation**: the per-day header's tap-to-navigate + `arrow.up.right`
@@ -1015,13 +1015,34 @@ same date at once). Every day should now start fresh by default; nothing moves a
 - **✅ Land on *today* + scroll to today**: already covered by the existing `ScrollViewReader`
   auto-scroll-on-appear and the toolbar "Go to Today" (`scope`) button — confirmed during catch-up
   planning that no new code was needed here, just closing out the line item.
-- **Give `TimelineView` (Nav Log) the "paper" treatment** *(added during catch-up planning)*:
-  adopt `CockpitStyle`/patterns from `CockpitView` (Phase 0.2.4) so Nav Log matches the Cockpit tab's
-  visual language instead of its original, pre-Paper-Plan look. A first pass (restyling the
-  existing `List` in place rather than rebuilding it as free-floating cards) was tried and rolled
-  back — needs a fresh design pass once updated Figma mocks are ready before trying again. Do it
-  together with Maintenance's paper treatment (Phase 0.2.8) so both tabs share the same extracted
-  components.
+- **✅ Give `TimelineView` (Nav Log) the "paper" treatment**: rebuilt on the Cockpit's paper look
+  from the Figma mocks (an earlier in-place restyle of the `List` was rolled back). The `List` is
+  now a `ScrollView` + `LazyVStack` of day cards (new `Views/NavLog/`):
+  - *Day card* (`NavLogDayCard`): `cockpitCard()` chrome (thicker border for today), a shaded date
+    band with a yellow YESTERDAY / TODAY / TOMORROW chip, the date, a tally ("4 complete / 1
+    canceled" for a past day; "1 complete / 9 open" from today on) and a yellow "Add item" button
+    for today and future days.
+  - *Segment bands* (this also covers "Further break each day into day segments"): a shaded band per
+    segment that has items, with its time range, a NOW chip on today's current segment, and the
+    per-segment `+` on today/future days. Empty segments no longer render; the day's Add item
+    button and each form's own segment picker replace them.
+  - *Rows* (`NavLogItemRow`): mono time (or "—"), a square status box (check = completed, empty =
+    upcoming, cross = canceled) that still toggles done, uppercase title (strikethrough when not
+    pending, highlighter swipe when flagged), a line of context names and notes, and a wrench on
+    routine instances. Tap to edit; long-press for Edit / Cancel. Search results use the same rows
+    with the date shown.
+  - *Pinned header* (`NavLogHeader`): "Form DFP-2 · Continuous record", the NAV LOG title, a yellow
+    TODAY button, a range / visible / open summary, and a legend for the row glyphs. **Deviation:**
+    the mock's hero scrolls with the content, but the log has no top (older days keep loading above
+    it), so the header is pinned and compact. The mock's always-visible search box and TIME ZONE
+    cell were left out: search stays on the toolbar toggle shared with the other tabs, and
+    "Completed 07:22" times aren't shown since `PlanItem` stores no completion time.
+  - *Loading:* edge-triggered growth of the past/future windows now waits for the first scroll to
+    today to settle, since a lazy stack briefly shows the oldest card at launch. Needs on-device
+    checking for scroll jumps when older days load above.
+  - Covered by `NavLogSegmentTests`. Not yet checked on device (Xcode previews of the app crash
+    in the Cockpit on launch, unrelated to this change). **Still open in this phase:** swipe
+    gestures on today/future items (see above) — dropped for now since cards aren't a `List`.
 
 ### ✅ Phase 0.2.11 — Cockpit Compaction
 Small, self-contained, and it's friction on the screen used most every day, so it goes ahead of
