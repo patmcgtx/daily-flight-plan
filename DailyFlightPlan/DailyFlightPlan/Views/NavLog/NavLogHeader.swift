@@ -3,7 +3,7 @@
 //  DailyFlightPlan
 //
 // The Nav Log's pinned header: form code, title, "Today" button, a one-line summary of what's
-// loaded, and the key to the row glyphs. Pinned (rather than a scrolling hero) because the log
+// loaded. Pinned (rather than a scrolling hero) because the log
 // has no top: older days keep loading above it.
 import SwiftUI
 
@@ -58,8 +58,6 @@ struct NavLogHeader: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
-
-            legend
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
@@ -77,28 +75,6 @@ struct NavLogHeader: View {
                 .font(CockpitStyle.mono(.caption, weight: .bold))
                 .cockpitUppercase()
                 .foregroundStyle(CockpitStyle.ink)
-        }
-    }
-
-    private var legend: some View {
-        HStack(spacing: 12) {
-            key("Completed") { NavLogGlyph(status: .completed, size: 12) }
-            key("Upcoming") { NavLogGlyph(status: .pending, size: 12) }
-            key("Canceled") { NavLogGlyph(status: .canceled, size: 12) }
-            key("Routine") {
-                Image(systemName: "wrench").font(.caption2).foregroundStyle(CockpitStyle.muted)
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func key<Glyph: View>(_ label: String, @ViewBuilder glyph: () -> Glyph) -> some View {
-        HStack(spacing: 4) {
-            glyph()
-            Text(label)
-                .font(CockpitStyle.mono(.caption2))
-                .foregroundStyle(CockpitStyle.muted)
         }
     }
 }

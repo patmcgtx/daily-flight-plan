@@ -86,42 +86,56 @@ struct PlanItemFilteringTests {
         #expect(result.map(\.uuid) == [oneOff.uuid])
     }
 
-    // MARK: matchingTimelineStatusFilters
+    // MARK: matchingTimelineFilters
 
     @Test(
-        "matchingTimelineStatusFilters isolates to completed/canceled only when showCompletedOnly is on",
+        "matchingTimelineFilters lists a status unless its display option is off",
         arguments: [
-            (status: ItemStatus.pending, showCompletedOnly: false, included: true),
-            (status: ItemStatus.completed, showCompletedOnly: false, included: false),
-            (status: ItemStatus.pending, showCompletedOnly: true, included: false),
-            (status: ItemStatus.completed, showCompletedOnly: true, included: true),
-            (status: ItemStatus.canceled, showCompletedOnly: true, included: true),
+            (status: ItemStatus.pending, completed: true, upcoming: true, canceled: true, included: true),
+            (status: ItemStatus.pending, completed: true, upcoming: false, canceled: true, included: false),
+            (status: ItemStatus.completed, completed: false, upcoming: true, canceled: true, included: false),
+            (status: ItemStatus.completed, completed: true, upcoming: false, canceled: false, included: true),
+            (status: ItemStatus.canceled, completed: true, upcoming: true, canceled: false, included: false),
+            (status: ItemStatus.canceled, completed: false, upcoming: false, canceled: true, included: true),
         ]
     )
-    func matchingTimelineStatusFiltersIsolateSemantics(status: ItemStatus, showCompletedOnly: Bool, included: Bool) {
+    func matchingTimelineFiltersStatusOptions(
+        status: ItemStatus, completed: Bool, upcoming: Bool, canceled: Bool, included: Bool
+    ) {
         let subject = item(status: status)
-        let result = [subject].matchingTimelineStatusFilters(
-            showFlaggedOnly: false, showCompletedOnly: showCompletedOnly, showMissedOnly: false, isMissed: { _ in false }
+        let result = [subject].matchingTimelineFilters(
+            showFlaggedOnly: false, showMissedOnly: false, showCompleted: completed,
+            showUpcoming: upcoming, showCanceled: canceled, isMissed: { _ in false }
         )
         #expect(result.contains(subject) == included)
     }
 
-    @Test("matchingTimelineStatusFilters requires isFlagged when showFlaggedOnly is on")
-    func matchingTimelineStatusFiltersFlaggedOnly() {
+    @Test("matchingTimelineFilters hides routine instances when the Maintenance option is off")
+    func matchingTimelineFiltersRoutineOption() {
+        let routineInstance = item(title: "Routine", template: item(isTemplate: true))
+        let oneOff = item(title: "One-off")
+        let result = [routineInstance, oneOff].matchingTimelineFilters(
+            showFlaggedOnly: false, showMissedOnly: false, showRoutine: false, isMissed: { _ in false }
+        )
+        #expect(result.map(\.uuid) == [oneOff.uuid])
+    }
+
+    @Test("matchingTimelineFilters requires isFlagged when showFlaggedOnly is on")
+    func matchingTimelineFiltersFlaggedOnly() {
         let flagged = item(isFlagged: true)
         let unflagged = item(isFlagged: false)
-        let result = [flagged, unflagged].matchingTimelineStatusFilters(
-            showFlaggedOnly: true, showCompletedOnly: false, showMissedOnly: false, isMissed: { _ in false }
+        let result = [flagged, unflagged].matchingTimelineFilters(
+            showFlaggedOnly: true, showMissedOnly: false, isMissed: { _ in false }
         )
         #expect(result.map(\.uuid) == [flagged.uuid])
     }
 
-    @Test("matchingTimelineStatusFilters defers missed-ness to the injected isMissed closure")
-    func matchingTimelineStatusFiltersMissedOnly() {
+    @Test("matchingTimelineFilters defers missed-ness to the injected isMissed closure")
+    func matchingTimelineFiltersMissedOnly() {
         let missed = item(title: "Missed")
         let notMissed = item(title: "Not missed")
-        let result = [missed, notMissed].matchingTimelineStatusFilters(
-            showFlaggedOnly: false, showCompletedOnly: false, showMissedOnly: true,
+        let result = [missed, notMissed].matchingTimelineFilters(
+            showFlaggedOnly: false, showMissedOnly: true,
             isMissed: { $0.title == "Missed" }
         )
         #expect(result.map(\.uuid) == [missed.uuid])

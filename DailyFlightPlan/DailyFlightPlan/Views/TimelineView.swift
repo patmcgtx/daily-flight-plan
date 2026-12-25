@@ -38,7 +38,10 @@ struct TimelineView: View {
 
     @AppStorage(AppStorageKeys.showFlaggedOnly.rawValue) private var showFlaggedOnly: Bool = false
     @AppStorage(AppStorageKeys.showMissedOnly.rawValue) private var showMissedOnly: Bool = false
-    @AppStorage(AppStorageKeys.showCompletedOnly.rawValue) private var showCompletedOnly: Bool = false
+    @AppStorage(AppStorageKeys.navLogShowCompleted.rawValue) private var showCompleted: Bool = true
+    @AppStorage(AppStorageKeys.navLogShowUpcoming.rawValue) private var showUpcoming: Bool = true
+    @AppStorage(AppStorageKeys.navLogShowCanceled.rawValue) private var showCanceled: Bool = true
+    @AppStorage(AppStorageKeys.navLogShowRoutine.rawValue) private var showRoutine: Bool = true
 
     /// How many days of history/future are currently loaded, in each direction from today.
     /// Grows in weekly increments as the user scrolls toward either edge.
@@ -77,9 +80,10 @@ struct TimelineView: View {
             // Future dates never show routine instances — routines could still change before then.
             return day <= today || item.template == nil
         }
-        let filtered = windowed.matchingTimelineStatusFilters(
-            showFlaggedOnly: showFlaggedOnly, showCompletedOnly: showCompletedOnly,
-            showMissedOnly: showMissedOnly, isMissed: isMissed
+        let filtered = windowed.matchingTimelineFilters(
+            showFlaggedOnly: showFlaggedOnly, showMissedOnly: showMissedOnly,
+            showCompleted: showCompleted, showUpcoming: showUpcoming,
+            showCanceled: showCanceled, showRoutine: showRoutine, isMissed: isMissed
         )
         return categorySelectionService?.filterItems(filtered) ?? filtered
     }
@@ -120,9 +124,10 @@ struct TimelineView: View {
         }
         let descriptor = FetchDescriptor<PlanItem>(predicate: predicate, sortBy: [SortDescriptor(\.date)])
         let matched = (try? modelContext.fetch(descriptor)) ?? []
-        let filtered = matched.matchingTimelineStatusFilters(
-            showFlaggedOnly: showFlaggedOnly, showCompletedOnly: showCompletedOnly,
-            showMissedOnly: showMissedOnly, isMissed: isMissed
+        let filtered = matched.matchingTimelineFilters(
+            showFlaggedOnly: showFlaggedOnly, showMissedOnly: showMissedOnly,
+            showCompleted: showCompleted, showUpcoming: showUpcoming,
+            showCanceled: showCanceled, showRoutine: showRoutine, isMissed: isMissed
         )
         return categorySelectionService?.filterItems(filtered) ?? filtered
     }
@@ -226,19 +231,13 @@ struct TimelineView: View {
                         }
                     }
                     ToolbarItem(placement: .trailingBar) {
-                        Button {
-                            withAnimation { proxy.scrollTo(today, anchor: .top) }
-                        } label: {
-                            Image(systemName: "scope")
-                        }
-                        .disabled(isSearching)
-                        .accessibilityLabel("Go to Today")
-                    }
-                    ToolbarItem(placement: .trailingBar) {
                         SearchToggleButton(
                             isShowingSearch: $isShowingSearch, searchText: $searchText,
                             isFocused: $isSearchFieldFocused
                         )
+                    }
+                    ToolbarItem(placement: .trailingBar) {
+                        NavLogViewMenu()
                     }
                     ToolbarItem(placement: .trailingBar) {
                         FilterToolbarButton(activeTab: .timeline)

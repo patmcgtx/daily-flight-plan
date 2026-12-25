@@ -30,9 +30,6 @@ struct FilterSheetView: View {
     @AppStorage(AppStorageKeys.showReminderItems.rawValue)
     private var showReminderItems: Bool = true
 
-    @AppStorage(AppStorageKeys.showCompletedOnly.rawValue)
-    private var showCompletedOnly: Bool = false
-
     @AppStorage(AppStorageKeys.showMissedOnly.rawValue)
     private var showMissedOnly: Bool = false
 
@@ -81,22 +78,7 @@ struct FilterSheetView: View {
             }
         case .timeline:
             Section("Nav Log") {
-                Toggle(isOn: Binding(
-                    get: { showCompletedOnly },
-                    set: { newValue in
-                        showCompletedOnly = newValue
-                        if newValue { showMissedOnly = false }
-                    }
-                )) {
-                    Label("Completed Only", systemImage: "checkmark")
-                }
-                Toggle(isOn: Binding(
-                    get: { showMissedOnly },
-                    set: { newValue in
-                        showMissedOnly = newValue
-                        if newValue { showCompletedOnly = false }
-                    }
-                )) {
+                Toggle(isOn: $showMissedOnly) {
                     Label("Missed Only", systemImage: "clock.badge.exclamationmark")
                 }
             }

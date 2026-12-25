@@ -1013,8 +1013,9 @@ same date at once). Every day should now start fresh by default; nothing moves a
   and both matching and non-matching queries behave as expected.
 - Editing on today/future items with swipe gestures (cancel, defer, flag, delete)
 - **✅ Land on *today* + scroll to today**: already covered by the existing `ScrollViewReader`
-  auto-scroll-on-appear and the toolbar "Go to Today" (`scope`) button — confirmed during catch-up
-  planning that no new code was needed here, just closing out the line item.
+  auto-scroll-on-appear and a "Go to Today" button — confirmed during catch-up planning that no new
+  code was needed here, just closing out the line item. (The button now lives in the Nav Log's
+  pinned header; the toolbar `scope` button was removed.)
 - **✅ Give `TimelineView` (Nav Log) the "paper" treatment**: rebuilt on the Cockpit's paper look
   from the Figma mocks (an earlier in-place restyle of the `List` was rolled back). The `List` is
   now a `ScrollView` + `LazyVStack` of day cards (new `Views/NavLog/`):
@@ -1032,11 +1033,20 @@ same date at once). Every day should now start fresh by default; nothing moves a
     routine instances. Tap to edit; long-press for Edit / Cancel. Search results use the same rows
     with the date shown.
   - *Pinned header* (`NavLogHeader`): "Form DFP-2 · Continuous record", the NAV LOG title, a yellow
-    TODAY button, a range / visible / open summary, and a legend for the row glyphs. **Deviation:**
+    TODAY button, and a range / visible / open summary. **Deviation:**
     the mock's hero scrolls with the content, but the log has no top (older days keep loading above
     it), so the header is pinned and compact. The mock's always-visible search box and TIME ZONE
     cell were left out: search stays on the toolbar toggle shared with the other tabs, and
     "Completed 07:22" times aren't shown since `PlanItem` stores no completion time.
+  - *Collapsing:* tapping a day's date band collapses the card to just that band; tapping a
+    segment band hides its rows and shows an item count. The collapsed set lives in `TimelineView`
+    (a lazy stack discards a card's own `@State` off screen), so it isn't persisted across launches.
+  - *View Options* (`NavLogViewMenu`, an eye icon in the toolbar): Completed / Upcoming / Canceled /
+    Maintenance display toggles (all on by default; keys `navLogShow…`) plus the shared UPPERCASE
+    option, replacing the header legend. **Deviation:** the Nav Log used to hide completed and
+    canceled items unless "Completed Only" was on; that isolate filter is gone, so everything
+    shows by default. "Missed Only" and "Flagged Only" remain isolating filters in the Filters
+    popover. Covered by `matchingTimelineFilters` tests in `PlanItemFilteringTests`.
   - *Loading:* edge-triggered growth of the past/future windows now waits for the first scroll to
     today to settle, since a lazy stack briefly shows the oldest card at launch. Needs on-device
     checking for scroll jumps when older days load above.

@@ -29,19 +29,29 @@ extension Sequence where Element == PlanItem {
         }
     }
 
-    /// TimelineView's status predicate — isolate semantics: `showCompletedOnly`/`showMissedOnly`
-    /// narrow down to just that subset, rather than revealing it alongside everything else.
-    /// `isMissed` is injected since it depends on `Date.now`/`Calendar`, which stay view-local.
-    func matchingTimelineStatusFilters(
+    /// TimelineView's predicate. The `show…` flags are display options (a row kind is listed
+    /// unless its flag is off); `showFlaggedOnly`/`showMissedOnly` isolate to that subset.
+    /// "Routine" means an instance generated from a routine. `isMissed` is injected since it
+    /// depends on `Date.now`/`Calendar`, which stay view-local.
+    func matchingTimelineFilters(
         showFlaggedOnly: Bool,
-        showCompletedOnly: Bool,
         showMissedOnly: Bool,
+        showCompleted: Bool = true,
+        showUpcoming: Bool = true,
+        showCanceled: Bool = true,
+        showRoutine: Bool = true,
         isMissed: (PlanItem) -> Bool
     ) -> [PlanItem] {
         filter { item in
-            ((item.status == .completed || item.status == .canceled) == showCompletedOnly)
-            && (!showFlaggedOnly || item.isFlagged)
-            && (!showMissedOnly || isMissed(item))
+            let statusShown = switch item.status {
+            case .completed: showCompleted
+            case .pending: showUpcoming
+            case .canceled: showCanceled
+            }
+            return statusShown
+                && (showRoutine || item.template == nil)
+                && (!showFlaggedOnly || item.isFlagged)
+                && (!showMissedOnly || isMissed(item))
         }
     }
 }
