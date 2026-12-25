@@ -24,6 +24,9 @@ struct RoutineView: View {
     @State private var isShowingSearch = false
     @FocusState private var isSearchFieldFocused: Bool
 
+    /// Which schedule-card design to draw. Chosen per platform so macOS can get its own later.
+    private let maintenanceStyle = MaintenanceStyle.current
+
     @State private var itemToEdit: PlanItem?
     @State private var addingRoutine: RoutineAddRequest?
     @State private var isShowingExport = false
@@ -32,7 +35,6 @@ struct RoutineView: View {
     @State private var sectionToDelete: (title: String, pattern: Set<Locale.Weekday>)?
     @State private var collapsedCards: Set<String> = []
     @State private var collapsedSegments: Set<String> = []
-    @State private var dropTargetedSegmentKey: String? = nil
     @State private var segmentSummaries: [String: String] = [:]
     @State private var loadingSummarySegments: Set<String> = []
     @State private var summaryTasks: [String: Task<Void, Never>] = [:]
@@ -55,24 +57,33 @@ struct RoutineView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false)
-                    scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false)
-                    scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false)
+                VStack(alignment: .leading, spacing: maintenanceStyle.cardSpacing) {
+                    if maintenanceStyle.hasHero {
+                        MaintenanceRegisterPaperHero(
+                            routineCount: templates.count,
+                            scheduleCount: 3 + sortedCustomGroups.count,
+                            onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
+                        )
+                        MaintenanceRegisterPaperDivider()
+                    }
+                    scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
+                    scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false, code: "MX-02")
+                    scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false, code: "MX-03")
                     
-                    ForEach(sortedCustomGroups, id: \.key) { group in
-                        scheduleCard(group.name, pattern: group.pattern, isDeletable: true)
+                    ForEach(Array(sortedCustomGroups.enumerated()), id: \.element.key) { index, group in
+                        scheduleCard(group.name, pattern: group.pattern, isDeletable: true, code: String(format: "MX-C%02d", index + 1))
                     }
                 }
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .background { maintenanceStyle.background.ignoresSafeArea() }
             .safeAreaInset(edge: .top) {
                 if isShowingSearch {
                     InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
                 }
             }
-            .navigationTitle("Maintenance")
+            .navigationTitle(maintenanceStyle.hasHero ? "" : "Maintenance")
             .toolbar {
                 ToolbarItem(placement: .trailingBar) {
                     SearchToggleButton(
@@ -92,7 +103,11 @@ struct RoutineView: View {
                     .accessibilityLabel("Export Routines")
                 }
             }
+            #if os(iOS)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar, .tabBar)
+            #endif
         }
+        .tint(maintenanceStyle.tint)
         .overlay(alignment: .bottomTrailing) {
             Button {
                 isPickingCustomSection = true
@@ -162,139 +177,60 @@ struct RoutineView: View {
     
     // MARK: Schedule card
     
-    @ViewBuilder
-    private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool) -> some View {
-        let segments = sortedSegments(for: pattern)
-        let totalItems = items(for: pattern).count
-        let isExpanded = !collapsedCards.contains(name)
-        
-        VStack(alignment: .leading, spacing: 0) {
-            if isExpanded {
-                Button {
-                    withAnimation(.spring(duration: 0.3)) { _ = collapsedCards.insert(name) }
-                } label: {
-                    HStack(spacing: 12) {
-                        Text(name)
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Button {
-                            addingRoutine = RoutineAddRequest(weekdays: pattern, section: nil)
-                        } label: {
-                            Image(systemName: "plus")
-                                .fontWeight(.semibold)
-                        }
-                        .accessibilityLabel("Add Routine")
-                        if isDeletable {
-                            Button {
-                                sectionToDelete = (name, pattern)
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .accessibilityLabel("Delete Section")
-                            .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor.opacity(0.04))
-                }
-                .buttonStyle(.plain)
-                .contentShape(Rectangle())
-                
-                Divider()
+    private func scheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool, code: String) -> some View {
+        styledScheduleCard(name, pattern: pattern, isDeletable: isDeletable, code: code)
+    }
 
-                // Always render segment cards, even when totalItems == 0 — each segment shows
-                // its own "No routines yet." state, and (unlike a single placeholder Text) still
-                // exposes a per-segment drop target so a drag can land directly in a segment on
-                // an otherwise-empty schedule card.
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(segments) { entry in
-                        segmentCard(for: entry, cardName: name, pattern: pattern)
+    /// Hands the data and actions to the schedule card design for the current platform
+    /// (`MaintenanceStyle.current`, drawn in `MaintenanceStyles.swift`).
+    private func styledScheduleCard(_ name: String, pattern: Set<Locale.Weekday>, isDeletable: Bool, code: String) -> some View {
+        func key(_ entry: SegmentGroup) -> String { segmentKey(cardName: name, entry: entry) }
+        let context = MaintenanceCardContext(
+            name: name,
+            code: code,
+            weekdays: pattern,
+            totalItems: items(for: pattern).count,
+            isDeletable: isDeletable,
+            isExpanded: !collapsedCards.contains(name),
+            segments: sortedSegments(for: pattern).filter { !$0.items.isEmpty },
+            toggleCard: {
+                withAnimation(.spring(duration: 0.3)) {
+                    if collapsedCards.contains(name) {
+                        collapsedCards.remove(name)
+                    } else {
+                        collapsedCards.insert(name)
                     }
                 }
-                .padding(12)
-            } else {
-                Button {
-                    withAnimation(.spring(duration: 0.3)) { _ = collapsedCards.remove(name) }
-                } label: {
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(name)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                            Text(totalItems == 0 ? "No routines" : "\(totalItems) routine\(totalItems == 1 ? "" : "s")")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
+            },
+            add: { section in addingRoutine = RoutineAddRequest(weekdays: pattern, section: section) },
+            deleteCard: { sectionToDelete = (name, pattern) },
+            edit: { itemToEdit = $0 },
+            delete: { deleteTemplate($0) },
+            dropOnCard: { reassign(uuidString: $0, to: pattern) },
+            dropOnSegment: { reassignSegment(uuidString: $0, to: $1, pattern: pattern) },
+            isSegmentCollapsed: { collapsedSegments.contains(key($0)) },
+            toggleSegment: { entry in
+                withAnimation(.spring(duration: 0.3)) {
+                    if collapsedSegments.contains(key(entry)) {
+                        collapsedSegments.remove(key(entry))
+                    } else {
+                        collapsedSegments.insert(key(entry))
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color.accentColor.opacity(0.04))
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
-                .contentShape(Rectangle())
+            },
+            summary: { segmentSummaries[key($0)] ?? quickSummary(for: $0) },
+            isSummaryLoading: { loadingSummarySegments.contains(key($0)) && segmentSummaries[key($0)] == nil },
+            segmentAppeared: { entry in
+                if !entry.items.isEmpty {
+                    generateSegmentSummaryIfNeeded(key: key(entry), items: entry.items)
+                }
             }
-        }
-        .background { RoundedRectangle(cornerRadius: 18).fill(.background) }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.secondary.opacity(0.2), lineWidth: 0.5)
-        }
-        .shadow(color: .black.opacity(0.05), radius: 10, x: 0, y: 4)
-        .dropDestination(for: String.self) { dropped, _ in
-            guard let uuidString = dropped.first else { return false }
-            return reassign(uuidString: uuidString, to: pattern)
-        }
+        )
+        return MaintenanceScheduleCard(style: maintenanceStyle, ctx: context)
     }
-    
-    // MARK: Routine pill
-    
-    @ViewBuilder
-    private func routinePill(_ template: PlanItem) -> some View {
-        Button { itemToEdit = template } label: {
-            HStack(spacing: 4) {
-                if template.isFlagged {
-                    Image(systemName: "flag.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                }
-                Text(template.title)
-                    .font(.subheadline)
-                if let deadline = template.deadline {
-                    Text(deadline, format: .dateTime.hour().minute())
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                if !template.notes.isEmpty {
-                    Image(systemName: "note.text")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button { itemToEdit = template } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            Divider()
-            Button("Delete", role: .destructive) { deleteTemplate(template) }
-        }
-        .draggable(template.uuid.uuidString)
-    }
-    
+
     // MARK: Segment card
 
-    /// A collapsible card for one day-section's routines within a schedule card,
-    /// styled to match the per-section cards on the Day view so "segment" reads
-    /// the same across both screens.
     private struct RoutineAddRequest {
         let weekdays: Set<Locale.Weekday>
         let section: DaySection?
@@ -302,164 +238,6 @@ struct RoutineView: View {
 
     private func segmentKey(cardName: String, entry: SegmentGroup) -> String {
         "\(cardName)|\(entry.id)"
-    }
-
-    @ViewBuilder
-    private func segmentCard(for entry: SegmentGroup, cardName: String, pattern: Set<Locale.Weekday>) -> some View {
-        let deadlineItems = entry.items.filter { $0.deadline != nil }
-        let pillItems = entry.items.filter { $0.deadline == nil }
-        let total = entry.items.count
-        let key = segmentKey(cardName: cardName, entry: entry)
-        let isExpanded = !collapsedSegments.contains(key)
-
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.spring(duration: 0.3)) {
-                    if isExpanded {
-                        collapsedSegments.insert(key)
-                    } else {
-                        collapsedSegments.remove(key)
-                    }
-                }
-            } label: {
-                segmentHeader(entry: entry, total: total, isExpanded: isExpanded, key: key)
-            }
-            .buttonStyle(.plain)
-            .contentShape(Rectangle())
-            .onAppear {
-                if total > 0 {
-                    generateSegmentSummaryIfNeeded(key: key, items: entry.items)
-                }
-            }
-
-            if isExpanded {
-                Divider()
-
-                Button {
-                    addingRoutine = RoutineAddRequest(weekdays: pattern, section: entry.segment)
-                } label: {
-                    Label("Add item", systemImage: "plus")
-                        .font(.caption)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.horizontal, 12)
-                        .padding(.top, 10)
-                        .padding(.bottom, 2)
-                }
-                .buttonStyle(.plain)
-
-                if total == 0 {
-                    Text("No routines yet.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if !deadlineItems.isEmpty {
-                            VStack(spacing: 0) {
-                                ForEach(deadlineItems) { template in
-                                    routineDeadlineRow(template)
-                                    if template.id != deadlineItems.last?.id {
-                                        Divider().padding(.leading, 58)
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                        }
-                        if !pillItems.isEmpty {
-                            HFlow(itemSpacing: 6, rowSpacing: 6) {
-                                ForEach(pillItems) { template in
-                                    routinePill(template)
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.top, deadlineItems.isEmpty ? 10 : 6)
-                            .padding(.bottom, 10)
-                        } else {
-                            Spacer(minLength: 6)
-                        }
-                    }
-                }
-            }
-        }
-        .background { RoundedRectangle(cornerRadius: 14).fill(.background) }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(.separator, lineWidth: 0.5)
-        }
-        .overlay {
-            if dropTargetedSegmentKey == key {
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.accentColor, lineWidth: 2)
-            }
-        }
-        .dropDestination(for: String.self) { dropped, _ in
-            guard let uuidString = dropped.first else { return false }
-            return reassignSegment(uuidString: uuidString, to: entry.segment, pattern: pattern)
-        } isTargeted: { targeted in
-            dropTargetedSegmentKey = targeted ? key : nil
-        }
-        .animation(.easeInOut(duration: 0.15), value: dropTargetedSegmentKey == key)
-    }
-
-    private func segmentHeader(entry: SegmentGroup, total: Int, isExpanded: Bool, key: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Text(entry.segment?.displayName ?? "Open")
-                        .font(isExpanded ? .headline : .subheadline.bold())
-                    if let segment = entry.segment {
-                        Text("·")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                        Text(segment.timeRangeLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                if !isExpanded {
-                    if total == 0 {
-                        Text("No routines")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    } else if let summary = segmentSummaries[key] {
-                        Text(summary)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    } else if loadingSummarySegments.contains(key) {
-                        loadingDotsView
-                    } else {
-                        Text(quickSummary(for: entry))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            Spacer()
-            if total > 0 {
-                Text("\(total)")
-                    .font(.caption2.monospacedDigit().bold())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.secondary.opacity(0.15), in: Capsule())
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
-
-    private var loadingDotsView: some View {
-        Text("···")
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .phaseAnimator([1.0, 0.3]) { view, opacity in
-                view.opacity(opacity)
-            } animation: { _ in
-                .easeInOut(duration: 0.7)
-            }
     }
 
     /// A deterministic, always-available preview of a segment's routines — shown until (or instead
@@ -544,48 +322,9 @@ struct RoutineView: View {
         }
     }
     
-    @ViewBuilder
-    private func routineDeadlineRow(_ template: PlanItem) -> some View {
-        Button { itemToEdit = template } label: {
-            HStack(spacing: 10) {
-                if let deadline = template.deadline {
-                    Text(deadline, format: .dateTime.hour().minute())
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, alignment: .trailing)
-                }
-                Text(template.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 4) {
-                    if template.isFlagged {
-                        Image(systemName: "flag.fill").font(.caption2).foregroundStyle(.orange)
-                    }
-                    if !template.notes.isEmpty {
-                        Image(systemName: "note.text").font(.caption2).foregroundStyle(.tertiary)
-                    }
-                }
-            }
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button { itemToEdit = template } label: { Label("Edit", systemImage: "pencil") }
-            Divider()
-            Button("Delete", role: .destructive) { deleteTemplate(template) }
-        }
-        .draggable(template.uuid.uuidString)
-    }
-    
     // MARK: Data helpers
     
-    private struct SegmentGroup: Identifiable {
-        let segment: DaySection?
-        let items: [PlanItem]
-        var id: String { segment?.rawValue ?? "open" }
-    }
+    private typealias SegmentGroup = MaintenanceSegment
     
     private func sortedSegments(for pattern: Set<Locale.Weekday>) -> [SegmentGroup] {
         var grouped: [DaySection?: [PlanItem]] = [:]

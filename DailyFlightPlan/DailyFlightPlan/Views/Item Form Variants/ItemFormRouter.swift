@@ -32,6 +32,7 @@ struct ItemFormRouter: View {
         switch style {
         case .classic: classic
         case .boardingPass: ItemFormBoardingPass(mode: mode)
+        case .register: ItemFormRegister(mode: mode)
         }
     }
 

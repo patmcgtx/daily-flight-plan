@@ -65,14 +65,14 @@ enum CockpitStyle {
         }
     }
 
-    private static func rgb(_ r: Int, _ g: Int, _ b: Int) -> Color {
+    static func rgb(_ r: Int, _ g: Int, _ b: Int) -> Color {
         Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
 
     /// A `Color` that resolves to `light` or `dark` based on the active trait/appearance at
     /// render time, so call sites can use a plain `Color` constant without threading
     /// `colorScheme` through every view.
-    private static func adaptive(light: Color, dark: Color) -> Color {
+    static func adaptive(light: Color, dark: Color) -> Color {
         #if os(iOS)
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
@@ -84,5 +84,25 @@ enum CockpitStyle {
         #else
         light
         #endif
+    }
+}
+
+extension View {
+    /// The paper look's card chrome: flat surface, square black border and a hard offset shadow.
+    /// Mirrors what `CockpitSegmentCard` draws inline, for tabs (Maintenance) that share it.
+    func cockpitCard(
+        borderColor: Color = CockpitStyle.border,
+        lineWidth: CGFloat = 1.5,
+        shadow: Bool = true
+    ) -> some View {
+        self
+            .background { Rectangle().fill(CockpitStyle.surface) }
+            .clipShape(Rectangle())
+            .overlay { Rectangle().stroke(borderColor, lineWidth: lineWidth) }
+            .background {
+                if shadow {
+                    Rectangle().fill(CockpitStyle.shadow).offset(x: 3, y: 4)
+                }
+            }
     }
 }

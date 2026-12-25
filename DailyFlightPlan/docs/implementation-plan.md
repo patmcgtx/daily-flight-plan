@@ -863,7 +863,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   This keeps only that second part: one button, one text field, one `@Generable` call, no
   conversation, no tab, no streaming.
 
-### Phase 0.2.8 — Maintenance Refinements / paper treatment
+### ✅ Phase 0.2.8 — Maintenance Refinements / paper treatment
 - **Give `RoutineView` the "paper" treatment**: adopt `CockpitStyle`/patterns from `CockpitView`
   (Phase 0.2.4) so Maintenance matches the Cockpit tab's (and, once Phase 0.2.10 lands, Nav
   Log's) visual language, rather than being the only tab still on the old card style.
@@ -874,6 +874,37 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   only — the Mac drops the paper look (Phase 0.3.6).
 - **Show only segments that actually have a routine**:get rid of all those empty segments; it's a
   lot when combined with all the day combos.
+- *Done:* Maintenance uses the **Register (Paper)** design. A first pass (the Cockpit's paper
+  look drawn inline) read too much like the Cockpit tab and its nested rectangles were confusing
+  on device, so several alternatives were prototyped behind a Settings switch: Logbook, Placard,
+  Task Card, a Register layout taken from a Figma Make concept, and that Register layout redrawn
+  in the paper look. Register (Paper) won; the rest were deleted. It lives in
+  `Views/Maintenance/MaintenanceStyles.swift`, and `RoutineView` feeds it a
+  `MaintenanceCardContext` so the design only draws.
+  - *Look:* a flat paper hero ("Ground operations", routine/schedule counts, a highlighter
+    "New routine" button), a "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider, then coded schedule
+    cards (`MX-01 / STANDARD`, `MX-C01 / CUSTOM`) with weekday chips, segment bands and
+    full-width rows (mono time or "—", title, note line). IBM Plex Mono, `CockpitStyle` colors,
+    square borders with the hard offset shadow (the shared `cockpitCard()` modifier in
+    `CockpitStyle.swift`), highlighter-yellow for lit weekday chips and flagged routines (a swipe
+    behind the title, as in the Cockpit pills, not a flag icon). UPPERCASE option honored.
+  - *Behavior kept:* tap to edit, long-press Edit/Delete, drag between segments and schedules,
+    collapsing schedules and segments (collapsed segments show the AI/quick summary), and
+    custom-schedule delete.
+  - *Empty segments no longer render.* A schedule card's `+` goes straight to the new-routine
+    form (which has its own segment picker), so an empty segment isn't a drop target; an empty
+    schedule card only accepts a drop for the weekday pattern.
+  - *Per-platform choice:* `MaintenanceStyle.current` picks the design, with a `macOS` branch
+    ready for the dedicated Mac variation planned in Phase 0.3.6 (currently the same design).
+  - *Item form:* the same Figma concept also produced **Register (Figma)**, an item form
+    (`ItemFormRegister.swift`, Settings → Prototype → Item Form Style): coded header with a close
+    button, schedule presets plus Mon–Sun toggles for routines, time and day segment side by side
+    (a set time disables the segment picker), notes, and Delete / Save actions. Additions beyond
+    the mockup, since the model needs them: date (one-offs), flagged and contexts. Delete is
+    offered for routines and one-off items, not per-day occurrences, and a new routine can't be
+    saved with no days. It stays one of the item-form prototypes alongside Classic and
+    Boarding Pass until one is chosen.
+  - *Checked:* reviewed on device and approved.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
@@ -1616,6 +1647,19 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
     report sections' state moved into `CockpitPastDayReport`; "move to now" is now
     `DayViewModel.moveToNow(_:in:)`. No separate future-day view was needed, since the live
     layout already covers it (Up Next titled "Scheduled").
+- **Unify the Cockpit paper styling shared across tabs**: the Cockpit and Maintenance tabs share
+  `CockpitStyle` tokens, but a few treatments are re-stated by hand instead of shared, so they can
+  drift apart. A pure refactor with no visual change:
+  - *Card chrome*: `CockpitSegmentCard` draws the flat surface, square border and offset shadow
+    inline, which `.cockpitCard()` (in `CockpitStyle.swift`) already mirrors for Maintenance. Have
+    it use `.cockpitCard(borderColor:lineWidth:)`, and check whether `CockpitOpenCard`,
+    `CockpitFlightStatusCard` and `CockpitFocusView` (which also draw the surface and/or shadow
+    inline) can do the same.
+  - *Flagged-title highlighter*: the `inkOnHighlighter` text, 3 pt horizontal padding and
+    `highlighter.opacity(0.8)` background is copied in `CockpitPill` (pill and
+    `CockpitDeadlineRow`), `CockpitPastDayReport`, `RoutineView` (two routine rows) and the
+    Register (Paper) row in `MaintenanceStyles.swift`. Pull it into one shared view modifier that
+    takes the unflagged text color, since each site picks a different one.
 - Audit and fix architectural issues — too much logic in views that belongs in view models, or view
   model logic that belongs in services
 - Check and clean up file and class organization; update the architecture doc (the Cockpit
