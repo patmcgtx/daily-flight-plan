@@ -70,7 +70,7 @@ struct RoutineView: View {
                         ContextHeaderRow(
                             names: Array(service.selectedNames),
                             matchAll: service.filterMode == .matchAll,
-                            clearHint: "Shows every routine again"
+                            clearHint: "Removes the context filter only; search and Flagged Only stay on"
                         )
                     }
                     if isScheduleVisible(Self.everyDay) {
