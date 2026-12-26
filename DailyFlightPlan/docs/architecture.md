@@ -290,7 +290,7 @@ For SwiftData CRUD, views use `@Query` + `modelContext` directly.
   bars fully transparent — see the Cockpit tab's Liquid Glass note below for why this is explicit
   rather than left to the system's automatic heuristic
 
-Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showReminderItems`, `showRecurring` — labeled "Maintenance" in the View Options menu — `showEmptySegments`, `uppercaseText`) is saved to `@AppStorage`. The Cockpit's View Options and Categories icons fill/accent when any setting is non-default; Nav Log keeps its own isolate-style keys (e.g. `showCompletedOnly`).
+Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showReminderItems`, `showRecurring` — labeled "Maintenance" in the View Options menu — `showEmptySegments`, `uppercaseText`) is saved to `@AppStorage`. The Cockpit's View Options and Categories icons fill/accent when any setting is non-default; The Nav Log has its own View Options menu (`NavLogViewMenu`) with `navLogShowCompleted`/`Upcoming`/`Canceled`/`Routine` display toggles (all on by default), plus the isolating `showMissedOnly` filter.
 
 **Cockpit tab (`CockpitView.swift`) — current primary view:**
 - **Paper styling**: monospaced type (IBM Plex Mono, bundled in `Theming/Fonts/`), flat black
