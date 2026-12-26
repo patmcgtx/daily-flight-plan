@@ -793,34 +793,29 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     iCloud sync delivers it (recompute on the remote-change notification).
 
 ### Phase 0.2.7 - Import UX Refinements
-- **Import via the Share Sheet → Luggage** *(a new way into the existing import flow)*: share
-  text from another app (Things, Notes, Mail, Safari…) and it lands in a new **Luggage** inbox
-  in the app (working name; "Inbox" is the plain alternative). Sharing never creates plan items
-  by itself: the text just waits there until you open it and review it, the same
-  parse-and-review step as the paste import. Pairs with the duplicate detection below, since
-  re-importing from Things is the main source of dups.
-  - *Share extension target* (iOS, and a separate one for macOS) that accepts plain text
-    (`NSExtensionActivationRule`; consider URLs too). It only saves the text and confirms; it
-    does no parsing.
-  - *Luggage:* a list of pending shared snippets, each with its text, source app if known, and
-    the time it was shared. Open one to run Markdown Import's parse and review step on it
-    ("Add N" commits, and the snippet is then cleared); delete one to discard it. Pre-fills
-    the paste step's editor so the text can still be edited before "Parse".
-  - *Handoff:* the extension writes the snippet to an App Group container, and the app picks it
-    up on launch/foreground. Needs the App Group entitlement on both the app and the
-    extension; the SwiftData store stays in the app only. Whether Luggage should sync across
-    devices (so sharing on the iPhone can be reviewed on the Mac) decides whether it lives in
-    SwiftData/CloudKit as a small model or stays local in the App Group.
-  - *Discoverability:* a badge or count on the entry point when Luggage has unreviewed
-    snippets, like the missed-items indicator in Phase 0.2.9. Open question: where it lives (a
-    row in the More menu, a Cockpit banner, or a toolbar button).
-  - *Parsing stays in the app*, not the extension: extensions have tight memory limits and
-    Foundation Models may not be available in one. Falls back to the regex parser when
-    Foundation Models is unavailable.
-  - Open questions: do reviewed items land on today or on a date picked in the review step?
-    Do snippets expire?
-  - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
-    under Future Plans, "Siri & AI".
+**Shared Intake Review** *(added 2026-12-26)*: paste import, Luggage (Phase 0.2.17) and the
+missed-items review (Phase 0.2.9) are one idea with three sources: take a batch of candidate items
+and selectively commit them to a day, usually today. This phase builds the shared review step by
+extracting it from `MarkdownImportView` / `MarkdownImportViewModel`, and paste import is its first
+source.
+- **Candidates**: a source-agnostic model for one reviewable item: title, note, contexts, segment,
+  flag, target date, a possible-duplicate link, and the per-item choice. Each source only produces
+  candidates; the review list doesn't know where they came from.
+- **Sources differ in two places only**: how candidates are produced (text sources run the
+  parser, Foundation Models with the regex fallback; missed items are already structured
+  `PlanItem`s, so no parsing) and how they're committed (text sources *create* new items; missed
+  items *mutate* existing ones: pull forward sets the date, cancel cancels, leave does nothing).
+  So a source supplies its own per-item actions and its own commit.
+- **Everything below that touches the review list is shared**, so the missed-items review gets it
+  for free: notes, flag toggle, context and segment pickers (including the drag-and-drop views),
+  "set for all" bulk actions, duplicate flagging, and the target date. Batch operations should also
+  line up with Phase 0.2.16's select mode.
+- Build order: this phase first (the review UI mostly exists already), then Phase 0.2.9, then
+  Phase 0.2.17.
+
+- **Import via the Share Sheet → Luggage** *(moved to Phase 0.2.17 on 2026-12-26)*: shared
+  text becomes another source for the Intake Review above; the extension infrastructure is its
+  own phase.
 - **Flag dups on import**: This seems to be a common source of dups - re-importing items from
   Things. Let's flag those as possible dups and maybe even show the other item.
 - **Detect duplicates in import**: It's going to be fairly common for me to defer an item to the next
@@ -935,6 +930,13 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
       become a shared `CockpitStyle` constant.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
+**Built on Phase 0.2.7's Intake Review** *(2026-12-26)*: this phase is just the missed-items
+*source* for that shared review step: querying past pending items, the indicator, and the
+pull-forward / cancel / leave commit. The review list, target date, duplicate flagging and bulk
+actions come from 0.2.7, so don't build a second review UI here. Pulled-forward items should run
+through the same duplicate check, since re-importing an item that was already deferred is the same
+problem.
+
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
 entirely (see that phase's note). After a real-world gap in usage (app not opened for several days),
 spillover silently moved every pending item from every skipped day onto "today" in one shot, with no
@@ -1304,6 +1306,39 @@ long-press menu). *(Added 2026-12-26.)*
   against in-memory containers with `cloudKitDatabase: .none`), and tests in `DayViewModelTests`.
   Share the batch operations with Phase 0.2.9's missed-items review, which also acts on a chosen
   set of items.
+
+### Phase 0.2.17 — Share Sheet → Luggage
+*(Split out of Phase 0.2.7 on 2026-12-26.)* A third source for 0.2.7's shared Intake Review, and
+the heaviest one because of the extension target and App Group plumbing. Candidates come from
+shared text run through the same parser as paste import; review and commit are 0.2.7's.
+- **Import via the Share Sheet → Luggage** *(a new way into the existing import flow)*: share
+  text from another app (Things, Notes, Mail, Safari…) and it lands in a new **Luggage** inbox
+  in the app (working name; "Inbox" is the plain alternative). Sharing never creates plan items
+  by itself: the text just waits there until you open it and review it, the same
+  parse-and-review step as the paste import. Pairs with the duplicate detection below, since
+  re-importing from Things is the main source of dups.
+  - *Share extension target* (iOS, and a separate one for macOS) that accepts plain text
+    (`NSExtensionActivationRule`; consider URLs too). It only saves the text and confirms; it
+    does no parsing.
+  - *Luggage:* a list of pending shared snippets, each with its text, source app if known, and
+    the time it was shared. Open one to run Markdown Import's parse and review step on it
+    ("Add N" commits, and the snippet is then cleared); delete one to discard it. Pre-fills
+    the paste step's editor so the text can still be edited before "Parse".
+  - *Handoff:* the extension writes the snippet to an App Group container, and the app picks it
+    up on launch/foreground. Needs the App Group entitlement on both the app and the
+    extension; the SwiftData store stays in the app only. Whether Luggage should sync across
+    devices (so sharing on the iPhone can be reviewed on the Mac) decides whether it lives in
+    SwiftData/CloudKit as a small model or stays local in the App Group.
+  - *Discoverability:* a badge or count on the entry point when Luggage has unreviewed
+    snippets, like the missed-items indicator in Phase 0.2.9. Open question: where it lives (a
+    row in the More menu, a Cockpit banner, or a toolbar button).
+  - *Parsing stays in the app*, not the extension: extensions have tight memory limits and
+    Foundation Models may not be available in one. Falls back to the regex parser when
+    Foundation Models is unavailable.
+  - Open questions: do reviewed items land on today or on a date picked in the review step?
+    Do snippets expire?
+  - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
+    under Future Plans, "Siri & AI".
 
 ---
 
