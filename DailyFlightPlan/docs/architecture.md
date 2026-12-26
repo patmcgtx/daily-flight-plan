@@ -417,7 +417,7 @@ separately. Every design shares `ItemFormViewModel` (including `isRoutine`, `sho
 `formTitle` and the context/weekday toggles) and the `ItemFormSaveFlow` modifier, so only the
 presentation differs. Boarding Pass hides the recurring option for one-off items; it appears only
 for routines. The router is also the intended seam for a dedicated Mac planning form
-(Phase 0.3.6). The design history is in `docs/stories/item-form-prototyping.md`.
+(Phase 0.6.2). The design history is in `docs/stories/item-form-prototyping.md`.
 
 **Nav Log tab:** Embedded as a tab. Shows all plan items grouped by date with a filter bar and today indicator. Items are fully interactive in-place: checkbox completes, tap opens edit form, long-press shows Edit/Cancel context menu. Filters (flagged, done, category) are shared state via `@AppStorage`.
 
