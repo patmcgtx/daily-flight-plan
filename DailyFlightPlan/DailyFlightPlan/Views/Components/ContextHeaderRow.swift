@@ -11,7 +11,9 @@ struct ContextHeaderRow: View {
     /// Selected context names to echo after the label; empty shows just "Context".
     var names: [String] = []
     var matchAll: Bool = false
-    let clearHint: String
+    /// VoiceOver label for the clear button; defaults to Cockpit focus mode's wording.
+    var clearLabel: LocalizedStringKey = "Leave context focus"
+    let clearHint: LocalizedStringKey
 
     @Environment(\.categorySelectionService)
     private var categorySelectionService: CategorySelectionService?
@@ -46,7 +48,7 @@ struct ContextHeaderRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Leave context focus")
+            .accessibilityLabel(clearLabel)
             .accessibilityHint(clearHint)
         }
         .padding(.leading, 16)

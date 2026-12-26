@@ -70,6 +70,7 @@ struct RoutineView: View {
                         ContextHeaderRow(
                             names: Array(service.selectedNames),
                             matchAll: service.filterMode == .matchAll,
+                            clearLabel: "Clear context filter",
                             clearHint: "Removes the context filter only; search and Flagged Only stay on"
                         )
                     }
