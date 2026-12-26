@@ -245,7 +245,6 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.13 | Quick wins — evening boundary and flight name |
 | 0.2.14 | Focus menu and flagged focus mode |
 | 0.2.15 | Item form refresh — Boarding Pass prototype behind a Settings switch; Classic form kept |
-
 | 0.2.16 | Cockpit select mode and batch actions |
 | 0.2.17 | Share Sheet → Luggage via shared Intake Review |
 
