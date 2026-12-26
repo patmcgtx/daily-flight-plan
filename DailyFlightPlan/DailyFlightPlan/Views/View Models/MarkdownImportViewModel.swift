@@ -33,16 +33,16 @@ private struct ParsedTask {
 @Observable @MainActor
 final class MarkdownImportViewModel {
 
-    typealias ProposedItem = IntakeCandidate
-
-    /// The shared review state; paste import is its first source.
-    let review = IntakeReviewViewModel()
+    struct ProposedItem: Identifiable {
+        var id = UUID()
+        var title: String
+        var section: DaySection?
+        var isRecurring: Bool
+        var weekdays: [Locale.Weekday]
+    }
 
     var rawText: String = ""
-    var proposedItems: [ProposedItem] {
-        get { review.candidates }
-        set { review.candidates = newValue }
-    }
+    var proposedItems: [ProposedItem] = []
     var isParsing = false
     var isParsed = false
     var errorMessage: String? = nil
@@ -99,8 +99,6 @@ final class MarkdownImportViewModel {
 
     func reset() {
         proposedItems = []
-        review.selection = []
-        review.isSelecting = false
         isParsed = false
         errorMessage = nil
     }
@@ -111,23 +109,17 @@ final class MarkdownImportViewModel {
             if item.isRecurring && !item.weekdays.isEmpty {
                 let template = PlanItem(
                     title: item.title,
-                    notes: item.notes,
-                    isFlagged: item.isFlagged,
                     date: startOfDay,
                     daySection: item.section,
                     recurringWeekdays: item.weekdays,
-                    isTemplate: true,
-                    categories: item.categories
+                    isTemplate: true
                 )
                 context.insert(template)
             } else {
                 let planItem = PlanItem(
                     title: item.title,
-                    notes: item.notes,
-                    isFlagged: item.isFlagged,
                     date: startOfDay,
-                    daySection: item.section,
-                    categories: item.categories
+                    daySection: item.section
                 )
                 context.insert(planItem)
             }

@@ -86,17 +86,157 @@ struct MarkdownImportView: View {
 
     private var pasteView: some View {
         TextEditor(text: $viewModel.rawText)
-            .font(CockpitStyle.mono(.body))
-            .foregroundStyle(CockpitStyle.ink)
-            .scrollContentBackground(.hidden)
-            .padding(12)
-            .cockpitCard()
-            .padding()
-            .background { CockpitStyle.background.ignoresSafeArea() }
+            .font(.body.monospaced())
+            .padding(8)
     }
 
     private var reviewView: some View {
-        IntakeReviewView(review: viewModel.review, date: selectedDate) { viewModel.reset() }
+        List {
+            Section {   
+                ForEach($viewModel.proposedItems) { item in
+                    let itemID = item.wrappedValue.id
+                    ProposedItemRow(
+                        item: item,
+                        onDelete: { viewModel.proposedItems.removeAll { $0.id == itemID } }
+                    )
+                }
+                .onDelete { offsets in
+                    viewModel.proposedItems.remove(atOffsets: offsets)
+                }
+            } header: {
+                Text(
+                    "\(viewModel.proposedItems.count) item\(viewModel.proposedItems.count == 1 ? "" : "s") — "
+                    + selectedDate.formatted(.dateTime.weekday(.wide).month().day())
+                )
+            } footer: {
+                Button("← Back to text") { viewModel.reset() }
+                    .font(.footnote)
+            }
+        }
+    }
+}
+
+// MARK: - ProposedItemRow
+
+private struct ProposedItemRow: View {
+    @Binding var item: MarkdownImportViewModel.ProposedItem
+    let onDelete: () -> Void
+
+    private static let allWeekdays: [(Locale.Weekday, String)] = [
+        (.sunday, "Su"), (.monday, "M"), (.tuesday, "T"),
+        (.wednesday, "W"), (.thursday, "Th"), (.friday, "F"), (.saturday, "Sa")
+    ]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                TextField("Title", text: $item.title)
+                    .font(.body)
+
+                HStack(spacing: 6) {
+                    // Section menu
+                    Menu {
+                        Button { item.section = nil } label: {
+                            if item.section == nil {
+                                Label("Open", systemImage: "checkmark")
+                            } else {
+                                Text("Open")
+                            }
+                        }
+                        ForEach(DaySection.allCases) { section in
+                            Button { item.section = section } label: {
+                                if item.section == section {
+                                    Label(section.displayName, systemImage: "checkmark")
+                                } else {
+                                    Text(section.displayName)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(item.section?.displayName ?? "Open")
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 8, weight: .medium))
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Color.accentColor.opacity(0.12))
+                        .clipShape(Capsule())
+                    }
+
+                    // Routine toggle capsule
+                    Button {
+                        item.isRecurring.toggle()
+                        if item.isRecurring && item.weekdays.isEmpty {
+                            item.weekdays = Self.allWeekdays.map(\.0)
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "wrench")
+                            Text(item.isRecurring ? weekdayLabel : "Routine")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(item.isRecurring ? Color.accentColor : Color.secondary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(
+                            item.isRecurring ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.1),
+                            in: Capsule()
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                // Weekday circles (visible when recurring)
+                if item.isRecurring {
+                    HStack(spacing: 6) {
+                        ForEach(0..<Self.allWeekdays.count, id: \.self) { i in
+                            let (weekday, label) = Self.allWeekdays[i]
+                            let isOn = item.weekdays.contains(weekday)
+                            Button {
+                                if isOn {
+                                    item.weekdays.removeAll { $0 == weekday }
+                                } else {
+                                    item.weekdays.append(weekday)
+                                }
+                            } label: {
+                                Text(label)
+                                    .font(.caption.bold())
+                                    .frame(width: 36, height: 36)
+                                    .background(
+                                        isOn ? Color.accentColor : Color.secondary.opacity(0.15),
+                                        in: Circle()
+                                    )
+                                    .foregroundStyle(isOn ? .white : .primary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+
+            Button(action: onDelete) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+                    .font(.body)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+        }
+        .padding(.vertical, 2)
+        .animation(.easeInOut(duration: 0.2), value: item.isRecurring)
+    }
+
+    private var weekdayLabel: String {
+        let days = item.weekdays
+        if days.count == 7 { return "Every day" }
+        if days.count == 5 && !days.contains(.saturday) && !days.contains(.sunday) { return "Weekdays" }
+        if days.count == 2 && days.contains(.saturday) && days.contains(.sunday) { return "Weekends" }
+        if days.isEmpty { return "No days" }
+        return "\(days.count)×/wk"
     }
 }
 
