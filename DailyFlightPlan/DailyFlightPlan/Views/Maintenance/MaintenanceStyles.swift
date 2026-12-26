@@ -352,7 +352,9 @@ private struct RegisterPaperScheduleView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(CockpitStyle.background.opacity(0.35))
+                    // Same blue band as the Nav Log's day header (`NavLogDayCard`, on
+                    // navlog-paper-treatment).
+                    .background(CockpitStyle.routeBlue.opacity(0.18))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

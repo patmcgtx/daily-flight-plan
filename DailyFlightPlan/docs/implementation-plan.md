@@ -905,6 +905,22 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     saved with no days. It stays one of the item-form prototypes alongside Classic and
     Boarding Pass until one is chosen.
   - *Checked:* reviewed on device and approved.
+  - *Follow-up (filters and context):* Maintenance now narrows to what's applicable while a
+    filter is active.
+    - *Filtering hides empty schedules.* With search text, Flagged Only, or a context selected,
+      schedule cards with no matching routines are hidden (hero counts follow what's visible, and
+      a "No Results" state shows when nothing matches). With no filter every card still shows,
+      empty ones included, so their `+` stays reachable. The rules live in `RoutineFilter`
+      (`Views/View Models/RoutineFilter.swift`, unit-tested), which `RoutineView` calls.
+    - *Context selector.* The toolbar gains the Cockpit's `CategoriesToolbarButton`; selection is
+      shared with the other tabs through `CategorySelectionService`.
+    - *Context echo.* While a context is selected, a "Context · Health" row (match-any lists
+      "Home, Work", match-all "Home + Work") with a clear button sits above the cards. It's the
+      shared `ContextHeaderRow`, extracted from Cockpit focus mode's header, which now uses it
+      with no names since its cards already carry each context's name.
+    - *Segment bands.* Segment header bars use `routeBlue` at 0.18 opacity, the same blue as the
+      Nav Log day header on `navlog-paper-treatment`. Once both land, the duplicated value could
+      become a shared `CockpitStyle` constant.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed

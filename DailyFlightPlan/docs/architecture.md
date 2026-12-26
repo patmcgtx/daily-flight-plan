@@ -34,7 +34,8 @@ DailyFlightPlan/
     │                   CategoriesSelectFlow (category picker flow, adapted from MapsPlus),
     │                   CockpitViewMenu (View Options menu), CategoriesToolbarButton,
     │                   DatePickerButton, InlineSearchBar (SearchToggleButton/InlineSearchField),
-    │                   FilterToolbarButton
+    │                   FilterToolbarButton, ContextHeaderRow ("Context · names" row with a clear
+    │                   button; shared by Cockpit focus mode and Maintenance)
     │                   retired (previews or retired views only): DaySectionView, NowBarView,
     │                   DeadlineItemRow (all three used only inside DaySectionView),
     │                   ProgressRingView (used only by FlightPlanView)
@@ -47,7 +48,8 @@ DailyFlightPlan/
     ├── View Models/  — DayViewModel, DayViewModel+Agenda (Up Next / Passed / All Day /
     │                   Flight Report partitioning), ItemFormViewModel, CategoriesEditViewModel,
     │                   CategoriesSelectFlowViewModel, MarkdownImportViewModel (the import
-    │                   sheet's parsing and commit logic; unit tested)
+    │                   sheet's parsing and commit logic; unit tested), RoutineFilter (Maintenance's
+    │                   search/flagged/context filter and card-visibility rules; unit tested)
     ├── SettingsView.swift     — Developer settings sheet (opened from the Cockpit's More menu)
     ├── DayView.swift          — TabView host: manages shared state, fetches calendar/reminders, owns all sheets
     ├── CockpitView.swift    — Cockpit tab (struct CockpitView): primary day view, paper-plan styling;
@@ -87,7 +89,7 @@ own `#if DEBUG` file (`MockCalendarService.swift`, `MockRemindersService.swift`)
 | Area | Suites |
 |---|---|
 | Models & persistence | `DayTests`, `DaySectionTests`, `PlanItemTests`, `PlanItemFilteringTests`, `ModelContainersTests` |
-| View models | `DayViewModelTests`, `DayAgendaTests`, `ItemFormViewModelTests`, `CategoriesEditViewModelTests`, `CategoriesSelectFlowViewModelTests`, `MarkdownImportViewModelTests` |
+| View models | `DayViewModelTests`, `DayAgendaTests`, `ItemFormViewModelTests`, `CategoriesEditViewModelTests`, `CategoriesSelectFlowViewModelTests`, `MarkdownImportViewModelTests`, `RoutineFilterTests`, `ContextHeaderRowTests` |
 | Services | `CategorySelectionServiceTests` |
 | Markdown exporters | `RoutineMarkdownExporterTests`, `DayPlanMarkdownExporterTests` |
 

@@ -60,18 +60,40 @@ struct RoutineView: View {
                 VStack(alignment: .leading, spacing: maintenanceStyle.cardSpacing) {
                     if maintenanceStyle.hasHero {
                         MaintenanceRegisterPaperHero(
-                            routineCount: templates.count,
-                            scheduleCount: 3 + sortedCustomGroups.count,
+                            routineCount: filteredTemplates.count,
+                            scheduleCount: visibleScheduleCount,
                             onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
                         )
                         MaintenanceRegisterPaperDivider()
                     }
-                    scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
-                    scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false, code: "MX-02")
-                    scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false, code: "MX-03")
-                    
+                    if let service = categorySelectionService, service.hasSelectedCategories {
+                        ContextHeaderRow(
+                            names: Array(service.selectedNames),
+                            matchAll: service.filterMode == .matchAll,
+                            clearLabel: "Clear context filter",
+                            clearHint: "Removes the context filter only; search and Flagged Only stay on"
+                        )
+                    }
+                    if isScheduleVisible(Self.everyDay) {
+                        scheduleCard("Every Day", pattern: Self.everyDay, isDeletable: false, code: "MX-01")
+                    }
+                    if isScheduleVisible(Self.weekdays) {
+                        scheduleCard("Weekdays", pattern: Self.weekdays, isDeletable: false, code: "MX-02")
+                    }
+                    if isScheduleVisible(Self.weekends) {
+                        scheduleCard("Weekends", pattern: Self.weekends, isDeletable: false, code: "MX-03")
+                    }
+
+                    // Codes are numbered over all custom groups so they stay stable while filtering.
                     ForEach(Array(sortedCustomGroups.enumerated()), id: \.element.key) { index, group in
-                        scheduleCard(group.name, pattern: group.pattern, isDeletable: true, code: String(format: "MX-C%02d", index + 1))
+                        if isScheduleVisible(group.pattern) {
+                            scheduleCard(group.name, pattern: group.pattern, isDeletable: true, code: String(format: "MX-C%02d", index + 1))
+                        }
+                    }
+
+                    if isFiltering && visibleScheduleCount == 0 {
+                        ContentUnavailableView.search
+                            .padding(.top, 40)
                     }
                 }
                 .padding()
@@ -93,6 +115,9 @@ struct RoutineView: View {
                 }
                 ToolbarItem(placement: .trailingBar) {
                     FilterToolbarButton(activeTab: .routines)
+                }
+                ToolbarItem(placement: .trailingBar) {
+                    CategoriesToolbarButton()
                 }
                 ToolbarItem(placement: .trailingBar) {
                     Button {
@@ -363,10 +388,28 @@ struct RoutineView: View {
     /// everywhere templates are grouped for display. Drag/delete/rename actions still resolve
     /// against raw `templates` by UUID so they work regardless of the current filter.
     private var filteredTemplates: [PlanItem] {
-        let matched = templates
-            .matchingSearchText(searchText)
-            .filter { !showFlaggedOnly || $0.isFlagged }
+        let matched = routineFilter.apply(to: templates)
         return categorySelectionService?.filterItems(matched) ?? matched
+    }
+
+    /// Whether search, flagged-only, or a category selection is narrowing the list.
+    private var routineFilter: RoutineFilter {
+        RoutineFilter(
+            searchText: searchText,
+            showFlaggedOnly: showFlaggedOnly,
+            hasSelectedCategories: categorySelectionService?.hasSelectedCategories ?? false
+        )
+    }
+
+    private var isFiltering: Bool { routineFilter.isActive }
+
+    private func isScheduleVisible(_ pattern: Set<Locale.Weekday>) -> Bool {
+        routineFilter.isScheduleVisible(matchingCount: items(for: pattern).count)
+    }
+
+    private var visibleScheduleCount: Int {
+        let patterns = Self.presets + sortedCustomGroups.map(\.pattern)
+        return patterns.filter(isScheduleVisible).count
     }
 
     /// Raw (unfiltered) templates for a weekday pattern — used by destructive section-level
