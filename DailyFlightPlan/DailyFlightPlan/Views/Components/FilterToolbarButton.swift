@@ -31,9 +31,6 @@ struct FilterToolbarButton: View {
     @AppStorage(AppStorageKeys.showReminderItems.rawValue)
     private var showReminderItems: Bool = true
 
-    @AppStorage(AppStorageKeys.showCompletedOnly.rawValue)
-    private var showCompletedOnly: Bool = false
-
     @AppStorage(AppStorageKeys.showMissedOnly.rawValue)
     private var showMissedOnly: Bool = false
 
@@ -47,7 +44,7 @@ struct FilterToolbarButton: View {
             return isGeneralFilterActive || showCompleted || !showRecurring
                 || !showCalendarEvents || !showReminderItems
         case .timeline:
-            return isGeneralFilterActive || showCompletedOnly || showMissedOnly
+            return isGeneralFilterActive || showMissedOnly
         case .routines, .cockpit:
             return isGeneralFilterActive
         }
