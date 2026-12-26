@@ -27,7 +27,7 @@ Daily Flight Plan is about execution, not planning. It's a lightweight layer on 
 - **Context on your terms.** Calendar events and Reminders appear inline for full context, but can be toggled off instantly when you need to narrow your focus to just your own plan.
 - **Finishing feels good.** Progress is always visible; completing your plan feels like landing the plane.
 
-**Version 1.0 target:** Core features complete, with full fit/finish, accessibility, and beta testing done. The 0.x series builds toward it: core functionality (0.1), UX polish (0.2), and settings + device expansion (0.3). Watch, Siri, widgets, and an in-app purchases proof of concept come later (Future Plans).
+**Version 1.0 target:** Core features complete and polished, with a performance audit and beta testing done. The 0.x series builds toward it: core functionality (0.1), UX refinements (0.2), rich item content (0.3), notifications (0.4), settings and menu cleanup (0.5), device specialization (0.6), sharing and export (0.7), UX audit and polish (0.8), and tech debt (0.9). Watch, Siri, widgets, and an in-app purchases proof of concept come later (Future Plans).
 
 ## From idea to app
 
@@ -159,7 +159,7 @@ Combines one-off and recurring tasks, organized into six time-of-day segments (F
 
 **On the Mac:** the same SwiftUI app runs natively on macOS, syncing with the iPhone over iCloud
 (plan on the Mac, execute on the iPhone). It currently shares the iPhone's layout; a
-Mac-specific planning design is planned (Phase 0.3.6). Keyboard shortcuts: `Cmd+1` Cockpit ·
+Mac-specific planning design is planned (Phase 0.6.2). Keyboard shortcuts: `Cmd+1` Cockpit ·
 `Cmd+2` Maintenance · `Cmd+3` Nav Log · `Cmd+F` search (Cockpit)
 
 **Shared across tabs:**
@@ -245,29 +245,33 @@ Version 0.1 (Phases 0.1.1–0.1.22) is feature-complete — core functionality i
 | 0.2.13 | Quick wins — evening boundary and flight name |
 | 0.2.14 | Focus menu and flagged focus mode |
 | 0.2.15 | Item form refresh — Boarding Pass prototype behind a Settings switch; Classic form kept |
+| 0.2.16 | Cockpit select mode and batch actions |
+| 0.2.17 | Share Sheet → Luggage via shared Intake Review |
 
-**Version 0.3** expands device support and adds missing features:
-
-| Phase | Description |
-|-------|-------------|
-| 0.3.1 | Settings (calendar/reminders selection, segment boundaries) |
-| 0.3.2 | Rich item content (web links, photo attachments) |
-| 0.3.3 | iPad support (adaptive layout, Stage Manager, keyboard nav) |
-| 0.3.4 | Sharing & export (Markdown export shipped ahead of schedule; Routine Markdown import and wider share scope still open) |
-| 0.3.5 | Projects support (spike — does this replace or complement categories?) |
-| 0.3.6 | Mac as the planning app — menu commands and shortcuts, then a native Mac planning layout |
-
-**Version 1.0** is the core-features-complete milestone:
+**Versions 0.3–0.7** add the remaining features:
 
 | Phase | Description |
 |-------|-------------|
-| 1.0.1 | Full-app UX audit |
-| 1.0.2 | Fit and finish (accessibility, haptics, celebration, localization, iCloud status, compact past days) |
-| 1.0.3 | Performance & stability audit (startup, tap and animation latency, Instruments) |
-| 1.0.4 | Tech debt (model split, `CockpitView` split, dead-code removal, renames, view and UI tests) — start with the structural items |
-| 1.0.5 | Beta testing (after CloudKit schema initialization) |
+| 0.3.1 | Rich item content (web links, photo attachments) |
+| 0.4.1 | Local notifications (deadline alerts, passed-items badge) |
+| 0.5.1 | Settings (calendar/reminders selection) |
+| 0.5.2 | Menu cleanup |
+| 0.6.1 | iPad support (adaptive layout, Stage Manager, keyboard nav) |
+| 0.6.2 | Mac as the planning app — menu commands and shortcuts, then a native Mac planning layout |
+| 0.6.3 | iPhone Duo (foldable) support |
+| 0.7.1 | Sharing & export (Markdown export shipped ahead of schedule; Routine Markdown import and wider share scope still open) |
 
-See [`docs/implementation-plan.md`](DailyFlightPlan/docs/implementation-plan.md) for full details including Future Plans (Siri, Widgets, Apple Watch, In-App Purchases POC).
+**Versions 0.8–1.0** prepare for launch:
+
+| Phase | Description |
+|-------|-------------|
+| 0.8.1 | Full-app UX audit |
+| 0.8.2 | Fit and finish (accessibility, haptics, celebration, localization, iCloud status, compact past days) |
+| 0.9.1 | Tech debt (model split, `CockpitView` split, dead-code removal, renames, view and UI tests) — start with the structural items |
+| 1.0.1 | Performance & stability audit (startup, tap and animation latency, Instruments) |
+| 1.0.2 | Beta testing (after CloudKit schema initialization) |
+
+See [`docs/implementation-plan.md`](DailyFlightPlan/docs/implementation-plan.md) for full details including Future Plans (custom day segments, projects, Siri, Widgets, Apple Watch, In-App Purchases POC).
 
 ## Building
 

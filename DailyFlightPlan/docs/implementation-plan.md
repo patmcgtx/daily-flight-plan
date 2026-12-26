@@ -12,8 +12,8 @@ Phase 0.2.12 on; code and earlier phase entries still say "category".
 
 All 22 phases complete. Core features are working: daily plan view with swipe navigation, recurring
 habits/routines, Calendar and Reminders integration, iCloud sync, Markdown import (Foundation
-Models), Mac support. Not yet polished for public release — see Version 1.0 (Phases 1.0.1–1.0.5) for
-fit/finish, accessibility, and beta testing.
+Models), Mac support. Not yet polished for public release — see Versions 0.3–1.0 for rich
+content, notifications, settings, device work, UX polish, tech debt, and beta testing.
 
 ### ✅ Phase 0.1.1 — Skeleton + Models
 - Set up folder structure mirroring MapsPlus
@@ -86,7 +86,7 @@ fit/finish, accessibility, and beta testing.
   `calshow:` URL
 - Calendar events rendered in each `DaySectionView` (below deadline rows) via
   `calendarEventsForSection(_:from:)` on `DayViewModel`
-- Calendar selection UI deferred to Phase 0.3.1 (Settings); all calendars shown by default
+- Calendar selection UI deferred to Phase 0.5.1 (Settings); all calendars shown by default
 
 ### ✅ Phase 0.1.8 — Reminders Integration
 - `RemindersService` protocol + `EventKitRemindersService` live implementation (separate
@@ -104,7 +104,7 @@ fit/finish, accessibility, and beta testing.
   change
 - **Skipped**: two-way completion sync (marking done/deferred writing back to `EKReminder`) —
   decided against, not needed
-- **Deferred**: reminder list selection UI — moved to Phase 0.3.1 (Settings)
+- **Deferred**: reminder list selection UI — moved to Phase 0.5.1 (Settings)
 
 ### ✅ Phase 0.1.9 — Workflow Refinements
 - **Spillover** *(removed in Phase 0.2.9 — see note there)*: On app launch (and at midnight if the
@@ -141,7 +141,7 @@ fit/finish, accessibility, and beta testing.
   default). When toggled off, events/reminders are hidden from all sections, Past, Missed, and Open.
 - Renamed "Any Time" → "Open" (works for today and all other dates)
 - Remaining visual refinements (Calendar/Reminders row treatment, recurring item layout) handled by
-  the Paper Plan view (Phase 0.2.4) and Phase 1.0.1
+  the Paper Plan view (Phase 0.2.4) and Phase 0.8.1
 
 ### ✅ Phase 0.1.11 — Timeline View
 - `TimelineView.swift` — plan items only (no Calendar events, no Reminders)
@@ -323,7 +323,7 @@ workflow.*
   `TimelineView`
 - **Deferred**: keyboard shortcuts, VoiceOver testing — deferred until post-iCloud sync when the
   Mac workflow can be exercised end-to-end (menu bar integration and window minimum size moved to
-  Phase 1.0.1 — Full-App UX Audit)
+  Phase 0.8.1 — Full-App UX Audit)
 
 
 ### ✅ Phase 0.1.19 — UX and Usability Sprint
@@ -482,9 +482,8 @@ Maintenance, Nav Log), but a few small new capabilities rode along because they 
 tied to the refinement work to wait for a dedicated feature phase:
 - Phase 0.2.5: the past-day Flight Report, all-day Calendar events, and the persisted day
   intention/flight name (`Day` model)
-- Phase 0.2.6: local notifications for deadline items (the largest of these; it depends on
-  Phase 0.3.7's custom segment schedules for exact timing, so it can be deferred to the
-  start of Version 0.3 if it gets squeezed)
+- ~~Phase 0.2.6: local notifications for deadline items~~ — moved to Phase 0.4.1 on 2026-12-26
+  (it will use the default segment boundaries; Custom Day Segments & Schedules is in Future Plans)
 - Phase 0.2.7: single-item AI quick-add (on-device Foundation Models), grouped with import
   refinements — see that bullet for why it doesn't repeat Phase 0.2.2's removal
 - Phase 0.2.9: the missed-items review flow that replaces automatic spillover
@@ -526,7 +525,7 @@ tied to the refinement work to wait for a dedicated feature phase:
   (each showing its own "No routines yet." + Add item when empty), so every segment is a drop target
   from the start
 - **Note**: the open-ended "UX audit and fix" item originally tracked here was folded into a
-  holistic full-app UX pass — see Phase 1.0.1 under Version 1.0
+  holistic full-app UX pass — see Phase 0.8.1 under Version 0.8
 
 ### ✅ Phase 0.2.2 — Remove Comm Tab
 Superseded by this decision all the open refinement items originally listed here (terminal-style
@@ -540,7 +539,7 @@ disclaimer) — none apply to a feature that no longer exists.
 - Removed the `Comm` tab and its `AppTab.chat` case from `DayView`; dropped the macOS `Cmd+4`
   keyboard shortcut along with it
 - **Note**: the "UX audit" item originally tracked here was folded into a holistic full-app UX
-  pass — see Phase 1.0.1 under Version 1.0, which has also had its Comm-specific bullet
+  pass — see Phase 0.8.1 under Version 0.8, which has also had its Comm-specific bullet
   removed now that the tab is gone
 
 ### ✅ Phase 0.2.3 — Global Filter Sheet + Category Management
@@ -631,7 +630,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   - **Up Next**: every timed entry that isn't over, in one list. Sources: Calendar events,
     Reminders with a time, and plan items with a time (deadline items). Sorted by time; each
     source keeps its existing row style (see the Calendar/Reminders visual-treatment bullet
-    in Phase 1.0.1). The next upcoming item gets a highlighter bar and a countdown ("in 42 min");
+    in Phase 0.8.1). The next upcoming item gets a highlighter bar and a countdown ("in 42 min");
     the
     rest are compact rows beneath it. Drawn directly on the page background — no card, border,
     shadow or header fill — so it doesn't look like a day segment. The header collapses and
@@ -760,7 +759,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
 - **✅ Clean up filtering**: The filtering needs some UX updates
 - **✅ Day intention note**: a short freeform text field on the Day view for what the user wants to
   get out of the day — consolidates the "Day note area" and "Today's Destination" ideas previously
-  tracked separately under Phase 1.0.2 (now cross-referenced there, not duplicated); pulled
+  tracked separately under Phase 0.8.2 (now cross-referenced there, not duplicated); pulled
   forward here since it's a small, self-contained addition.
   - *Done (persisted; see [day-model-plan.md](plans/day-model-plan.md)):* the Flight Status
     card has a tap-to-edit flight name (inline `TextField` in the "FLIGHT" caption, pre-filled
@@ -772,61 +771,39 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     ("Flight:" / "Destination:"). Settings' "delete items" leaves `Day` rows alone, since its
     alert doesn't mention them.
 
-### Phase 0.2.6 — Local Notifications
-- Request notification permission on first use of a deadline item
-- Schedule a `UNUserNotificationCenter` notification when a deadline item is saved
-- Cancel/reschedule notifications when item is edited, completed, canceled, or deferred
-- Notification times respect custom day section boundaries from Phase 0.3.7 (segment schedules),
-  once that ships
-- **App icon badge for passed items**: the badge shows how many of today's items are in Passed
-  (Phase 0.2.5's definition: open plan items past their deadline or whose segment has ended), so
-  you can see what slipped without opening the app.
-  - Needs badge permission (`UNAuthorizationOptions.badge`); ask alongside the notification
-    permission above. Set with `UNUserNotificationCenter.setBadgeCount(_:)`.
-  - The count changes as time passes, not just when the app is open: an item becomes passed at its
-    deadline or when its segment ends. Plan for updating it then — e.g. schedule silent local
-    notifications that carry the new badge count at each of today's transition times, and
-    recompute on every save, on launch/foreground, and at midnight (when it resets to 0).
-  - Open questions: count Reminders past their due time too, or plan items only? Include
-    Maintenance items? Should there be a setting to turn the badge off (Phase 0.3.1)?
-  - Keep it in sync across devices: a completion on the Mac should clear the iPhone's badge once
-    iCloud sync delivers it (recompute on the remote-change notification).
-
 ### Phase 0.2.7 - Import UX Refinements
-- **Import via the Share Sheet → Luggage** *(a new way into the existing import flow)*: share
-  text from another app (Things, Notes, Mail, Safari…) and it lands in a new **Luggage** inbox
-  in the app (working name; "Inbox" is the plain alternative). Sharing never creates plan items
-  by itself: the text just waits there until you open it and review it, the same
-  parse-and-review step as the paste import. Pairs with the duplicate detection below, since
-  re-importing from Things is the main source of dups.
-  - *Share extension target* (iOS, and a separate one for macOS) that accepts plain text
-    (`NSExtensionActivationRule`; consider URLs too). It only saves the text and confirms; it
-    does no parsing.
-  - *Luggage:* a list of pending shared snippets, each with its text, source app if known, and
-    the time it was shared. Open one to run Markdown Import's parse and review step on it
-    ("Add N" commits, and the snippet is then cleared); delete one to discard it. Pre-fills
-    the paste step's editor so the text can still be edited before "Parse".
-  - *Handoff:* the extension writes the snippet to an App Group container, and the app picks it
-    up on launch/foreground. Needs the App Group entitlement on both the app and the
-    extension; the SwiftData store stays in the app only. Whether Luggage should sync across
-    devices (so sharing on the iPhone can be reviewed on the Mac) decides whether it lives in
-    SwiftData/CloudKit as a small model or stays local in the App Group.
-  - *Discoverability:* a badge or count on the entry point when Luggage has unreviewed
-    snippets, like the missed-items indicator in Phase 0.2.9. Open question: where it lives (a
-    row in the More menu, a Cockpit banner, or a toolbar button).
-  - *Parsing stays in the app*, not the extension: extensions have tight memory limits and
-    Foundation Models may not be available in one. Falls back to the regex parser when
-    Foundation Models is unavailable.
-  - Open questions: do reviewed items land on today or on a date picked in the review step?
-    Do snippets expire?
-  - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
-    under Future Plans, "Siri & AI".
+**Shared Intake Review** *(added 2026-12-26)*: paste import, Luggage (Phase 0.2.17) and the
+missed-items review (Phase 0.2.9) are one idea with three sources: take a batch of candidate items
+and selectively commit them to a day, usually today. This phase builds the shared review step by
+extracting it from `MarkdownImportView` / `MarkdownImportViewModel`, and paste import is its first
+source.
+- **Candidates**: a source-agnostic model for one reviewable item: title, note, contexts, segment,
+  flag, target date, a possible-duplicate link, and the per-item choice. Each source only produces
+  candidates; the review list doesn't know where they came from.
+- **Sources differ in two places only**: how candidates are produced (text sources run the
+  parser, Foundation Models with the regex fallback; missed items are already structured
+  `PlanItem`s, so no parsing) and how they're committed (text sources *create* new items; missed
+  items *mutate* existing ones: pull forward sets the date, cancel cancels, leave does nothing).
+  So a source supplies its own per-item actions and its own commit.
+- **Everything below that touches the review list is shared**, so the missed-items review gets it
+  for free: notes, flag toggle, context and segment pickers (including the drag-and-drop views),
+  "set for all" bulk actions, duplicate flagging, and the target date. Batch operations should also
+  line up with Phase 0.2.16's select mode.
+- Build order: this phase first (the review UI mostly exists already), then Phase 0.2.9, then
+  Phase 0.2.17.
+
+- **Import via the Share Sheet → Luggage** *(moved to Phase 0.2.17 on 2026-12-26)*: shared
+  text becomes another source for the Intake Review above; the extension infrastructure is its
+  own phase.
 - **Flag dups on import**: This seems to be a common source of dups - re-importing items from
   Things. Let's flag those as possible dups and maybe even show the other item.
 - **Detect duplicates in import**: It's going to be fairly common for me to defer an item to the next
   day and then also import that same item the next day via Things. Flag/detect the resulting dup.
 - **Allow for notes in import**: Maybe you want to manually add a note, or pull one from the
   markdown
+  - *Manual* *(added 2026-12-26)*: add or edit a note per item in the review list, without
+    leaving the import (e.g. an expandable "Add note" field on each row), so notes don't have to
+    be filled in afterward from the item form.
 - **Add a flag toggle on import**: The import can't automatically know if this item should be
   flagged, but make it easy.
 - **Add context on import** *(UI term "Context"; see Phase 0.2.12)*: allow tagging items with
@@ -839,15 +816,24 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     editable chips in the review list, so the user confirms or fixes them before "Add N". When
     Foundation Models is unavailable, the fallback parser leaves contexts empty (manual only).
   - Open question: should the model ever *propose* a new context, or only pick existing ones?
+  - *Drag and drop* *(added 2026-12-26)*: ideally a dedicated context-assignment view, not just
+    per-row menus. The user's contexts show as a tray of capsules; drag a capsule onto an item
+    (or several selected items) to tag it. Provide a menu alternative for accessibility, as with
+    segments below. Open: how it fits alongside the per-item chip menu and "set for all" (likely
+    a complement for speed on large imports).
 - **Import Calendar events as a plan item**: long-press a `CalendarEventRow` to import it as a
   `PlanItem`, the same way Reminders already can (see "Import Reminder as PlanItem" in Phase 0.1.14)
   — a Calendar event is read-only, so this turns it into something that can be checked off.
 - **Remove 'routine' options from import**: Routine import should be its own flow rather than
   cluttering a normal day import. **Sequencing:** that flow is the "Routine Markdown import" in
-  Phase 0.3.4, so don't strip routine handling from `MarkdownImportView` until it exists (or build
+  Phase 0.7.1, so don't strip routine handling from `MarkdownImportView` until it exists (or build
   the two together) — otherwise there is no way to import routines at all in between.
 - **Easier way to handle day segments**: Show segments in the import view and allow dragging and
   dropping; provide a menu alternative for accessibility.
+  - *Special drag-and-drop view* *(added 2026-12-26)*: a dedicated segment-assignment view
+    for import, with the day's segments as drop targets (Morning, Midday, …) and the parsed items
+    dragged into them, rather than a per-row picker. Shares its drag-and-drop plumbing with the
+    context tray above, and should reuse the Cockpit's segment drop handling where possible.
 - **Allow editing like a _normal_ list**: Support swipe-to-delete, animated deletions, and dragging
   items between segments.
 - **Single-item AI quick-add** *(the one new-capability exception to this version's scope — see
@@ -871,7 +857,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   still open. **Sequencing:** do this together with Nav Log's paper treatment in Phase 0.2.10 —
   factor the shared styling components (cards, headers, rows) out of `CockpitView` once and apply
   them to both tabs, rather than restyling each separately and reconciling afterward. iOS/iPad
-  only — the Mac drops the paper look (Phase 0.3.6).
+  only — the Mac drops the paper look (Phase 0.6.2).
 - **Show only segments that actually have a routine**:get rid of all those empty segments; it's a
   lot when combined with all the day combos.
 - *Done:* Maintenance uses the **Register (Paper)** design. A first pass (the Cockpit's paper
@@ -895,7 +881,7 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     form (which has its own segment picker), so an empty segment isn't a drop target; an empty
     schedule card only accepts a drop for the weekday pattern.
   - *Per-platform choice:* `MaintenanceStyle.current` picks the design, with a `macOS` branch
-    ready for the dedicated Mac variation planned in Phase 0.3.6 (currently the same design).
+    ready for the dedicated Mac variation planned in Phase 0.6.2 (currently the same design).
   - *Item form:* the same Figma concept also produced **Register (Figma)**, an item form
     (`ItemFormRegister.swift`, Settings → Prototype → Item Form Style): coded header with a close
     button, schedule presets plus Mon–Sun toggles for routines, time and day segment side by side
@@ -923,6 +909,13 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
       become a shared `CockpitStyle` constant.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
+**Built on Phase 0.2.7's Intake Review** *(2026-12-26)*: this phase is just the missed-items
+*source* for that shared review step: querying past pending items, the indicator, and the
+pull-forward / cancel / leave commit. The review list, target date, duplicate flagging and bulk
+actions come from 0.2.7, so don't build a second review UI here. Pulled-forward items should run
+through the same duplicate check, since re-importing an item that was already deferred is the same
+problem.
+
 **Note**: this phase replaces the automatic "Spillover" behavior from Phase 0.1.9, which was removed
 entirely (see that phase's note). After a real-world gap in usage (app not opened for several days),
 spillover silently moved every pending item from every skipped day onto "today" in one shot, with no
@@ -945,7 +938,7 @@ same date at once). Every day should now start fresh by default; nothing moves a
 - Consider whether this should also run automatically prompt-on-launch after a detected gap (e.g.
   "You were away N days — review N missed items?") vs. purely user-initiated via a toolbar button
 
-### Phase 0.2.10 — Nav Log Refinements
+### ✅ Phase 0.2.10 — Nav Log Refinements
 - **✅ The Nav Log should show *all* days, past, present, and future** — a time machine of sorts;
   starts on today (`ScrollViewReader` scrolls to today's section on appear)
 - **✅ Past days show a history of what was completed (and canceled)** — all non-template items,
@@ -1027,7 +1020,8 @@ same date at once). Every day should now start fresh by default; nothing moves a
   search performance and memory use no longer scale with total item count as the database grows over
   years of use. Verified at runtime (not just compile-time) that the predicate translates correctly
   and both matching and non-matching queries behave as expected.
-- Editing on today/future items with swipe gestures (cancel, defer, flag, delete)
+- *Moved to Phase 0.8.1 (2026-12-26):* editing on today/future items with swipe gestures
+  (cancel, defer, flag, delete)
 - **✅ Land on *today* + scroll to today**: already covered by the existing `ScrollViewReader`
   auto-scroll-on-appear and a "Go to Today" button — confirmed during catch-up planning that no new
   code was needed here, just closing out the line item. (The button now lives in the Nav Log's
@@ -1069,6 +1063,8 @@ same date at once). Every day should now start fresh by default; nothing moves a
   - Covered by `NavLogSegmentTests`. Not yet checked on device (Xcode previews of the app crash
     in the Cockpit on launch, unrelated to this change). **Still open in this phase:** swipe
     gestures on today/future items (see above) — dropped for now since cards aren't a `List`.
+  - *Closed 2026-12-26:* the remaining items (swipe gestures, the on-device scroll-jump check, and
+    the future-day recurring preview) moved to the Nav Log bullet in Phase 0.8.1.
 
 ### ✅ Phase 0.2.11 — Cockpit Compaction
 Small, self-contained, and it's friction on the screen used most every day, so it goes ahead of
@@ -1099,8 +1095,8 @@ the larger open 0.2 phases (0.2.6–0.2.10) despite the higher number.
   (down from about 44 pt), but its tap area reaches up into the page's 16 pt gap above
   (`ExtendedHitArea`, a `contentShape`), so it's still a 44 pt touch target. VoiceOver reads the
   title, countdown and entry count.
-- **Moved out** *(2026-12-13)*: splitting `CockpitView` into per-mode views went to Phase 1.0.4
-  (Tech Debt), and compacting the past-day Flight Report went to Phase 1.0.2 (Fit and Finish).
+- **Moved out** *(2026-12-13)*: splitting `CockpitView` into per-mode views went to Phase 0.9.1
+  (Tech Debt), and compacting the past-day Flight Report went to Phase 0.8.2 (Fit and Finish).
 
 ### ✅ Phase 0.2.12 — Category Focus Mode
 Turn category selection into a "focus mode": pick "Laptop", "Home" or "Out and About" and see
@@ -1135,7 +1131,7 @@ everything you can do in that context right now, whatever the time of day. Open 
 - **Rename "Categories" to "Context" in the UI**: "Context" (GTD's term for where or with what you
   can do a task) everywhere the user sees it: the toolbar button, the selection and edit screens,
   the item form, filter sheets, and the docs' user-facing descriptions. Code type names
-  (`Category`, `CategoriesSelectFlow`, …) stay for now; renaming them is in Phase 1.0.4 (Tech
+  (`Category`, `CategoriesSelectFlow`, …) stay for now; renaming them is in Phase 0.9.1 (Tech
   Debt), as with the tab renames (see the Naming note at the top of this plan).
 
 - **Implementation notes** *(2026-12-13)*: `focusView` in `CockpitView`, backed by
@@ -1165,8 +1161,8 @@ ahead of the larger open 0.2 phases.
   boundary cases in `DaySectionTests`.
   - No data migration: a deadline item's home segment is derived from its time, so one set for
     9:30 PM simply moves from Evening to Bedtime. Items with an explicit `daySection` keep it.
-  - Hard-coded for now; Phase 0.3.7 makes the boundaries user-editable and replaces these
-    constants with a default schedule.
+  - Hard-coded for now; Custom Day Segments & Schedules (Future Plans) would make the boundaries
+    user-editable and replace these constants with a default schedule.
   - The Android port is a one-time proof of concept and isn't maintained, so it keeps the old
     boundaries.
 - **Default flight name is the three-letter weekday plus the date, `<WEEKDAY> YYYYMMDD`**
@@ -1208,6 +1204,17 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
   - Because a `Menu` suits a short list better than the old popover but contexts can be many,
     check whether it stays a `Menu` or becomes a small popover list; either way keep it
     one-tap and keyboard/VoiceOver reachable.
+  - **"No context" option** *(added 2026-12-26)*: a selectable entry that focuses on plan items
+    with no context at all, so uncategorized items are reachable like any context (today they
+    only appear in the segmented day). It gets its own card ("NO CONTEXT · 2 OF 4 DONE") and
+    follows the same flat-list rules as Phase 0.2.12.
+    - Open: is it exclusive (like Flagged) or combinable with real contexts? In match-all mode it
+      can't combine with a real context (an item can't be both), so it likely needs to be
+      exclusive or ignored there.
+    - Open: do the Nav Log and Maintenance filter sheets' context filters get the same entry?
+      Probably yes, for consistency, but they're separate selections (Phase 0.2.12).
+    - Touches `CategorySelectionService` (selection needs a "no context" sentinel that isn't a
+      `Category`), `DayViewModel.focusSections(...)` and its tests in `DayAgendaTests`.
 - **View Options menu** (`CockpitViewMenu`): keeps *what you see*: Completed, Maintenance,
   Calendar Events, Reminders, Empty Segments and UPPERCASE. "Flagged Only" leaves it. It stays a
   separate control next to Focus, so the trailing toolbar is Focus and View.
@@ -1229,7 +1236,7 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
   and a decorative barcode. The flag is an "URGENT" toggle in the header; a flagged title gets the
   highlighter. The "Open" segment reads "Any time" in this form only.
 - **Kept for now**: the original `ItemForm` (Classic, still the default) and the
-  "Item Form Style" picker in Settings (Prototype section), so the Mac can get its own variant (Phase 0.3.6) and
+  "Item Form Style" picker in Settings (Prototype section), so the Mac can get its own variant (Phase 0.6.2) and
   Boarding Pass can be compared in hand.
 - **`ItemFormRouter`**: the single entry point every call site presents (DayView, CockpitView,
   CardDeckView, TimelineView, FlightPlanView, RoutineView). It reads the `itemFormStyle`
@@ -1248,43 +1255,80 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
   - IBM Plex Mono appeared as a sans-serif on one phone; looks like a font-loading issue that
     also affects the Cockpit. Not investigated.
 
+### Phase 0.2.16 — Cockpit Select Mode & Batch Actions
+A "select" mode on the Cockpit so several items can be acted on at once, instead of long-pressing
+each pill in turn (today's cancel / defer / complete are one item at a time; see Phase 0.1.14's
+long-press menu). *(Added 2026-12-26.)*
+- **Entering and leaving**: a "Select" entry in the Cockpit toolbar (likely the View menu or its
+  own button; decide with Phase 0.2.14's Focus menu in mind, since the trailing toolbar is getting
+  full). While active, the pills show a selection control, tapping a pill toggles it instead of
+  opening the item form, and a "Done" button exits and clears the selection. Works in the
+  segmented day and in focus mode (Phase 0.2.12), since both list plan items.
+- **Selectable items**: the selected day's plan items only. Calendar events and Reminders aren't
+  selectable (read-only / owned elsewhere). Recurring instances are selectable, but "Defer to
+  Tomorrow" is skipped for them, as in Phase 0.1.14 (it's only offered for one-off items).
+- **Batch actions** in a bottom bar, enabled once at least one item is selected:
+  - *Complete*, *Cancel* (with a confirmation, as with "Cancel all" in Phase 0.2.5),
+    *Defer to Tomorrow*, and *Context* (assign contexts to all selected items).
+  - Open: does the Context action *add* to each item's contexts, *replace* them, or offer both?
+    Adding is the safer default, and "No context" (Phase 0.2.14) could clear them.
+  - Open: flag / unflag and "move to segment" are natural additions. Include them now or leave
+    for later? Phase 0.6.2's Mac planning view already lists "move, categorize, flag" as bulk
+    actions, so share the underlying operations.
+- **Selection helpers**: a per-segment "select all" on the card header, and a running count
+  ("3 selected") in the bar. Items that stop matching after an action (completed with "Completed"
+  hidden, deferred, canceled) leave the list and drop out of the selection.
+- **Undo**: a batch cancel or defer is easy to fire by mistake, so offer an undo toast (or
+  confirm batches over some size). Open: whether single-item actions get undo too.
+- **Accessibility**: selection state is announced on each pill ("selected"), the bottom bar's
+  actions are labeled with the selection count, and every action also stays reachable from a
+  pill's existing long-press menu.
+- **Touches**: `CockpitView` and the segment / focus cards (selection state and tap handling in
+  `CockpitPill`), `DayViewModel` (selection set plus batch operations, so they're unit-testable
+  against in-memory containers with `cloudKitDatabase: .none`), and tests in `DayViewModelTests`.
+  Share the batch operations with Phase 0.2.9's missed-items review, which also acts on a chosen
+  set of items.
+
+### Phase 0.2.17 — Share Sheet → Luggage
+*(Split out of Phase 0.2.7 on 2026-12-26.)* A third source for 0.2.7's shared Intake Review, and
+the heaviest one because of the extension target and App Group plumbing. Candidates come from
+shared text run through the same parser as paste import; review and commit are 0.2.7's.
+- **Import via the Share Sheet → Luggage** *(a new way into the existing import flow)*: share
+  text from another app (Things, Notes, Mail, Safari…) and it lands in a new **Luggage** inbox
+  in the app (working name; "Inbox" is the plain alternative). Sharing never creates plan items
+  by itself: the text just waits there until you open it and review it, the same
+  parse-and-review step as the paste import. Pairs with the duplicate detection below, since
+  re-importing from Things is the main source of dups.
+  - *Share extension target* (iOS, and a separate one for macOS) that accepts plain text
+    (`NSExtensionActivationRule`; consider URLs too). It only saves the text and confirms; it
+    does no parsing.
+  - *Luggage:* a list of pending shared snippets, each with its text, source app if known, and
+    the time it was shared. Open one to run Markdown Import's parse and review step on it
+    ("Add N" commits, and the snippet is then cleared); delete one to discard it. Pre-fills
+    the paste step's editor so the text can still be edited before "Parse".
+  - *Handoff:* the extension writes the snippet to an App Group container, and the app picks it
+    up on launch/foreground. Needs the App Group entitlement on both the app and the
+    extension; the SwiftData store stays in the app only. Whether Luggage should sync across
+    devices (so sharing on the iPhone can be reviewed on the Mac) decides whether it lives in
+    SwiftData/CloudKit as a small model or stays local in the App Group.
+  - *Discoverability:* a badge or count on the entry point when Luggage has unreviewed
+    snippets, like the missed-items indicator in Phase 0.2.9. Open question: where it lives (a
+    row in the More menu, a Cockpit banner, or a toolbar button).
+  - *Parsing stays in the app*, not the extension: extensions have tight memory limits and
+    Foundation Models may not be available in one. Falls back to the regex parser when
+    Foundation Models is unavailable.
+  - Open questions: do reviewed items land on today or on a date picked in the review step?
+    Do snippets expire?
+  - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
+    under Future Plans, "Siri & AI".
+
 ---
 
-## Version 0.3 — Settings & Device Expansion
+## Version 0.3 — Rich Item Content
 
-Adds the features needed before wider release: user-configurable settings (Calendar/Reminders
-selection, section time boundaries), rich item content (web links and photos), a full iPad layout
-with adaptive split view, a general sharing/export pass (including the Routine Markdown import
-flow), a spike on whether projects are needed alongside categories, and a Mac-specific planning
-design (Phase 0.3.6).
+Web links and photo attachments on items.
 
-### Phase 0.3.1 — Settings
-- `SettingsView` navigated to from ⚙ button
-- **Calendar settings**: toggle to enable/disable calendar event display; multi-select list of
-  available calendars (uses `CalendarService.availableCalendars()` +
-  `AppStorageKeys.selectedCalendarIDs`; empty = all); if permission was denied or not yet granted,
-  show a link to open Settings
-- **Reminders settings**: similar toggle + list picker for reminder lists; same permission recovery
-  link
-- **Permission prompt on first filter tap**: when the user taps the Calendar or Reminders filter
-  pill for the first time, prompt for permission then and there (rather than waiting for the day to
-  load); on grant, show the calendar/list selector immediately
-- **Day section boundaries** *(superseded by Phase 0.3.7, which makes segments fully custom and
-  schedule-based; build that instead of this `@AppStorage` approach)*: edit start/end hours for
-  each day section; store in `@AppStorage`;
-  `DaySection.containing(_:)` reads from stored values instead of hardcoded hours; also update
-  `DaySection.timeRangeLabel` to compute dynamically from stored boundaries instead of hardcoded
-  strings
-- **"Rise & Shine" pre-morning section** *(moot once Phase 0.3.7 lets users add segments)*:
-  consider adding an early-morning section (e.g. 5–6 AM) for
-  first-thing-out-of-bed habits; or expose Morning's start time as a user-adjustable boundary so the
-  section stretches to cover it
-- **✅ Rename "Night" → "Bedtime"**: `DaySection` already has no `.night` case — the six cases are
-  firstThing/morning/midday/afternoon/evening/bedtime; making section names fully user-editable
-  alongside their time boundaries remains open
-- Any other preferences surfaced here as phases are completed
-
-### Phase 0.3.2 — Rich Item Content
+### Phase 0.3.1 — Rich Item Content
 - **Web links**: add an optional `url: URL?` field to `PlanItem`; surface in `ItemForm` as a "Link"
   row (paste or type a URL); display as a tappable row in the day view and nav log (opens in-app
   browser via `SFSafariViewController` or system browser); show a globe icon on pills/rows that have
@@ -1295,7 +1339,78 @@ design (Phase 0.3.6).
   in the edit form and a compact camera icon badge on pills; photo viewer on tap; full iCloud sync
   of assets; consider storage implications and warn the user if iCloud storage is low
 
-### Phase 0.3.3 — iPad Extras
+---
+
+## Version 0.4 — Local Notifications
+
+Deadline notifications and the app-icon badge for passed items.
+
+### Phase 0.4.1 — Local Notifications
+*(Moved from Phase 0.2.6 on 2026-12-26 to keep Version 0.2 focused on the core app.)*
+- Request notification permission on first use of a deadline item
+- Schedule a `UNUserNotificationCenter` notification when a deadline item is saved
+- Cancel/reschedule notifications when item is edited, completed, canceled, or deferred
+- Notification times use the `DaySection` boundaries; if Custom Day Segments & Schedules (Future
+  Plans) ships, they follow the effective schedule instead
+- **App icon badge for passed items**: the badge shows how many of today's items are in Passed
+  (Phase 0.2.5's definition: open plan items past their deadline or whose segment has ended), so
+  you can see what slipped without opening the app.
+  - Needs badge permission (`UNAuthorizationOptions.badge`); ask alongside the notification
+    permission above. Set with `UNUserNotificationCenter.setBadgeCount(_:)`.
+  - The count changes as time passes, not just when the app is open: an item becomes passed at its
+    deadline or when its segment ends. Plan for updating it then — e.g. schedule silent local
+    notifications that carry the new badge count at each of today's transition times, and
+    recompute on every save, on launch/foreground, and at midnight (when it resets to 0).
+  - Open questions: count Reminders past their due time too, or plan items only? Include
+    Maintenance items? Should there be a setting to turn the badge off (Phase 0.5.1)?
+  - Keep it in sync across devices: a completion on the Mac should clear the iPhone's badge once
+    iCloud sync delivers it (recompute on the remote-change notification).
+
+---
+
+## Version 0.5 — Settings & Menu Cleanup
+
+User-configurable settings and a cleanup pass on the app's menus.
+
+### Phase 0.5.1 — Settings
+- `SettingsView` navigated to from ⚙ button
+- **Calendar settings**: toggle to enable/disable calendar event display; multi-select list of
+  available calendars (uses `CalendarService.availableCalendars()` +
+  `AppStorageKeys.selectedCalendarIDs`; empty = all); if permission was denied or not yet granted,
+  show a link to open Settings
+- **Reminders settings**: similar toggle + list picker for reminder lists; same permission recovery
+  link
+- **Permission prompt on first filter tap**: when the user taps the Calendar or Reminders filter
+  pill for the first time, prompt for permission then and there (rather than waiting for the day to
+  load); on grant, show the calendar/list selector immediately
+- **Day section boundaries** *(would be superseded by Custom Day Segments & Schedules in Future
+  Plans, which makes segments fully custom and schedule-based; if that ships, build it instead of
+  this `@AppStorage` approach)*: edit start/end hours for each day section; store in `@AppStorage`;
+  `DaySection.containing(_:)` reads from stored values instead of hardcoded hours; also update
+  `DaySection.timeRangeLabel` to compute dynamically from stored boundaries instead of hardcoded
+  strings
+- **"Rise & Shine" pre-morning section** *(moot if Custom Day Segments & Schedules in Future Plans
+  lets users add segments)*: consider adding an early-morning section (e.g. 5–6 AM) for
+  first-thing-out-of-bed habits; or expose Morning's start time as a user-adjustable boundary so the
+  section stretches to cover it
+- **✅ Rename "Night" → "Bedtime"**: `DaySection` already has no `.night` case — the six cases are
+  firstThing/morning/midday/afternoon/evening/bedtime; making section names fully user-editable
+  alongside their time boundaries remains open
+- Any other preferences surfaced here as phases are completed
+
+### Phase 0.5.2 — Menu Cleanup
+*(Placeholder added 2026-12-26; scope to be defined.)* After the Cockpit toolbar work in Version 0.2
+(Focus menu, View Options, Select mode) and the Settings screen above, tidy the app's menus so
+they're consistent: what lives in the toolbar vs. the More menu vs. Settings, naming, ordering,
+and the "developer" button for cleaning and syncing data (hide it in production builds).
+
+---
+
+## Version 0.6 — Device Specialization
+
+Layouts and interactions tuned for each device family: iPad, Mac, and the foldable iPhone.
+
+### Phase 0.6.1 — iPad Extras
 - Adopt adaptive layout using `horizontalSizeClass` — on regular width, consider a two-column split
   (e.g. date/section list on left, day detail on right)
 - Verify `HFlow` pill layouts scale well on wider screens
@@ -1303,7 +1418,91 @@ design (Phase 0.3.6).
 - Test with Stage Manager and multitasking split views
 - Pointer/cursor hover states for trackpad users
 
-### Phase 0.3.4 — Sharing & Export
+### Phase 0.6.2 — Mac as the Planning App
+Lean into the core workflow (see Phase 0.1.17): **plan the day on the Mac, execute it on the
+iPhone**. Today the Mac build is the iPhone UI in a window. Give it its own design instead: a
+normal-looking Mac app built for planning, without the "paper plan" look.
+
+Two parts. Part 1 is small and independent, so it can ship early on its own. Part 2 is the big
+one and needs a design pass (mocks) before code.
+
+- **Part 1 — Mac menus and keyboard shortcuts**
+  - Real menu bar commands (SwiftUI `.commands` / `CommandMenu`) instead of hidden zero-size
+    buttons, so every shortcut is discoverable in the menus. Replaces the "Mac menu bar
+    integration + window minimum size" bullet formerly in Phase 0.8.1.
+  - **Cmd+F** for Find in every view. The Cockpit already has a hidden Cmd+F button (Phase 0.2.5);
+    move it to the Edit ▸ Find menu and make it work in Maintenance and Nav Log too.
+  - **Cmd+Left / Cmd+Right** for previous / next day, **Cmd+T** to go to today.
+  - Others to consider: Cmd+N new item, Cmd+I import, Cmd+E export day, Delete to delete the
+    selected item, Space or Return to complete/edit it, Cmd+, for Settings.
+  - A sensible minimum window size.
+- **Part 2 — Mac planning layout**
+  - **Native Mac look**: standard sidebar, lists/tables, toolbar and inspector instead of the
+    paper-plan cards. Use the system materials and controls; keep the app's accent color and
+    icons so it's still recognizably the same app.
+  - **Built for planning, not executing**: room to see and arrange more than one day — e.g. a
+    sidebar of days (or a week strip), the selected day's segments in the main area, and an
+    inspector for the selected item's details. Easy multi-select, drag between days and
+    segments, and bulk actions (move, categorize, flag). Live execution features matter less
+    here (NOW marker, countdown, Passed).
+  - **Shared logic, separate views**: keep `DayViewModel` and the services shared; add
+    Mac-specific views behind `#if os(macOS)` (or a separate view tree) rather than more
+    conditionals inside `CockpitView`.
+  - **Effect on other phases**: the paper treatment phases (0.2.8 Maintenance, 0.2.10 Nav Log)
+    become iOS/iPad only. Phase 0.6.1 (iPad) should decide whether iPad on a regular width
+    borrows this planning layout or stays with the iPhone one.
+  - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
+    sidebar? Does the Mac need the Flight Report and Passed views at all?
+  - **Dedicated desktop experience, focused on planning**: the Mac stops being the iPhone UI in a
+    window and becomes its own desktop-optimized app. The paper plan look is the phone's
+    "execute" look, and it doesn't translate well to a desktop window, so the Mac gets a native
+    look and standard macOS conventions instead. Same data and logic underneath; completely
+    different experience on top.
+    - **Same data and logic, separate views**: the SwiftData models, `DayViewModel`, the services
+      (Calendar, Reminders, categories), iCloud sync, import/export and the routine
+      materialization all stay shared. Only the view layer forks, as a separate Mac view tree
+      with its own root, so the iPhone views don't accumulate `#if os(macOS)` conditionals.
+    - **A real macOS menu bar**: File (New Item, New Routine, Import…, Export Day…, Export
+      Routines…), Edit (Undo/Redo, Find, Delete, Select All), View (sidebar and inspector,
+      previous/next day, Go to Today, filters), Window and Help. Settings moves to the standard
+      Settings window (Cmd+,) instead of an in-app sheet. Every shortcut shows up in a menu so it
+      is discoverable. This builds on Part 1.
+    - **Native look and feel**: system fonts, materials and colors; standard window chrome,
+      toolbar, sidebar and inspector; lists and tables with the usual selection, context menus
+      and drag and drop; light and dark follow the system. No monospaced type, hard borders,
+      highlighter or Paper Night. Keep the accent color and app icon so it is still recognizably
+      the same app.
+    - **Built for planning, not executing**: see more than one day at once, arrange items by
+      dragging between days and segments, multi-select with bulk actions, and edit routines as a
+      set. Live-execution features (NOW marker, countdown, Passed) are optional here.
+    - **Item entry and editing on the Mac**: today the Mac shows the iPhone's item form in a
+      sheet, and it looks like a stock form that does not fit a desktop window. Replace it with an
+      inspector for the selected item, plus a quick way to add an item inline. Contexts get a
+      desktop-appropriate picker, such as tokens or a popover with all of them visible.
+      `ItemFormRouter` (added during the item form prototype; see
+      `docs/stories/item-form-prototyping.md`) is the place that chooses a form per platform, so
+      the Mac can get its own without touching the iPhone forms.
+    - **Needs a design pass first**: mocks of the window layout and the inspector before any code,
+      as noted for Part 2 above.
+    - **Open questions**: one window with a sidebar, or tabs? Multiple windows (for example one
+      per day)? Does Undo/Redo apply to item edits? Does the iPad borrow any of this at regular
+      width (see Phase 0.6.1)?
+
+### Phase 0.6.3 — iPhone Duo
+*(Moved here from Phase 0.8.2 Fit and Finish on 2026-12-26.)*
+- **Handle and test the foldable iPhone ("Duo")** *(moved here from Future Plans)*: check every
+  tab folded and unfolded, and while switching between them. Layouts should adapt to the wider
+  unfolded screen (likely sharing the regular-width work from iPad, Phase 0.6.1) and keep scroll
+  position, selection, and open sheets across the change. Test in the simulator, and on a device
+  if one is available.
+
+---
+
+## Version 0.7 — Sharing & Export
+
+A general sharing and export pass, including the Routine Markdown import flow.
+
+### Phase 0.7.1 — Sharing & Export
 A general look at sharing across the app, rather than one-off share buttons per view.
 - **Per-day share icon in the Nav Log view** *(originally tracked in Phase 0.2.10, moved here)*:
   share a day's plan as text (or richer format — TBD) via the standard `ShareLink`/share sheet
@@ -1313,7 +1512,7 @@ A general look at sharing across the app, rather than one-off share buttons per 
   consider round-tripping with Markdown Import (Phase 0.1.21) for a plain-text/Markdown format,
   since that's already a supported input format
 - Standard `ShareLink` throughout rather than bespoke share-sheet plumbing per view
-- See also the "Web links" item in Phase 0.3.2 (Rich Item Content), which mentions including a URL
+- See also the "Web links" item in Phase 0.3.1 (Rich Item Content), which mentions including a URL
   in "any export/share output" — make sure that lands here once this phase is scoped
 - ✅ *(implemented ahead of this phase being fully scoped)* Maintenance-tab export: a toolbar button
   renders every routine item as Markdown — grouped by schedule (`## Every Day`/`Weekdays`/
@@ -1354,162 +1553,39 @@ A general look at sharing across the app, rather than one-off share buttons per 
   out — no `@Query`/`@Environment` dependency) so it's unit-testable without a `ModelContainer`;
   covered by `RoutineMarkdownExporterTests`/`DayPlanMarkdownExporterTests`.
 
-### Phase 0.3.5 — Projects support
-- Spike / POC to determine if supporting the idea of projects would help to organize items into more
-  purposeful groupings.
-- Does this work with or replace categories? In theory, you could use a category as a project.
-- So maybe categories instead of projects, but fuller/dedicated category management?
-
-### Phase 0.3.6 — Mac as the Planning App
-Lean into the core workflow (see Phase 0.1.17): **plan the day on the Mac, execute it on the
-iPhone**. Today the Mac build is the iPhone UI in a window. Give it its own design instead: a
-normal-looking Mac app built for planning, without the "paper plan" look.
-
-Two parts. Part 1 is small and independent, so it can ship early on its own. Part 2 is the big
-one and needs a design pass (mocks) before code.
-
-- **Part 1 — Mac menus and keyboard shortcuts**
-  - Real menu bar commands (SwiftUI `.commands` / `CommandMenu`) instead of hidden zero-size
-    buttons, so every shortcut is discoverable in the menus. Replaces the "Mac menu bar
-    integration + window minimum size" bullet formerly in Phase 1.0.1.
-  - **Cmd+F** for Find in every view. The Cockpit already has a hidden Cmd+F button (Phase 0.2.5);
-    move it to the Edit ▸ Find menu and make it work in Maintenance and Nav Log too.
-  - **Cmd+Left / Cmd+Right** for previous / next day, **Cmd+T** to go to today.
-  - Others to consider: Cmd+N new item, Cmd+I import, Cmd+E export day, Delete to delete the
-    selected item, Space or Return to complete/edit it, Cmd+, for Settings.
-  - A sensible minimum window size.
-- **Part 2 — Mac planning layout**
-  - **Native Mac look**: standard sidebar, lists/tables, toolbar and inspector instead of the
-    paper-plan cards. Use the system materials and controls; keep the app's accent color and
-    icons so it's still recognizably the same app.
-  - **Built for planning, not executing**: room to see and arrange more than one day — e.g. a
-    sidebar of days (or a week strip), the selected day's segments in the main area, and an
-    inspector for the selected item's details. Easy multi-select, drag between days and
-    segments, and bulk actions (move, categorize, flag). Live execution features matter less
-    here (NOW marker, countdown, Passed).
-  - **Shared logic, separate views**: keep `DayViewModel` and the services shared; add
-    Mac-specific views behind `#if os(macOS)` (or a separate view tree) rather than more
-    conditionals inside `CockpitView`.
-  - **Effect on other phases**: the paper treatment phases (0.2.8 Maintenance, 0.2.10 Nav Log)
-    become iOS/iPad only. Phase 0.3.3 (iPad) should decide whether iPad on a regular width
-    borrows this planning layout or stays with the iPhone one.
-  - Open questions: is Mac-only "planning" still the same three tabs, or one window with a
-    sidebar? Does the Mac need the Flight Report and Passed views at all?
-  - **Dedicated desktop experience, focused on planning**: the Mac stops being the iPhone UI in a
-    window and becomes its own desktop-optimized app. The paper plan look is the phone's
-    "execute" look, and it doesn't translate well to a desktop window, so the Mac gets a native
-    look and standard macOS conventions instead. Same data and logic underneath; completely
-    different experience on top.
-    - **Same data and logic, separate views**: the SwiftData models, `DayViewModel`, the services
-      (Calendar, Reminders, categories), iCloud sync, import/export and the routine
-      materialization all stay shared. Only the view layer forks, as a separate Mac view tree
-      with its own root, so the iPhone views don't accumulate `#if os(macOS)` conditionals.
-    - **A real macOS menu bar**: File (New Item, New Routine, Import…, Export Day…, Export
-      Routines…), Edit (Undo/Redo, Find, Delete, Select All), View (sidebar and inspector,
-      previous/next day, Go to Today, filters), Window and Help. Settings moves to the standard
-      Settings window (Cmd+,) instead of an in-app sheet. Every shortcut shows up in a menu so it
-      is discoverable. This builds on Part 1.
-    - **Native look and feel**: system fonts, materials and colors; standard window chrome,
-      toolbar, sidebar and inspector; lists and tables with the usual selection, context menus
-      and drag and drop; light and dark follow the system. No monospaced type, hard borders,
-      highlighter or Paper Night. Keep the accent color and app icon so it is still recognizably
-      the same app.
-    - **Built for planning, not executing**: see more than one day at once, arrange items by
-      dragging between days and segments, multi-select with bulk actions, and edit routines as a
-      set. Live-execution features (NOW marker, countdown, Passed) are optional here.
-    - **Item entry and editing on the Mac**: today the Mac shows the iPhone's item form in a
-      sheet, and it looks like a stock form that does not fit a desktop window. Replace it with an
-      inspector for the selected item, plus a quick way to add an item inline. Contexts get a
-      desktop-appropriate picker, such as tokens or a popover with all of them visible.
-      `ItemFormRouter` (added during the item form prototype; see
-      `docs/stories/item-form-prototyping.md`) is the place that chooses a form per platform, so
-      the Mac can get its own without touching the iPhone forms.
-    - **Needs a design pass first**: mocks of the window layout and the inspector before any code,
-      as noted for Part 2 above.
-    - **Open questions**: one window with a sidebar, or tabs? Multiple windows (for example one
-      per day)? Does Undo/Redo apply to item edits? Does the iPad borrow any of this at regular
-      width (see Phase 0.3.3)?
-
-### Phase 0.3.7 — Custom Day Segments & Schedules
-Replaces Phase 0.3.1's "Day section boundaries" bullet. Today the six segments are a fixed
-`DaySection` enum with hard-coded hours (Phase 0.2.13 nudges the Evening/Bedtime boundary).
-Make segments user-defined data, and let different days use different arrangements. Needs a
-design/ADR pass before code, because it changes the data model the whole app leans on. *(Scope
-decided 2026-12-19: fully custom segments, not just movable boundaries.)*
-- **Segments become data**: user-defined count, names and start times (each segment runs until
-  the next one starts; the first starts at midnight). `DaySection` stops being an enum.
-  Ship with the current six as the default arrangement. Segment identity needs a stable ID
-  (UUID) so renaming or moving one doesn't orphan items; keep CloudKit constraints in mind
-  (optional fields, no unique constraints, inverses on relationships).
-  - **Store only each segment's start; derive the rest.** Today a boundary is written out in
-    several places in `DaySection.swift` (`startMinutes`, `endMinutes` and two
-    `timeRangeLabel` strings, as Phase 0.2.13 found), and nothing keeps them consistent. In
-    the new model keep just the start time, derive a segment's end from the next segment's
-    start (minus one minute, or midnight for the last), and generate `timeRangeLabel` from
-    the two, so moving a boundary is a one-value edit.
-- **Schedules (arrangements)**: a named set of segments. Define e.g. a **Weekday** and a
-  **Weekend** schedule and assign each day of the week to one (a day-of-week → schedule map in
-  Settings). "Basically any day of week" is covered by the map; no date-specific schedule
-  assignments in v1 (the one-off per-day override below is the exception).
-- **Override today (or any day)**: change a single day's segments without touching the schedule
-  — pick a different schedule for that day, or edit that day's segment boundaries directly. Lives
-  on the `Day` model (Phase 0.2.5, CloudKit-synced) as an optional override.
-- **History must not shift**: editing a schedule must not re-home items on past days, or
-  change past-day Flight Reports and Nav Log. *Decided:* snapshot the effective segments onto
-  `Day` when a day starts (or is first edited); past days always read their own snapshot,
-  never the live schedule. Resolving by "the schedule in effect at that date" is rejected: it
-  would need full schedule version history to be safe.
-  - *Closing the "never opened" gap:* a lazy snapshot alone would let a day that was never
-    opened pick up a later schedule edit. So (1) **backfill on migration**: the first launch
-    with this phase snapshots every existing day that has items, using the original six
-    segments with the Phase 0.2.13 boundaries (the only arrangement that has ever existed),
-    creating `Day` rows where none exist; and (2) **freeze before edit**: before any schedule
-    edit is saved, snapshot every day up to and including today that has items but no
-    snapshot yet, so the edit can only affect days that haven't started. Days with no items
-    need no snapshot; they take the live schedule when first used.
-- **Items and templates**: `PlanItem.daySection` becomes a reference to a segment ID, plus a
-  fallback when the item's day uses a schedule that lacks that segment (e.g. an item in
-  "Evening" on a weekend with no such segment → home segment by time if it has a deadline, else
-  nearest segment or Open). Recurring templates (Maintenance) store a segment *name or slot*
-  rather than a per-schedule ID, so one template can land correctly on weekday and weekend
-  days — the main open design question.
-- **Migration**: map existing enum values to the default segments; existing items, templates,
-  Markdown import/export, and `ProposedItem` section mapping (AI outputs section names)
-  all change. The import AI must be given the effective day's segment names.
-- **UI**: a Settings screen to manage schedules and the day-of-week assignments; a "Segments…"
-  override entry from the Cockpit (More menu or date heading). Cockpit, Maintenance, Nav Log,
-  `timeRangeLabel`, drag-and-drop, and the Route line read segments from the effective schedule
-  instead of `DaySection.allCases`.
-- **Dependencies**: Phase 0.2.6 notifications use these boundaries; Phase 0.3.1's Settings
-  hosts the UI. The Android port needs matching model and Room migration work (its own phase in
-  `android/docs/android-port-plan.md`).
-- Open questions: does Maintenance show one set of segments per schedule or the union? Is there
-  a cap on segment count (layout, AI summaries per segment)? Do deleted segments move their items
-  to the previous segment or to Open?
-
 ---
 
-## Version 1.0 — Core Features Complete
+## Version 0.8 — UX Audit & Polish
 
-The core-features-complete milestone. Addresses usability findings from real-world use, pays down
-tech debt, adds aviation-themed polish, completes the user's guide and app icon, and closes out with
-beta testing. This is not an App Store release — nothing is being sold (see "In-App Purchases POC"
-under Future Plans).
+Addresses usability findings from real-world use and adds aviation-themed polish, accessibility,
+localization, and the user's guide.
 
-**Suggested execution order:** the numbering below groups work by theme, not by sequence. Start with
-the structural parts of Phase 1.0.4 (the `RoutineTemplate` split, deleting the retired Day/Cards
-views, and the section → segment rename) *before* the UX audit (1.0.1), polish (1.0.2), and
-performance audit (1.0.3) — otherwise those passes get partly redone against code that's about to
-change. The test-related items in 1.0.4 (ViewInspector, UI tests) stay late, once the views stop
+**Suggested execution order:** the numbering groups work by theme, not by sequence. Start with
+the structural parts of Phase 0.9.1 (the `RoutineTemplate` split, deleting the retired Day/Cards
+views, and the section → segment rename) *before* the UX audit (0.8.1), polish (0.8.2), and
+performance audit (1.0.1) — otherwise those passes get partly redone against code that's about to
+change. That means running the structural part of Version 0.9 ahead of this version despite the
+numbering. The test-related items in 0.9.1 (ViewInspector, UI tests) stay late, once the views stop
 churning.
 
-### Phase 1.0.1 — Full-App UX Audit
+### Phase 0.8.1 — Full-App UX Audit
 A holistic pass across the three active tabs (Cockpit, Maintenance, and Nav Log), rather than scattering
 open-ended "UX audit" items across individual view phases. Best done by using the app for a real
 stretch of time (à la Phase 0.1.14) and noting friction points, then fixing what's found.
 - **Cockpit tab** (formerly the Paper Plan view): general UX audit and fix
 - **Maintenance tab**: general UX audit and fix *(originally tracked in Phase 0.2.1)*
-- **Nav Log tab**: general UX audit and fix
+- **Nav Log tab**: general UX audit and fix, plus the items left over from Phase 0.2.10 *(moved
+  2026-12-26)*:
+  - *Swipe gestures on today/future items* (cancel, defer, flag, delete): dropped when the Nav Log
+    moved from a `List` to a `ScrollView` of day cards, since swipe actions need a `List`. Decide
+    whether to bring them back (custom swipe handling) or keep the long-press menu only, which is
+    what the Cockpit does (Phase 0.1.14 retired swipes).
+  - *Check on device:* scroll jumps when older days load above, now that edge-triggered growth
+    waits for the first scroll to today to settle.
+  - *Future days' recurring items:* future days show only one-off items, not projected routine
+    instances, since routines can still change. Revisit a non-interactive "ghost" preview.
+  - *Left out of the paper redesign:* the mock's always-visible search box and TIME ZONE cell,
+    and "Completed 07:22" times (`PlanItem` stores no completion time).
 - **Toolbars**: general UX audit and fix for toolbars across the app — are they consistent? Are they
   intuitive? Useful? Ready to ship? For one thing, there may still be a "developer" button for
   cleaning and syncing data — we need to hide that for production builds.
@@ -1520,7 +1596,7 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   `ToolbarItemGroup` (menu or filter icon, matching `FlightPlanView`'s filter menu pattern) instead
   of a custom `safeAreaInset` capsule row; and exploring whether the search field could live at the
   bottom of the screen instead of the top (closer to thumb reach, similar in spirit to the "Relocate
-  '+' button to thumb zone" idea in Phase 1.0.2) — no clean built-in SwiftUI way to do this with
+  '+' button to thumb zone" idea in Phase 0.8.2) — no clean built-in SwiftUI way to do this with
   `.searchable` today, would likely need a custom search bar.
 - **Per-filter "only" option**: generalize the Nav Log Missed/Flagged isolate-style toggles (see
   Phase 0.2.10) into a general `FilterSheetView` affordance — each filter (Calendar, Reminders,
@@ -1541,7 +1617,7 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
 - **Visual treatment of Calendar events and Reminders**: make them stand out more (or less) from
   plan items — for example, italic font or a distinct row style
 
-### Phase 1.0.2 — Fit and Finish
+### Phase 0.8.2 — Fit and Finish
 - Address findings from Phase 0.1.14 usability testing
 - Bug fixes, UX tweaks, visual polish
 - **Compact past-day Flight Report** *(moved here from Phase 0.2.11)*: past days (Phase 0.2.5's
@@ -1552,19 +1628,14 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   smaller or dropped. Still scale with Dynamic Type — use a smaller text style, not a fixed point
   size.
 - **Categories rework?** Make the categories selector work just like MapsPlus? It's really nice in
-  MapsPlus. Decide this together with the Phase 0.3.5 projects spike, which asks the same "fuller
-  category management" question.
+  MapsPlus. Decide this together with the Projects support spike (Future Plans), which asks the same
+  "fuller category management" question.
 - **Aviation-themed day-view additions**: explore "Flight Rules" and "Type of Flight" (work day /
   weekend / vacation?) fields on `Day`. (The editable flight name — "Aircraft Identification" — and
   the "Today's Destination" day intention shipped in Phase 0.2.5, see "Day intention note" there.)
 - **Note**: the "Day note area" freeform-intention-field item originally tracked here has moved to
   Phase 0.2.5 ("Day intention note") — same idea, consolidated into one roadmap entry rather than
   two.
-- **Handle and test the foldable iPhone ("Duo")** *(moved here from Future Plans)*: check every
-  tab folded and unfolded, and while switching between them. Layouts should adapt to the wider
-  unfolded screen (likely sharing the regular-width work from iPad, Phase 0.3.3) and keep scroll
-  position, selection, and open sheets across the change. Test in the simulator, and on a device
-  if one is available.
 - **Readability & accessibility**: Dynamic Type support across all text styles; VoiceOver labels on
   interactive elements (pills, rows, filter toggles, progress ring); minimum tap target sizes;
   sufficient color contrast in all themes; test with Accessibility Inspector. **Immediate concern:
@@ -1618,43 +1689,13 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   recurring habits, Markdown import) and the key gestures/actions; ship it as an in-app help sheet
   or a public web page linked from Settings
 
-### Phase 1.0.3 — Performance & Stability Audit
-- Performance audit — run through Instruments to find hangs, glitches, memory issues, energy
-  efficiency, Core Data issues, etc.
-- **Startup freeze** *(moved here from Phase 1.0.2)*: app visibly freezes for a moment on cold
-  launch before becoming interactive; profile with Instruments (Time Profiler + SwiftUI) to find the
-  bottleneck — likely candidates are SwiftData store initialization, initial `@Query` evaluation, or
-  first-run materialization happening on the main thread
-- **Calendar/Reminders load delay on day switch** *(moved here from Phase 1.0.2)*: noticeable lag
-  when navigating to a new day because `fetchCalendarEvents()` and `fetchReminderItems()` are
-  triggered by `.task(id: viewModel.selectedDate)` and run sequentially; consider prefetching
-  adjacent days, caching results, or showing a subtle loading state while data arrives
-- **Tap-to-complete feels sluggish** *(moved here from Phase 1.0.2)*: tapping an item pill/row to
-  mark it complete has a noticeable delay before the checkmark/strikethrough responds. Profile the
-  tap path (model mutation, `.animation` modifiers, and surrounding `@Query` re-evaluation) to find
-  where the latency is coming from.
-- **Section header expand/collapse animation gets sluggish** *(moved here from Phase 1.0.2)*: the
-  collapse/expand animation on day-segment headers degrades over time/use. Profile with Instruments
-  to see whether it's animation-count buildup, view-identity churn forcing unnecessary re-renders,
-  or something else. Re-check against `CockpitView`, since `FlightPlanView`/`CardDeckView` are
-  slated for deletion in Phase 1.0.4.
-- Make sure it runs well on older phones
-- Make sure it runs okay on iPhone SE, which is as slow and small as we're going to support.
-- Fix all compile-time warnings 
-- Fix all runtime warnings.
-- Confirm cross-device syncing is working as expected and bug-free
-- **Nav Log browsing view still loads everything in memory** *(moved here from Phase 0.2.10)*:
-  `allItems` (the `@Query` backing the normal day-windowed browsing view, not search — search itself
-  already runs a proper `FetchDescriptor` predicate against the store) still fetches every
-  non-template `PlanItem` regardless of `minLoadedDate`/`maxLoadedDate` — the day-window filtering
-  happens in Swift on the full in-memory result, not via a narrower predicate. Not addressed yet
-  since `@Query`'s predicate is fixed at initialization time; a real fix means restructuring to a
-  dynamic predicate (e.g. a child view whose `init` takes the date range and constructs its own
-  `@Query`, recreated when the window grows) or dropping `@Query` here in favor of manual
-  `FetchDescriptor` calls like search now uses. Worth revisiting if item counts become large enough
-  to matter in practice.
+---
 
-### Phase 1.0.4 — Tech Debt
+## Version 0.9 — Tech Debt
+
+Pay down structural debt before the launch-prep pass.
+
+### Phase 0.9.1 — Tech Debt
 - **Split `PlanItem` into `RoutineTemplate` + `PlanItem`**: see
   `docs/plans/routine-template-refactor-plan.md` for the full plan. `PlanItem` currently plays three
   roles (template / instance / one-off) via `isTemplate`/`template` flags, which is the root cause
@@ -1681,7 +1722,7 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
 
   `CockpitView` then just picks which mode to show for the selected date and filters. A pure
   refactor: no visual or behavior changes, existing tests stay green. Consider pulling it forward
-  ahead of Focus Mode (Phase 0.2.12) or the Mac layout (Phase 0.3.6), so they touch small files
+  ahead of Focus Mode (Phase 0.2.12) or the Mac layout (Phase 0.6.2), so they touch small files
   instead of one big one. Covers the Cockpit part of the "check and clean up file and class
   organization" bullet below.
   - **Done** *(2026-12-14)*: `CockpitView.swift` went from ~1,900 to ~470 lines; the pieces live
@@ -1773,7 +1814,50 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   Actions workflow) rather than on every PR, since UI tests are too slow for the per-PR unit-test
   workflow.
 
-### Phase 1.0.5 — Beta Testing
+---
+
+## Version 1.0 — Prep for Launch
+
+The final stretch: a performance and stability audit, then beta testing. This is not an App Store
+release — nothing is being sold (see "In-App Purchases POC" under Future Plans).
+
+### Phase 1.0.1 — Performance & Stability Audit
+- Performance audit — run through Instruments to find hangs, glitches, memory issues, energy
+  efficiency, Core Data issues, etc.
+- **Startup freeze** *(moved here from Phase 0.8.2)*: app visibly freezes for a moment on cold
+  launch before becoming interactive; profile with Instruments (Time Profiler + SwiftUI) to find the
+  bottleneck — likely candidates are SwiftData store initialization, initial `@Query` evaluation, or
+  first-run materialization happening on the main thread
+- **Calendar/Reminders load delay on day switch** *(moved here from Phase 0.8.2)*: noticeable lag
+  when navigating to a new day because `fetchCalendarEvents()` and `fetchReminderItems()` are
+  triggered by `.task(id: viewModel.selectedDate)` and run sequentially; consider prefetching
+  adjacent days, caching results, or showing a subtle loading state while data arrives
+- **Tap-to-complete feels sluggish** *(moved here from Phase 0.8.2)*: tapping an item pill/row to
+  mark it complete has a noticeable delay before the checkmark/strikethrough responds. Profile the
+  tap path (model mutation, `.animation` modifiers, and surrounding `@Query` re-evaluation) to find
+  where the latency is coming from.
+- **Section header expand/collapse animation gets sluggish** *(moved here from Phase 0.8.2)*: the
+  collapse/expand animation on day-segment headers degrades over time/use. Profile with Instruments
+  to see whether it's animation-count buildup, view-identity churn forcing unnecessary re-renders,
+  or something else. Re-check against `CockpitView`, since `FlightPlanView`/`CardDeckView` are
+  slated for deletion in Phase 0.9.1.
+- Make sure it runs well on older phones
+- Make sure it runs okay on iPhone SE, which is as slow and small as we're going to support.
+- Fix all compile-time warnings 
+- Fix all runtime warnings.
+- Confirm cross-device syncing is working as expected and bug-free
+- **Nav Log browsing view still loads everything in memory** *(moved here from Phase 0.2.10)*:
+  `allItems` (the `@Query` backing the normal day-windowed browsing view, not search — search itself
+  already runs a proper `FetchDescriptor` predicate against the store) still fetches every
+  non-template `PlanItem` regardless of `minLoadedDate`/`maxLoadedDate` — the day-window filtering
+  happens in Swift on the full in-memory result, not via a narrower predicate. Not addressed yet
+  since `@Query`'s predicate is fixed at initialization time; a real fix means restructuring to a
+  dynamic predicate (e.g. a child view whose `init` takes the date range and constructs its own
+  `@Query`, recreated when the window grows) or dropping `@Query` here in favor of manual
+  `FetchDescriptor` calls like search now uses. Worth revisiting if item counts become large enough
+  to matter in practice.
+
+### Phase 1.0.2 — Beta Testing
 - **First, complete the CloudKit initialization steps below** — TestFlight builds use the
   Production CloudKit environment, so skipping them means beta testers get sync failures.
 - Get this in other people's hands for initial impressions, questions, bugs, and—do they find it
@@ -1800,7 +1884,7 @@ awareness, home screen and lock screen widgets, Live Activity for the Dynamic Is
 Watch companion app for wrist-based progress and completion.
 
 ### Other Device Support
-- Foldable iPhone ("Duo") support moved to Phase 1.0.2 (Fit and Finish)
+- Foldable iPhone ("Duo") support moved to Phase 0.6.3
 - Apple Watch, Widgets, and Siri are covered by the sections below
 
 ### Siri & AI
@@ -1850,3 +1934,68 @@ premium features across the app. Any prototype stays out of release builds.
 - Restore purchases flow (required for App Store)
 - **Note**: a "Comm AI Chat" unlock was originally planned here; dropped when the Comm tab itself
   was removed in Phase 0.2.2
+
+### Custom Day Segments & Schedules
+*(Moved here from Phase 0.3.7 on 2026-12-26.)*
+Replaces Phase 0.5.1's "Day section boundaries" bullet. Today the six segments are a fixed
+`DaySection` enum with hard-coded hours (Phase 0.2.13 nudges the Evening/Bedtime boundary).
+Make segments user-defined data, and let different days use different arrangements. Needs a
+design/ADR pass before code, because it changes the data model the whole app leans on. *(Scope
+decided 2026-12-19: fully custom segments, not just movable boundaries.)*
+- **Segments become data**: user-defined count, names and start times (each segment runs until
+  the next one starts; the first starts at midnight). `DaySection` stops being an enum.
+  Ship with the current six as the default arrangement. Segment identity needs a stable ID
+  (UUID) so renaming or moving one doesn't orphan items; keep CloudKit constraints in mind
+  (optional fields, no unique constraints, inverses on relationships).
+  - **Store only each segment's start; derive the rest.** Today a boundary is written out in
+    several places in `DaySection.swift` (`startMinutes`, `endMinutes` and two
+    `timeRangeLabel` strings, as Phase 0.2.13 found), and nothing keeps them consistent. In
+    the new model keep just the start time, derive a segment's end from the next segment's
+    start (minus one minute, or midnight for the last), and generate `timeRangeLabel` from
+    the two, so moving a boundary is a one-value edit.
+- **Schedules (arrangements)**: a named set of segments. Define e.g. a **Weekday** and a
+  **Weekend** schedule and assign each day of the week to one (a day-of-week → schedule map in
+  Settings). "Basically any day of week" is covered by the map; no date-specific schedule
+  assignments in v1 (the one-off per-day override below is the exception).
+- **Override today (or any day)**: change a single day's segments without touching the schedule
+  — pick a different schedule for that day, or edit that day's segment boundaries directly. Lives
+  on the `Day` model (Phase 0.2.5, CloudKit-synced) as an optional override.
+- **History must not shift**: editing a schedule must not re-home items on past days, or
+  change past-day Flight Reports and Nav Log. *Decided:* snapshot the effective segments onto
+  `Day` when a day starts (or is first edited); past days always read their own snapshot,
+  never the live schedule. Resolving by "the schedule in effect at that date" is rejected: it
+  would need full schedule version history to be safe.
+  - *Closing the "never opened" gap:* a lazy snapshot alone would let a day that was never
+    opened pick up a later schedule edit. So (1) **backfill on migration**: the first launch
+    with this phase snapshots every existing day that has items, using the original six
+    segments with the Phase 0.2.13 boundaries (the only arrangement that has ever existed),
+    creating `Day` rows where none exist; and (2) **freeze before edit**: before any schedule
+    edit is saved, snapshot every day up to and including today that has items but no
+    snapshot yet, so the edit can only affect days that haven't started. Days with no items
+    need no snapshot; they take the live schedule when first used.
+- **Items and templates**: `PlanItem.daySection` becomes a reference to a segment ID, plus a
+  fallback when the item's day uses a schedule that lacks that segment (e.g. an item in
+  "Evening" on a weekend with no such segment → home segment by time if it has a deadline, else
+  nearest segment or Open). Recurring templates (Maintenance) store a segment *name or slot*
+  rather than a per-schedule ID, so one template can land correctly on weekday and weekend
+  days — the main open design question.
+- **Migration**: map existing enum values to the default segments; existing items, templates,
+  Markdown import/export, and `ProposedItem` section mapping (AI outputs section names)
+  all change. The import AI must be given the effective day's segment names.
+- **UI**: a Settings screen to manage schedules and the day-of-week assignments; a "Segments…"
+  override entry from the Cockpit (More menu or date heading). Cockpit, Maintenance, Nav Log,
+  `timeRangeLabel`, drag-and-drop, and the Route line read segments from the effective schedule
+  instead of `DaySection.allCases`.
+- **Dependencies**: Phase 0.4.1 notifications use these boundaries; Phase 0.5.1's Settings
+  hosts the UI. The Android port needs matching model and Room migration work (its own phase in
+  `android/docs/android-port-plan.md`).
+- Open questions: does Maintenance show one set of segments per schedule or the union? Is there
+  a cap on segment count (layout, AI summaries per segment)? Do deleted segments move their items
+  to the previous segment or to Open?
+
+### Projects support
+*(Moved here from Phase 0.3.5 on 2026-12-26.)*
+- Spike / POC to determine if supporting the idea of projects would help to organize items into more
+  purposeful groupings.
+- Does this work with or replace categories? In theory, you could use a category as a project.
+- So maybe categories instead of projects, but fuller/dedicated category management?
