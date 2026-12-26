@@ -827,6 +827,9 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   day and then also import that same item the next day via Things. Flag/detect the resulting dup.
 - **Allow for notes in import**: Maybe you want to manually add a note, or pull one from the
   markdown
+  - *Manual* *(added 2026-12-26)*: add or edit a note per item in the review list, without
+    leaving the import (e.g. an expandable "Add note" field on each row), so notes don't have to
+    be filled in afterward from the item form.
 - **Add a flag toggle on import**: The import can't automatically know if this item should be
   flagged, but make it easy.
 - **Add context on import** *(UI term "Context"; see Phase 0.2.12)*: allow tagging items with
@@ -839,6 +842,11 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
     editable chips in the review list, so the user confirms or fixes them before "Add N". When
     Foundation Models is unavailable, the fallback parser leaves contexts empty (manual only).
   - Open question: should the model ever *propose* a new context, or only pick existing ones?
+  - *Drag and drop* *(added 2026-12-26)*: ideally a dedicated context-assignment view, not just
+    per-row menus. The user's contexts show as a tray of capsules; drag a capsule onto an item
+    (or several selected items) to tag it. Provide a menu alternative for accessibility, as with
+    segments below. Open: how it fits alongside the per-item chip menu and "set for all" (likely
+    a complement for speed on large imports).
 - **Import Calendar events as a plan item**: long-press a `CalendarEventRow` to import it as a
   `PlanItem`, the same way Reminders already can (see "Import Reminder as PlanItem" in Phase 0.1.14)
   — a Calendar event is read-only, so this turns it into something that can be checked off.
@@ -848,6 +856,10 @@ Day tab) and ended up good enough to keep as the app's primary view, retiring th
   the two together) — otherwise there is no way to import routines at all in between.
 - **Easier way to handle day segments**: Show segments in the import view and allow dragging and
   dropping; provide a menu alternative for accessibility.
+  - *Special drag-and-drop view* *(added 2026-12-26)*: a dedicated segment-assignment view
+    for import, with the day's segments as drop targets (Morning, Midday, …) and the parsed items
+    dragged into them, rather than a per-row picker. Shares its drag-and-drop plumbing with the
+    context tray above, and should reuse the Cockpit's segment drop handling where possible.
 - **Allow editing like a _normal_ list**: Support swipe-to-delete, animated deletions, and dragging
   items between segments.
 - **Single-item AI quick-add** *(the one new-capability exception to this version's scope — see
@@ -1208,6 +1220,17 @@ Builds on Phase 0.2.12's context focus mode. Splits the Cockpit's controls into 
   - Because a `Menu` suits a short list better than the old popover but contexts can be many,
     check whether it stays a `Menu` or becomes a small popover list; either way keep it
     one-tap and keyboard/VoiceOver reachable.
+  - **"No context" option** *(added 2026-12-26)*: a selectable entry that focuses on plan items
+    with no context at all, so uncategorized items are reachable like any context (today they
+    only appear in the segmented day). It gets its own card ("NO CONTEXT · 2 OF 4 DONE") and
+    follows the same flat-list rules as Phase 0.2.12.
+    - Open: is it exclusive (like Flagged) or combinable with real contexts? In match-all mode it
+      can't combine with a real context (an item can't be both), so it likely needs to be
+      exclusive or ignored there.
+    - Open: do the Nav Log and Maintenance filter sheets' context filters get the same entry?
+      Probably yes, for consistency, but they're separate selections (Phase 0.2.12).
+    - Touches `CategorySelectionService` (selection needs a "no context" sentinel that isn't a
+      `Category`), `DayViewModel.focusSections(...)` and its tests in `DayAgendaTests`.
 - **View Options menu** (`CockpitViewMenu`): keeps *what you see*: Completed, Maintenance,
   Calendar Events, Reminders, Empty Segments and UPPERCASE. "Flagged Only" leaves it. It stays a
   separate control next to Focus, so the trailing toolbar is Focus and View.
@@ -1247,6 +1270,40 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
     the highlighter there).
   - IBM Plex Mono appeared as a sans-serif on one phone; looks like a font-loading issue that
     also affects the Cockpit. Not investigated.
+
+### Phase 0.2.16 — Cockpit Select Mode & Batch Actions
+A "select" mode on the Cockpit so several items can be acted on at once, instead of long-pressing
+each pill in turn (today's cancel / defer / complete are one item at a time; see Phase 0.1.14's
+long-press menu). *(Added 2026-12-26.)*
+- **Entering and leaving**: a "Select" entry in the Cockpit toolbar (likely the View menu or its
+  own button; decide with Phase 0.2.14's Focus menu in mind, since the trailing toolbar is getting
+  full). While active, the pills show a selection control, tapping a pill toggles it instead of
+  opening the item form, and a "Done" button exits and clears the selection. Works in the
+  segmented day and in focus mode (Phase 0.2.12), since both list plan items.
+- **Selectable items**: the selected day's plan items only. Calendar events and Reminders aren't
+  selectable (read-only / owned elsewhere). Recurring instances are selectable, but "Defer to
+  Tomorrow" is skipped for them, as in Phase 0.1.14 (it's only offered for one-off items).
+- **Batch actions** in a bottom bar, enabled once at least one item is selected:
+  - *Complete*, *Cancel* (with a confirmation, as with "Cancel all" in Phase 0.2.5),
+    *Defer to Tomorrow*, and *Context* (assign contexts to all selected items).
+  - Open: does the Context action *add* to each item's contexts, *replace* them, or offer both?
+    Adding is the safer default, and "No context" (Phase 0.2.14) could clear them.
+  - Open: flag / unflag and "move to segment" are natural additions. Include them now or leave
+    for later? Phase 0.3.6's Mac planning view already lists "move, categorize, flag" as bulk
+    actions, so share the underlying operations.
+- **Selection helpers**: a per-segment "select all" on the card header, and a running count
+  ("3 selected") in the bar. Items that stop matching after an action (completed with "Completed"
+  hidden, deferred, canceled) leave the list and drop out of the selection.
+- **Undo**: a batch cancel or defer is easy to fire by mistake, so offer an undo toast (or
+  confirm batches over some size). Open: whether single-item actions get undo too.
+- **Accessibility**: selection state is announced on each pill ("selected"), the bottom bar's
+  actions are labeled with the selection count, and every action also stays reachable from a
+  pill's existing long-press menu.
+- **Touches**: `CockpitView` and the segment / focus cards (selection state and tap handling in
+  `CockpitPill`), `DayViewModel` (selection set plus batch operations, so they're unit-testable
+  against in-memory containers with `cloudKitDatabase: .none`), and tests in `DayViewModelTests`.
+  Share the batch operations with Phase 0.2.9's missed-items review, which also acts on a chosen
+  set of items.
 
 ---
 
