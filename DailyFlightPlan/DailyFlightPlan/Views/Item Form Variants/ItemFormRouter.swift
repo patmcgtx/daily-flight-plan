@@ -28,6 +28,11 @@ struct ItemFormRouter: View {
         mode = .newRoutine(weekdays: templateWeekdays, section: section)
     }
 
+    /// Edit an import draft; `onSave` gets the edited copy and nothing is stored
+    init(draft: ImportDraft, onSave: @escaping (ImportDraft) -> Void) {
+        mode = .draft(draft, onSave: onSave)
+    }
+
     var body: some View {
         switch style {
         case .classic: classic
@@ -43,6 +48,7 @@ struct ItemFormRouter: View {
         case .edit(let item): ItemForm(item: item)
         case .newRoutine(let weekdays, let section):
             ItemForm(templateWeekdays: weekdays, section: section)
+        case .draft(let draft, let onSave): ItemForm(draft: draft, onSave: onSave)
         }
     }
 }

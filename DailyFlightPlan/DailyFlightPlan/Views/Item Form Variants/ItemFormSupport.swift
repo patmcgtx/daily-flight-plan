@@ -11,6 +11,8 @@ enum ItemFormMode {
     case create(date: Date, section: DaySection?)
     case edit(PlanItem)
     case newRoutine(weekdays: Set<Locale.Weekday>, section: DaySection?)
+    /// An import draft: edits go back through `onSave` and nothing is stored.
+    case draft(ImportDraft, onSave: (ImportDraft) -> Void)
 
     @MainActor
     func makeViewModel() -> ItemFormViewModel {
@@ -21,6 +23,8 @@ enum ItemFormMode {
             ItemFormViewModel(item: item)
         case .newRoutine(let weekdays, let section):
             ItemFormViewModel(templateWeekdays: weekdays, section: section)
+        case .draft(let draft, let onSave):
+            ItemFormViewModel(draft: draft, onSave: onSave)
         }
     }
 }

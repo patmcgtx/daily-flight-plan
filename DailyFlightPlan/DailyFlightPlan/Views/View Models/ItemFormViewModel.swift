@@ -20,6 +20,14 @@ import SwiftData
     private let editingItem: PlanItem?
     private let isNewRoutine: Bool
 
+    /// Set when editing an import draft: saving hands the edited draft back instead of touching
+    /// the store, so an import edit isn't committed until the import itself is.
+    private let draft: ImportDraft?
+    private let onDraftSave: ((ImportDraft) -> Void)?
+
+    /// True when editing an import draft rather than a stored item.
+    var isDraft: Bool { draft != nil }
+
     var isValid: Bool {
         !title.trimmingCharacters(in: .whitespaces).isEmpty
     }
@@ -40,6 +48,7 @@ import SwiftData
 
     /// Title for the form's header or navigation bar.
     var formTitle: String {
+        if isDraft { return "Edit Item" }
         if editingItem == nil { return isNewRoutine ? "New Routine" : "New Item" }
         return isEditingTemplate ? "Edit Routine" : "Edit Item"
     }
@@ -50,6 +59,8 @@ import SwiftData
     init(date: Date, section: DaySection? = nil) {
         editingItem = nil
         isNewRoutine = false
+        draft = nil
+        onDraftSave = nil
         title = ""
         notes = ""
         isFlagged = false
@@ -64,6 +75,8 @@ import SwiftData
     init(templateWeekdays: Set<Locale.Weekday>, section: DaySection? = nil) {
         editingItem = nil
         isNewRoutine = true
+        draft = nil
+        onDraftSave = nil
         title = ""
         notes = ""
         isFlagged = false
@@ -78,6 +91,8 @@ import SwiftData
     init(item: PlanItem) {
         editingItem = item
         isNewRoutine = false
+        draft = nil
+        onDraftSave = nil
         title = item.title
         notes = item.notes
         isFlagged = item.isFlagged
@@ -88,6 +103,23 @@ import SwiftData
         // Instances inherit their schedule from the template; show nothing in the picker.
         recurringWeekdays = item.isTemplate ? item.recurringWeekdays : []
         selectedCategories = item.categories ?? []
+    }
+
+    /// Edit an import draft in the normal form. `onSave` receives the edited copy.
+    init(draft: ImportDraft, onSave: @escaping (ImportDraft) -> Void) {
+        editingItem = nil
+        isNewRoutine = false
+        self.draft = draft
+        onDraftSave = onSave
+        title = draft.title
+        notes = draft.notes
+        isFlagged = draft.isFlagged
+        date = draft.date
+        daySection = draft.section
+        hasDeadline = draft.deadline != nil
+        deadline = draft.deadline ?? draft.date
+        recurringWeekdays = []
+        selectedCategories = draft.categories
     }
 
     // MARK: Context selection
@@ -124,6 +156,18 @@ import SwiftData
             let minute = cal.component(.minute, from: deadline)
             return cal.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }()
+
+        if var edited = draft, let onDraftSave {
+            edited.title = trimmedTitle
+            edited.notes = notes
+            edited.isFlagged = isFlagged
+            edited.date = day
+            edited.deadline = alignedDeadline
+            edited.section = hasDeadline ? nil : daySection
+            edited.categories = selectedCategories
+            onDraftSave(edited)
+            return
+        }
 
         if let item = editingItem {
             item.title = trimmedTitle

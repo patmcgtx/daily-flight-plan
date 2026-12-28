@@ -36,13 +36,20 @@ struct ItemForm: View {
         _viewModel = State(initialValue: ItemFormViewModel(templateWeekdays: templateWeekdays, section: section))
     }
 
+    /// Edit an import draft: Save hands the edited copy to `onSave` instead of storing it.
+    init(draft: ImportDraft, onSave: @escaping (ImportDraft) -> Void) {
+        isCreate = false
+        isNewRoutine = false
+        _viewModel = State(initialValue: ItemFormViewModel(draft: draft, onSave: onSave))
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 titleAndNotesSection
                 detailsSection
                 scheduleSection
-                if !viewModel.isEditingInstance {
+                if !viewModel.isEditingInstance && !viewModel.isDraft {
                     recurringSection
                 }
                 if !allCategories.isEmpty {

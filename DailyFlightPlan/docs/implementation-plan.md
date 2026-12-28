@@ -790,15 +790,38 @@ source.
   duplicate flagging, and the target date. Batch operations should also line up with Phase
   0.2.16's select mode.
 - **Decided 2026-12-26 — design needs a proper spec first**: a first pass at the shared review
-  (paper-style list, segment cards, per-row controls) was built and reverted. The direction is
-  being worked out in Figma before any more code; the decisions below hold regardless.
+  (paper-style list, segment cards, per-row controls) was built and reverted. The sort board
+  below replaces it; the decisions below hold regardless.
   - **No "set for all" bulk actions.** They weren't helpful; don't build them. Bulk editing, if
     any, comes from Phase 0.2.16's select mode.
   - **No routine options anywhere in this import**: no Routine toggle, weekday stamps or
     recurring handling in the review list or its parser output. Routine import is a separate
     view (see the next bullet).
-- Build order: this phase first (the review UI mostly exists already), then Phase 0.2.9, then
-  Phase 0.2.17.
+- **Built 2026-12-27 — the sort board** *(paste import; the phase is not done yet)*: step two of
+  `MarkdownImportView` is now `ImportReviewView` (`Views/Import/`), restyled in the Cockpit's paper
+  look.
+  - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
+    the store through the `categories` relationship) and start in the AI's guessed segment.
+  - A Segments / Contexts toggle flips between two boards over the same drafts. **Segments**: one
+    Cockpit-style card per segment (all six, plus Open), pills in an `HFlow`, drag a pill between
+    cards or use its "Move to" menu. **Contexts**: one card per context plus "No context";
+    many-to-many, so a drop *adds* the context and a card's "+" opens a multi-select picker.
+  - **Possible duplicates** (`DuplicateDetector`: normalized title, same day ±1) wait in a pile at
+    the top until each is kept or discarded; unresolved ones are not added.
+  - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands the
+    edit back instead of saving; nothing is stored until **Add N**.
+  - The AI also suggests contexts, limited to the user's existing ones (unknown names dropped).
+  - Routine handling is gone from the day import (parser, commit, review).
+  - A small **Select** mode on the Segments board only: tap pills to check them, then use a card's
+    "Move N here" button or the bottom bar's "Move to…" menu to move the batch. Leaving for the
+    Contexts board ends it. (Cockpit select mode stays in Phase 0.2.16.)
+  - *Still open*: a context-capsule tray, and
+    extracting the board's state from `MarkdownImportViewModel` into a source-agnostic review for
+    Phases 0.2.9 and 0.2.17. Known rough edge: in the simulator the paste box shows the system font
+    rather than IBM Plex Mono. A bare preview renders it correctly, but the running sheet didn't
+    in the simulator with `TextEditor`, a multi-line `TextField`, or system monospaced, so check
+    it on a device before spending more time on it.
+- Build order: this phase first, then Phase 0.2.9, then Phase 0.2.17.
 
 - **Import via the Share Sheet → Luggage** *(moved to Phase 0.2.17 on 2026-12-26)*: shared
   text becomes another source for the Intake Review above; the extension infrastructure is its

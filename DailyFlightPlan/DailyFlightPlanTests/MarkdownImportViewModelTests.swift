@@ -23,24 +23,6 @@ struct MarkdownImportViewModelTests {
         return ModelContext(container)
     }
 
-    // MARK: weekdays(from:)
-
-    @Test("weekdays(from:) maps schedule keywords and abbreviations to weekdays",
-          arguments: [
-            ("everyday", [Locale.Weekday.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]),
-            ("Daily", [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]),
-            ("every day", [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]),
-            ("weekdays", [.monday, .tuesday, .wednesday, .thursday, .friday]),
-            ("WEEKENDS", [.saturday, .sunday]),
-            ("mon, wed ,fri", [.monday, .wednesday, .friday]),
-            ("tue,xyz", [.tuesday]),
-            ("", []),
-            ("sometimes", [])
-          ])
-    func weekdaysFromSchedule(schedule: String, expected: [Locale.Weekday]) {
-        #expect(ViewModel.weekdays(from: schedule) == expected)
-    }
-
     // MARK: DaySection(importing:)
 
     @Test("DaySection(importing:) recognizes section names and aliases, and returns nil otherwise",
@@ -61,46 +43,36 @@ struct MarkdownImportViewModelTests {
         #expect(DaySection(importing: text) == nil)
     }
 
-    // MARK: proposedItem(title:section:isRecurring:schedule:)
+    // MARK: draft(title:section:contexts:available:date:)
 
-    @Test("proposedItem drops tasks whose title is blank", arguments: ["", "   ", "\n"])
-    func proposedItemRejectsBlankTitle(title: String) {
-        #expect(ViewModel.proposedItem(title: title, section: "morning", isRecurring: false, schedule: "") == nil)
+    private let day = Calendar.current.startOfDay(for: .now)
+
+    @Test("draft drops tasks whose title is blank", arguments: ["", "   ", "\n"])
+    func draftRejectsBlankTitle(title: String) {
+        #expect(ViewModel.draft(title: title, section: "morning", date: day) == nil)
     }
 
-    @Test("proposedItem trims the title and maps the section for a one-off task")
-    func proposedItemOneOff() throws {
-        let item = try #require(
-            ViewModel.proposedItem(title: "  Buy milk ", section: "evening", isRecurring: false, schedule: "daily")
-        )
-        #expect(item.title == "Buy milk")
-        #expect(item.section == .evening)
-        #expect(!item.isRecurring)
-        // A one-off task ignores any schedule the model returned.
-        #expect(item.weekdays.isEmpty)
+    @Test("draft trims the title and maps the section")
+    func draftTrimsAndMapsSection() throws {
+        let draft = try #require(ViewModel.draft(title: "  Buy milk ", section: "evening", date: day))
+        #expect(draft.title == "Buy milk")
+        #expect(draft.section == .evening)
+        #expect(draft.date == day)
+        #expect(draft.categories.isEmpty)
     }
 
-    @Test("proposedItem uses the parsed schedule for a recurring task")
-    func proposedItemRecurringWithSchedule() throws {
-        let item = try #require(
-            ViewModel.proposedItem(title: "Run", section: "morning", isRecurring: true, schedule: "mon,wed")
-        )
-        #expect(item.isRecurring)
-        #expect(item.weekdays == [.monday, .wednesday])
+    @Test("draft keeps only context names that match an existing context, ignoring case")
+    func draftMatchesExistingContextsOnly() throws {
+        let work = PlanCategory(name: "Work")
+        let home = PlanCategory(name: "Home")
+        let draft = try #require(ViewModel.draft(
+            title: "Email Sam", section: "open", contexts: ["work", "Invented", " HOME "],
+            available: [work, home], date: day
+        ))
+        #expect(draft.categories.map(\.name) == ["Work", "Home"])
     }
 
-    @Test("proposedItem falls back to every day when a recurring task has no recognized schedule",
-          arguments: ["", "whenever"])
-    func proposedItemRecurringFallsBackToEveryDay(schedule: String) throws {
-        let item = try #require(
-            ViewModel.proposedItem(title: "Vitamins", section: "open", isRecurring: true, schedule: schedule)
-        )
-        #expect(item.isRecurring)
-        #expect(item.weekdays == everyDay)
-        #expect(item.section == nil)
-    }
-
-    // MARK: fallbackParse(_:)
+    // MARK: fallbackParse(_:on:)
 
     @Test("fallbackParse strips checkboxes, bullets and date prefixes from each line",
           arguments: [
@@ -115,58 +87,70 @@ struct MarkdownImportViewModelTests {
           ])
     func fallbackParseStripsFormatting(line: String, expectedTitle: String) {
         let viewModel = ViewModel()
-        viewModel.fallbackParse(line)
-        #expect(viewModel.proposedItems.map(\.title) == [expectedTitle])
+        viewModel.fallbackParse(line, on: day)
+        #expect(viewModel.drafts.map(\.title) == [expectedTitle])
     }
 
-    @Test("fallbackParse skips blank lines and proposes Open, one-off items")
+    @Test("fallbackParse skips blank lines and proposes Open items on the given day")
     func fallbackParseShape() {
         let viewModel = ViewModel()
-        viewModel.fallbackParse("- [ ] One\n\n   \n- Two\n")
-        #expect(viewModel.proposedItems.map(\.title) == ["One", "Two"])
-        #expect(viewModel.proposedItems.allSatisfy { $0.section == nil && !$0.isRecurring && $0.weekdays.isEmpty })
+        viewModel.fallbackParse("- [ ] One\n\n   \n- Two\n", on: day)
+        #expect(viewModel.drafts.map(\.title) == ["One", "Two"])
+        #expect(viewModel.drafts.allSatisfy { $0.section == nil && $0.date == day })
     }
 
     // MARK: reset()
 
-    @Test("reset clears proposed items, the parsed flag and any error, but keeps the raw text")
+    @Test("reset clears drafts, the parsed flag and any error, but keeps the raw text")
     func resetClearsParseState() {
         let viewModel = ViewModel()
         viewModel.rawText = "- Task"
-        viewModel.fallbackParse("- Task")
+        viewModel.fallbackParse("- Task", on: day)
         viewModel.isParsed = true
         viewModel.errorMessage = "boom"
         viewModel.reset()
-        #expect(viewModel.proposedItems.isEmpty)
+        #expect(viewModel.drafts.isEmpty)
         #expect(!viewModel.isParsed)
         #expect(viewModel.errorMessage == nil)
         #expect(viewModel.rawText == "- Task")
     }
 
-    // MARK: commit(to:on:)
+    // MARK: commit(to:)
 
-    @Test("commit inserts one-off items and routine templates, dated to the start of the chosen day")
-    func commitInsertsItemsAndTemplates() throws {
+    @Test("commit saves one-off items with notes, flag, segment and contexts on each draft's day")
+    func commitSavesDrafts() throws {
         let context = try makeContext()
+        let work = PlanCategory(name: "Work")
+        context.insert(work)
         let viewModel = ViewModel()
-        viewModel.proposedItems = [
-            .init(title: "One-off", section: .afternoon, isRecurring: false, weekdays: []),
-            .init(title: "Routine", section: .morning, isRecurring: true, weekdays: [.monday, .friday]),
-            // Recurring with no days can't be a template, so it's saved as a one-off.
-            .init(title: "No days", section: nil, isRecurring: true, weekdays: [])
+        viewModel.drafts = [
+            ImportDraft(title: "Ship it", date: day, notes: "Before lunch", isFlagged: true,
+                        section: .afternoon, categories: [work]),
+            ImportDraft(title: "Plain", date: day),
         ]
-        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now) ?? .now
-        viewModel.commit(to: context, on: noon)
+        viewModel.commit(to: context)
 
         let saved = try context.fetch(FetchDescriptor<PlanItem>())
-        #expect(saved.count == 3)
         let byTitle = Dictionary(uniqueKeysWithValues: saved.map { ($0.title, $0) })
+        #expect(saved.count == 2)
+        #expect(saved.allSatisfy { !$0.isTemplate && $0.date == day })
+        #expect(byTitle["Ship it"]?.notes == "Before lunch")
+        #expect(byTitle["Ship it"]?.isFlagged == true)
+        #expect(byTitle["Ship it"]?.daySection == .afternoon)
+        #expect(byTitle["Ship it"]?.categories?.map(\.name) == ["Work"])
+        #expect(byTitle["Plain"]?.daySection == nil)
+    }
 
-        #expect(byTitle["One-off"]?.isTemplate == false)
-        #expect(byTitle["One-off"]?.daySection == .afternoon)
-        #expect(byTitle["Routine"]?.isTemplate == true)
-        #expect(byTitle["Routine"]?.recurringWeekdays == [.monday, .friday])
-        #expect(byTitle["No days"]?.isTemplate == false)
-        #expect(saved.allSatisfy { $0.date == Calendar.current.startOfDay(for: noon) })
+    @Test("commit leaves unresolved possible duplicates unsaved")
+    func commitSkipsUnresolvedDuplicates() throws {
+        let context = try makeContext()
+        let viewModel = ViewModel()
+        let match = DuplicateMatch(title: "Same", date: day, section: nil)
+        viewModel.drafts = [
+            ImportDraft(title: "Same", date: day, possibleDuplicate: match),
+            ImportDraft(title: "Other", date: day),
+        ]
+        viewModel.commit(to: context)
+        #expect(try context.fetch(FetchDescriptor<PlanItem>()).map(\.title) == ["Other"])
     }
 }
