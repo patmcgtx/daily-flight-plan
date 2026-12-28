@@ -797,38 +797,45 @@ source.
   - **No routine options anywhere in this import**: no Routine toggle, weekday stamps or
     recurring handling in the review list or its parser output. Routine import is a separate
     view (see the next bullet).
-- **Built 2026-12-27 — the sort board** *(paste import; the phase is not done yet)*: step two of
-  `MarkdownImportView` is now `ImportReviewView` (`Views/Import/`), restyled in the Cockpit's paper
-  look.
+- **Built 2026-12-27 — the Luggage Check** *(paste import; the phase is not done yet, see "Still
+  open")*: step two of `MarkdownImportView` is now `ImportReviewView` (`Views/Import/`), restyled
+  in the Cockpit's paper look.
   - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
     the store through the `categories` relationship) and start in the AI's guessed segment.
-  - Branded the **Luggage Check**: four fixed, strictly sequential steps (Back / Next only, the
-    step indicator is display-only): (1) *Security*, the duplicates screen; (2) *Schedule*, the
-    day segments; (3) *Baggage Tags*, contexts (a tag says where a bag belongs, as a context does for an
-    item); (4) *Boarding*, a read-only final list of everything (grouped by segment, with times,
-    flags, notes and tags; tap a row to fix it) before Add. **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all
-    six, plus Open), pills in an `HFlow`, drag a pill between cards or use its "Move to" menu.
-    **Baggage Tags**: one card per context plus "No context"; many-to-many, so a drop *adds* the context
-    and a card's "+" opens a multi-select picker. No counts on cards, no context chips on pills.
-  - **Security** (`ImportDuplicatesStep`; `DuplicateDetector`: normalized title, same day ±1)
-    always shows: keep or discard each possible duplicate, or **Drop all** (the usual case). Next
-    and Add stay disabled until the pile is empty; with no duplicates it reads "security clear".
-  - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands the
-    edit back instead of saving; nothing is stored until **Add N**.
+  - Four fixed, strictly sequential steps (Back / Next only; the step indicator is display-only
+    and shows just the current step's name):
+    1. *Security* (`ImportDuplicatesStep`): the duplicates screen.
+    2. *Schedule* (`ImportSegmentBoard`): the day segments.
+    3. *Baggage Tags* (`ImportContextBoard`): contexts. A tag says where a bag belongs, as a
+       context does for an item.
+    4. *Boarding* (`ImportBoardingStep`): a read-only final list of everything, grouped by
+       segment, with times, flags, notes and tags. Tap a row to fix it before Add.
+  - **Security** (`DuplicateDetector`: normalized title, same day ±1) always shows: keep or discard
+    each possible duplicate, or **Drop all** (the usual case). Next and Add stay disabled until
+    the pile is empty; with no duplicates it reads "security clear".
+  - **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all six, plus
+    Open), pills in an `HFlow`. Drag a pill between cards or use its "Move to" menu. A small
+    **Select** mode (Schedule only) checks several pills, then a card's "Move N here" button or
+    the bottom bar's "Move to…" menu moves the batch; leaving the step ends it. (Cockpit select
+    mode stays in Phase 0.2.16.)
+  - **Baggage Tags**: one card per context plus "No context". Many-to-many, so a drop *adds* the
+    context and a card's "+" opens a multi-select picker. No counts on cards and no context
+    chips on pills.
+  - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands
+    the edit back instead of saving; nothing is stored until **Add N**.
   - The AI also suggests contexts, limited to the user's existing ones (unknown names dropped).
   - Routine handling is gone from the day import (parser, commit, review).
-  - A small **Select** mode on the Segments board only: tap pills to check them, then use a card's
-    "Move N here" button or the bottom bar's "Move to…" menu to move the batch. Leaving for the
-    Contexts board ends it. (Cockpit select mode stays in Phase 0.2.16.)
-  - *Follow-up, rename*: "Baggage Tags" is now the aviation name for contexts. Carry it through the
-    rest of the app (context picker/filter labels, Settings, the Cockpit's Context button, the
-    context management screen, Maintenance, docs) once the name is confirmed on a device.
-  - *Still open*: a context-capsule tray, and
-    extracting the board's state from `MarkdownImportViewModel` into a source-agnostic review for
-    Phases 0.2.9 and 0.2.17. Known rough edge: in the simulator the paste box shows the system font
-    rather than IBM Plex Mono. A bare preview renders it correctly, but the running sheet didn't
-    in the simulator with `TextEditor`, a multi-line `TextField`, or system monospaced, so check
-    it on a device before spending more time on it.
+  - *Follow-up, rename*: "Baggage Tags" is now the aviation name for contexts. Carry it through
+    the rest of the app (context picker and filter labels, Settings, the Cockpit's Context
+    button, the context management screen, Maintenance, docs) once the name is confirmed on a
+    device.
+  - *Still open*: a context-capsule tray, and extracting the board's state from
+    `MarkdownImportViewModel` into a source-agnostic review for Phases 0.2.9 and 0.2.17. Still to
+    check on a device: drag and drop with many pills, and larger Dynamic Type in the step
+    indicator. Known rough edge: in the simulator the paste box shows the system font rather than
+    IBM Plex Mono. A bare preview renders it correctly, but the running sheet didn't in the
+    simulator with `TextEditor`, a multi-line `TextField`, or system monospaced, so check it on a
+    device before spending more time on it.
 - Build order: this phase first, then Phase 0.2.9, then Phase 0.2.17.
 
 - **Import via the Share Sheet → Luggage** *(moved to Phase 0.2.17 on 2026-12-26)*: shared
