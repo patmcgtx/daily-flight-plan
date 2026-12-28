@@ -2,7 +2,7 @@
 //  ImportBoardingStep.swift
 //  DailyFlightPlan
 //
-// The Luggage Check's last step, "Boarding": everything that is about to be added, as one read-only
+// Check In's last step, "Boarding": everything that is about to be added, as one read-only
 // list grouped by day segment, with each item's time, flag, note and tags. Tap a row to fix it
 // before approving with Add.
 import SwiftUI

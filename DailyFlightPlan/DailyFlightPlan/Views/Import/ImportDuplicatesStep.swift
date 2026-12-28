@@ -2,7 +2,7 @@
 //  ImportDuplicatesStep.swift
 //  DailyFlightPlan
 //
-// The Luggage Check's first step, "Security": each draft that looks like an item already in the
+// Check In's first step, "Security": each draft that looks like an item already in the
 // plan waits here until it is kept or discarded, or all of them are dropped at once.
 import SwiftUI
 

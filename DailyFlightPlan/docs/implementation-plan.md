@@ -790,14 +790,14 @@ source.
   duplicate flagging, and the target date. Batch operations should also line up with Phase
   0.2.16's select mode.
 - **Decided 2026-12-26 — design needs a proper spec first**: a first pass at the shared review
-  (paper-style list, segment cards, per-row controls) was built and reverted. The sort board
-  below replaces it; the decisions below hold regardless.
+  (paper-style list, segment cards, per-row controls) was built and reverted. The Check In
+  flow below replaces it; the decisions below hold regardless.
   - **No "set for all" bulk actions.** They weren't helpful; don't build them. Bulk editing, if
     any, comes from Phase 0.2.16's select mode.
   - **No routine options anywhere in this import**: no Routine toggle, weekday stamps or
     recurring handling in the review list or its parser output. Routine import is a separate
     view (see the next bullet).
-- **Built 2026-12-27 — the Luggage Check** *(paste import; the phase is not done yet, see "Still
+- **Built 2026-12-27 — Check In** *(paste import; the phase is not done yet, see "Still
   open")*: step two of `MarkdownImportView` is now `ImportReviewView` (`Views/Import/`), restyled
   in the Cockpit's paper look.
   - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into

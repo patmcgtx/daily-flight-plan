@@ -45,10 +45,15 @@ DailyFlightPlan/
     │                   CockpitSegmentCard, CockpitOpenCard, CockpitFocusView,
     │                   CockpitPastDayReport, plus shared CockpitPill / CockpitDeadlineRow and
     │                   CockpitCardHeaders; CockpitPreviewData holds sample data for previews
+    ├── Import/       — the import's "Check In" flow (`ImportReviewView` hosts four sequential
+    │                   steps: `ImportDuplicatesStep` (Security), `ImportSegmentBoard` (Schedule),
+    │                   `ImportContextBoard` (Baggage Tags), `ImportBoardingStep` (Boarding)), plus
+    │                   `ImportDraftPill` and the shared `ImportBoardCard` chrome
     ├── View Models/  — DayViewModel, DayViewModel+Agenda (Up Next / Passed / All Day /
     │                   Flight Report partitioning), ItemFormViewModel, CategoriesEditViewModel,
-    │                   CategoriesSelectFlowViewModel, MarkdownImportViewModel (the import
-    │                   sheet's parsing and commit logic; unit tested), RoutineFilter (Maintenance's
+    │                   CategoriesSelectFlowViewModel, ImportDraft (value-type draft
+    │                   plus `DuplicateDetector`), MarkdownImportViewModel (the import sheet's
+    │                   parsing, board state, selection and commit logic; unit tested), RoutineFilter (Maintenance's
     │                   search/flagged/context filter and card-visibility rules; unit tested)
     ├── SettingsView.swift     — Developer settings sheet (opened from the Cockpit's More menu)
     ├── DayView.swift          — TabView host: manages shared state, fetches calendar/reminders, owns all sheets
@@ -64,9 +69,9 @@ DailyFlightPlan/
     │                           (same shape as above, for a single day's items)
     ├── MarkdownExportView.swift — Shared export sheet: Preview/Raw toggle, Copy button, `ShareLink`
     │                           backed by a temp `.md` file; takes a `title` + pre-rendered `markdown` string
-    ├── MarkdownImportView.swift — Paste-to-import sheet: TextEditor → review list → commit; the
-    │                           parsing (Foundation Models, regex fallback) is in its view model
-    │                           under `View Models/`
+    ├── MarkdownImportView.swift — Paste-to-import sheet: TextEditor → Check In flow
+    │                           (`Import/`) → commit; the parsing (Foundation Models, regex
+    │                           fallback) is in its view model under `View Models/`
     ├── CardDeckView.swift     — Cards tab (commented out): collapsible stacked section cards with AI summaries
     ├── TimelineView.swift     — Nav Log tab (struct TimelineView): chronological multi-day interactive list
     ├── FilterSheetView.swift  — General/Specific filter sheet, used by Maintenance and Nav Log
@@ -115,8 +120,9 @@ holds only the Xcode-template UI and launch tests.
   the retired `FlightPlanView` and the commented-out `CardDeckView`, so there is no live picker
 - **Foundation Models structured generation** — `@Generable` structs (`ParsedTask`,
   `ParsedTaskList`, both `private` to `MarkdownImportViewModel.swift`) + `LanguageModelSession`
-  used in `MarkdownImportViewModel`; the model's output is mapped to review items by the pure
-  `proposedItem(title:section:isRecurring:schedule:)`, which tests call directly; graceful
+  used in `MarkdownImportViewModel`; the model's output (title, section, existing context names) is mapped to
+  `ImportDraft`s by the pure `MarkdownImportViewModel.draft(title:section:contexts:available:date:)`,
+  which tests call directly; graceful
   fallback (regex strip) when `SystemLanguageModel.default.isAvailable` is false
 - **Pure, unit-testable Markdown exporters** — `RoutineMarkdownExporter`/`DayPlanMarkdownExporter`
   are stateless enums with static functions that take plain data (`[PlanItem]`, a `Date`) and

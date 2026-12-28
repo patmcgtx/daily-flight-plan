@@ -12,7 +12,7 @@ struct ImportReviewView: View {
     let date: Date
     let onBack: () -> Void
 
-    /// The Luggage Check: four fixed, ordered steps. Security screens out duplicates, Schedule
+    /// Check In: four fixed, ordered steps. Security screens out duplicates, Schedule
     /// sorts items into day segments, and Baggage Tags assigns each item's contexts (a tag says
     /// where a bag belongs, as a context does for an item), and Boarding
     /// is the final read-through of everything before Add.
@@ -150,7 +150,7 @@ struct ImportReviewView: View {
     }
 
     private var header: some View {
-        Text("Luggage Check")
+        Text("Check In")
             .font(CockpitStyle.mono(.title2, weight: .bold))
             .cockpitUppercase()
             .tracking(1.5)

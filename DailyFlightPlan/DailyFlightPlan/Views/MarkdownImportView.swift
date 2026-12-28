@@ -125,7 +125,7 @@ private struct ImportHelpView: View {
                     )
                     helpRow(
                         icon: "square.grid.2x2",
-                        title: "Luggage Check",
+                        title: "Check In",
                         detail: "Four steps: Security clears duplicates, Schedule drags items between day segments, Baggage Tags assigns contexts, and Boarding is a final read-through. Tap an item to edit it. Nothing is saved until you tap Add."
                     )
                     helpRow(
