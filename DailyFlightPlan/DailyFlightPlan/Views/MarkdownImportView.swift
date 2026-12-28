@@ -48,7 +48,7 @@ struct MarkdownImportView: View {
                             viewModel.commit(to: modelContext)
                             dismiss()
                         }
-                        .disabled(viewModel.boardDrafts.isEmpty)
+                        .disabled(viewModel.boardDrafts.isEmpty || !viewModel.duplicateDrafts.isEmpty)
                     } else {
                         Button("Review") {
                             Task {

@@ -802,12 +802,15 @@ source.
   look.
   - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
     the store through the `categories` relationship) and start in the AI's guessed segment.
-  - A Segments / Contexts toggle flips between two boards over the same drafts. **Segments**: one
-    Cockpit-style card per segment (all six, plus Open), pills in an `HFlow`, drag a pill between
-    cards or use its "Move to" menu. **Contexts**: one card per context plus "No context";
-    many-to-many, so a drop *adds* the context and a card's "+" opens a multi-select picker.
-  - **Possible duplicates** (`DuplicateDetector`: normalized title, same day ±1) wait in a pile at
-    the top until each is kept or discarded; unresolved ones are not added.
+  - A **sequential flow** over the same drafts: (1) *Duplicates*, only if the paste had any;
+    (2) *Segments*; (3) *Contexts*, with a step indicator and Back / Next along the bottom.
+    **Segments**: one collapsible, blue-banded Cockpit-style card per segment (all six, plus Open),
+    pills in an `HFlow`, drag a pill between cards or use its "Move to" menu. **Contexts**: one card
+    per context plus "No context"; many-to-many, so a drop *adds* the context and a card's "+"
+    opens a multi-select picker. No counts on cards and no context chips on pills.
+  - **Possible duplicates** (`DuplicateDetector`: normalized title, same day ±1) get their own first
+    step (`ImportDuplicatesStep`); each is kept or discarded, and Next and Add stay disabled until
+    the pile is empty.
   - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands the
     edit back instead of saving; nothing is stored until **Add N**.
   - The AI also suggests contexts, limited to the user's existing ones (unknown names dropped).

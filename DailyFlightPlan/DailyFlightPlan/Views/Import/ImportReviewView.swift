@@ -12,38 +12,58 @@ struct ImportReviewView: View {
     let date: Date
     let onBack: () -> Void
 
-    private enum Board: String, CaseIterable, Identifiable {
-        case segments = "Segments"
-        case contexts = "Contexts"
-        var id: String { rawValue }
+    /// The sequential flow: resolve duplicates (only if the paste had any), sort items into
+    /// segments, then tag them with contexts.
+    private enum Step: Int, CaseIterable, Identifiable {
+        case duplicates, segments, contexts
+        var id: Int { rawValue }
+        var title: String {
+            switch self {
+            case .duplicates: "Duplicates"
+            case .segments: "Segments"
+            case .contexts: "Contexts"
+            }
+        }
     }
 
-    @State private var board: Board
+    /// Decided once, so resolving the last duplicate doesn't make the step vanish underneath you.
+    private let hasDuplicatesStep: Bool
+    @State private var step: Step
     @State private var editing: ImportDraft?
 
     init(viewModel: MarkdownImportViewModel, date: Date, showsContexts: Bool = false, onBack: @escaping () -> Void) {
         self.viewModel = viewModel
         self.date = date
         self.onBack = onBack
-        _board = State(initialValue: showsContexts ? .contexts : .segments)
+        let hasDuplicates = !viewModel.duplicateDrafts.isEmpty
+        hasDuplicatesStep = hasDuplicates
+        _step = State(initialValue: hasDuplicates ? .duplicates : (showsContexts ? .contexts : .segments))
+    }
+
+    private var steps: [Step] { Step.allCases.filter { hasDuplicatesStep || $0 != .duplicates } }
+
+    /// Duplicates must be resolved before moving on, since unresolved ones are not added.
+    private var canAdvance: Bool { step != .duplicates || viewModel.duplicateDrafts.isEmpty }
+
+    private var previousStep: Step? { steps.firstIndex(of: step).flatMap { $0 > 0 ? steps[$0 - 1] : nil } }
+    private var nextStep: Step? {
+        steps.firstIndex(of: step).flatMap { $0 + 1 < steps.count ? steps[$0 + 1] : nil }
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 header
-                boardToggle
-                if board == .segments { selectRow }
-                switch board {
+                stepIndicator
+                if step == .segments { selectRow }
+                switch step {
+                case .duplicates:
+                    ImportDuplicatesStep(viewModel: viewModel, onEdit: { editing = $0 })
                 case .segments:
                     ImportSegmentBoard(viewModel: viewModel, onEdit: { editing = $0 })
                 case .contexts:
                     ImportContextBoard(viewModel: viewModel, onEdit: { editing = $0 })
                 }
-                Button("← Back to text", action: onBack)
-                    .font(CockpitStyle.mono(.footnote, weight: .semibold))
-                    .foregroundStyle(CockpitStyle.routeBlue)
-                    .frame(minHeight: 44)
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -51,16 +71,83 @@ struct ImportReviewView: View {
         }
         .background { CockpitStyle.background.ignoresSafeArea() }
         .tint(CockpitStyle.ink)
-        .safeAreaInset(edge: .bottom) {
-            if viewModel.isSelecting && board == .segments { selectionBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if viewModel.isSelecting && step == .segments { selectionBar }
+                navigationBar
+            }
         }
-        .onChange(of: board) { _, new in
-            if new == .contexts { viewModel.endSelecting() }
+        .onChange(of: step) { _, new in
+            if new != .segments { viewModel.endSelecting() }
         }
         .sheet(item: $editing) { draft in
             // Edits go back to the board only; nothing is stored until Add.
             ItemFormRouter(draft: draft) { viewModel.replace($0) }
         }
+    }
+
+    /// "Step N of M" plus one tab per step. Completed steps can be revisited; later ones unlock
+    /// once the duplicates are resolved.
+    private var stepIndicator: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { index, option in
+                let isOn = step == option
+                let isReachable = option.rawValue <= step.rawValue || canAdvance
+                Button { step = option } label: {
+                    Text("\(index + 1) \(option.title)")
+                        .font(CockpitStyle.mono(.caption, weight: .bold))
+                        .cockpitUppercase()
+                        .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                        .opacity(isReachable ? 1 : 0.4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isOn ? CockpitStyle.highlighter : Color.clear)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!isReachable)
+                .accessibilityLabel("Step \(index + 1) of \(steps.count): \(option.title)")
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .background(CockpitStyle.surface)
+        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+    }
+
+    /// Back / Next along the bottom. Back from the first step returns to the pasted text; the
+    /// last step has no Next because the toolbar's Add finishes the import.
+    private var navigationBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                if let previousStep { step = previousStep } else { onBack() }
+            } label: {
+                Text(previousStep == nil ? "← Text" : "← \(previousStep?.title ?? "")")
+                    .font(CockpitStyle.mono(.subheadline, weight: .semibold))
+                    .foregroundStyle(CockpitStyle.routeBlue)
+                    .frame(minHeight: 44)
+            }
+            Spacer()
+            if let nextStep {
+                Button { step = nextStep } label: {
+                    Text("Next: \(nextStep.title) →")
+                        .font(CockpitStyle.mono(.subheadline, weight: .bold))
+                        .foregroundStyle(CockpitStyle.inkOnHighlighter)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(CockpitStyle.highlighter, ignoresSafeAreaEdges: [])
+                        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+                }
+                .disabled(!canAdvance)
+                .opacity(canAdvance ? 1 : 0.4)
+            } else {
+                Text("Tap Add to finish")
+                    .font(CockpitStyle.mono(.caption, weight: .semibold))
+                    .foregroundStyle(CockpitStyle.muted)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .background(CockpitStyle.surface)
+        .overlay(alignment: .top) { Rectangle().fill(CockpitStyle.border).frame(height: 1.5) }
     }
 
     private var header: some View {
@@ -130,27 +217,6 @@ struct ImportReviewView: View {
         .padding(.horizontal, 16)
         .background(CockpitStyle.surface)
         .overlay(alignment: .top) { Rectangle().fill(CockpitStyle.border).frame(height: 1.5) }
-    }
-
-    private var boardToggle: some View {
-        HStack(spacing: 0) {
-            ForEach(Board.allCases) { option in
-                let isOn = board == option
-                Button { board = option } label: {
-                    Text(option.rawValue)
-                        .font(CockpitStyle.mono(.subheadline, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isOn ? CockpitStyle.highlighter : Color.clear)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
-        }
-        .background(CockpitStyle.surface)
-        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
     }
 }
 
