@@ -57,9 +57,14 @@ struct CockpitPill: View {
                 .background(item.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
 
             if !item.notes.isEmpty {
-                Image(systemName: "note.text")
-                    .font(.caption2)
-                    .foregroundStyle(CockpitStyle.muted)
+                ItemNotesButton(item: item) {
+                    Image(systemName: "note.text")
+                        .font(.caption2)
+                        .foregroundStyle(CockpitStyle.muted)
+                        .padding(8)
+                        .contentShape(Rectangle())
+                }
+                .padding(-8) // a larger tap target without changing the pill's layout
             }
             if item.isRecurring && showRecurringBadge {
                 Image(systemName: "wrench")

@@ -151,6 +151,29 @@ struct MarkdownNoteRendererTests {
         #expect(!plain(MarkdownNoteRenderer.inline(markdown)).isEmpty || markdown == "[](x)")
     }
 
+    // MARK: Preview
+
+    @Test("The one-line preview is the first line with its Markdown markers removed", arguments: [
+        ("# Morning pages\nmore", "Morning pages"),
+        ("\n\n**Bold** start", "Bold start"),
+        ("- [ ] Pack the bag", "Pack the bag"),
+        ("1. First step", "First step"),
+        ("See [the guide](https://example.com)", "See the guide"),
+        ("Plain note", "Plain note"),
+        ("", ""),
+    ])
+    func previewText(markdown: String, expected: String) {
+        #expect(MarkdownNoteRenderer.previewText(from: markdown) == expected)
+    }
+
+    @Test("A multi-line preview keeps the first N non-blank lines", arguments: [
+        (1, "One"), (2, "One\nTwo"), (3, "One\nTwo\nThree"), (9, "One\nTwo\nThree"), (0, ""),
+    ])
+    func multiLinePreview(lines: Int, expected: String) {
+        let note = "# One\n\n- Two\n- [ ] Three"
+        #expect(MarkdownNoteRenderer.previewText(from: note, lines: lines) == expected)
+    }
+
     // MARK: Checklist toggling
 
     @Test("Toggling flips the box on the chosen line and leaves the rest alone", arguments: [

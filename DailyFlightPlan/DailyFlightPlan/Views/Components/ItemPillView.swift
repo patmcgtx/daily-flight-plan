@@ -48,9 +48,14 @@ struct ItemPillView: View {
             }
 
             if !item.notes.isEmpty {
-                Image(systemName: "note.text")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                ItemNotesButton(item: item) {
+                    Image(systemName: "note.text")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .padding(8)
+                        .contentShape(Rectangle())
+                }
+                .padding(-8) // a larger tap target without changing the pill's layout
             }
             if item.isRecurring && showRecurringBadge {
                 Image(systemName: "wrench")

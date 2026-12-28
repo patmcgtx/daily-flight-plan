@@ -403,10 +403,15 @@ private struct RegisterPaperScheduleView: View {
                     .padding(.horizontal, item.isFlagged ? 3 : 0)
                     .background(item.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
                 if !item.notes.isEmpty {
-                    Text(item.notes)
-                        .font(CockpitStyle.mono(.caption))
-                        .foregroundStyle(CockpitStyle.muted)
-                        .lineLimit(1)
+                    ItemNotesButton(item: item) {
+                        Text(MarkdownNoteRenderer.previewText(from: item.notes))
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .padding(.vertical, -14)
                 }
             }
             .accessibilityElement(children: .combine)

@@ -1386,19 +1386,12 @@ Markdown: written as Markdown source, rendered formatted wherever they're read.
   `.inlineOnlyPreservingWhitespace`); `Text` doesn't style blocks, so block parsing extends the
   small line-by-line parser behind `MarkdownExportView`'s Preview (Phase 0.7.1), extracted into a
   shared, unit-tested `MarkdownNoteRenderer` (plain data in, view-ready model out).
-- **Reading notes** *(decided 2026-12-28)*: today notes only show as a `note.text` icon on pills
-  (`ItemPillView`, `CockpitPill`) and are otherwise visible only in the edit form, so the item
-  sheet opens in a **read mode**: rendered notes, with an **Edit** button that switches to the
-  form. Links open in the system browser. Open question: also a one-line plain-text preview
-  (markup stripped) on rows that already show a note line, such as the Register form.
-- **Expanded notes view** *(decided 2026-12-28)*: an expand button on the rendered notes opens
-  them larger: a full-screen cover on iPhone, a large-detent sheet on iPad and Mac. It is the
-  same renderer, with scrolling, larger type, and the same tappable checklists and links, and
-  it carries its own Edit button so long routine notes can be read or fixed without going back
-  to the small sheet.
-- **Writing notes**: the notes field in each form variant (Boarding Pass, Register, classic
-  `ItemForm`) keeps editing raw Markdown, in the form's mono/paper styling. A small toolbar or
-  keyboard accessory for link / bold / list / checklist is a nice-to-have, not required.
+- **Reading and editing notes** *(decided 2026-12-28)*: notes are a thing of their own, not a
+  part of the item form. Tapping an item's note icon opens a dedicated note view in read mode
+  (rendered, large: full screen on iPhone, a large sheet elsewhere) with an Edit mode for the
+  note text itself, switching back and forth; it never exposes the rest of the item. Tapping
+  the rest of the item opens the item form as before, where the notes field is a truncated
+  preview with a button that opens the same note view. See "Implemented" below.
 - **Checklists** *(decided 2026-12-28)*: tappable. A tap flips `- [ ]` to `- [x]` (and back) in
   the note source, saving immediately without entering edit mode; the toggle is a pure
   function on the note string, keyed by line index, so it is unit-testable. Routine items are
@@ -1423,21 +1416,37 @@ Markdown: written as Markdown source, rendered formatted wherever they're read.
   covering plain text passthrough, each block type, links, malformed or unclosed markup, and an
   empty note.
 
-**Implemented** (2026-12-28), with these deviations and additions:
-- `MarkdownNoteRenderer` (`Views/`) is Foundation-only: `blocks(from:)`, `inline(_:)` and
-  `togglingChecklist(in:line:)`, covered by `MarkdownNoteRendererTests` (48 cases). It is a new
-  parser rather than an extension of `MarkdownExportView`'s preview, which is unchanged.
-- `MarkdownNotesView` (`Views/Components/`) renders the blocks; `ItemReadView` (`Views/`) is the
-  read mode, with the expand button and an `ExpandedNotesView` (full-screen cover on iPhone,
-  large sheet elsewhere).
-- **Read mode only opens for existing items that have notes**: `ItemFormRouter` shows it for
-  `.edit(item)` when `item.notes` is non-empty, and goes straight to the form otherwise, so
-  items without notes don't gain an extra tap. After Edit, saving dismisses the sheet as before.
+**Implemented** (2026-12-28), reworked after hands-on testing. Final interaction model:
+- **Tap an item** (anywhere but its note icon): opens the item form exactly as before.
+- **Tap an item's note icon** (or the note line on Nav Log and Routines rows): opens that note on
+  its own (`NoteView`, `Views/ItemNotesViewer.swift`), with no access to the rest of the item.
+  A **View / Edit segmented toggle** at the top switches between rendered Markdown (links open,
+  checklist boxes toggle) and the raw text; **Cancel** and **Save** are always in the toolbar.
+  Changes are held in a draft that both modes show, so an unsaved edit can be previewed: Save
+  stores it and closes, Cancel discards it and closes (after a confirmation if there are
+  unsaved changes; swiping the sheet down is blocked in that case). Ticking a checklist box
+  stores immediately when nothing else is pending, and otherwise joins the unsaved edits. An
+  empty note opens in Edit. Full screen on iPhone, a large sheet on iPad and Mac.
+- **In the item form** (all three variants): the notes field is a truncated three-line preview
+  (`ItemNotesPreviewButton`) that opens the same `NoteView`; edits go to the form's working
+  copy and are stored when the form is saved, like every other field.
+- Supersedes the earlier idea of an item-level read mode with an Edit button; `ItemReadView` and
+  the router change were removed.
+
+Implementation notes and deviations:
+- `MarkdownNoteRenderer` (`Views/`) is Foundation-only: `blocks(from:)`, `inline(_:)`,
+  `previewText(from:lines:)` and `togglingChecklist(in:line:)`, covered by
+  `MarkdownNoteRendererTests`. It is a new parser rather than an extension of
+  `MarkdownExportView`'s preview, which is unchanged.
+- `MarkdownNotesView` (`Views/Components/`) renders the blocks.
+- Rows that showed the raw note now show a plain-text preview of its first line (markers
+  stripped): Nav Log and Routines rows.
 - A routine occurrence (instance) holds its own copy of the note, so checking a box on today's
   occurrence only affects that day; checking one on the template in the Routines tab changes the
   template. Left as is per the decision above.
-- Not done: the plain-text note preview on rows, the formatting toolbar for the editor, and
-  `.textSelection` on rendered notes (it was dropped to keep link and checkbox taps reliable).
+- Not done: a formatting toolbar in the note editor (see "Markdown Note Editing Aids" under
+  Future Plans), and `.textSelection` on rendered notes (dropped to keep link and checkbox taps
+  reliable).
 
 ---
 
@@ -2006,6 +2015,24 @@ Watch companion app for wrist-based progress and completion.
 ### Other Device Support
 - Foldable iPhone ("Duo") support moved to Phase 0.6.3
 - Apple Watch, Widgets, and Siri are covered by the sections below
+
+### Markdown Note Editing Aids
+*(Follow-up to Phase 0.2.18.)* Consider controls in the note view's Edit mode that help write
+Markdown without remembering the syntax. Today Edit is a plain monospaced text editor.
+- A formatting bar above the keyboard (a keyboard accessory on iOS, a toolbar on Mac) with
+  buttons for bold, italic, heading, link, bullet, numbered list, and checklist. Each wraps the
+  selection or inserts its markers at the cursor.
+- "Add link" helper: prefill the URL from the clipboard when it holds one, and wrap the selected
+  text as the link title.
+- Pressing Return inside a list or checklist continues it (`- ` or `- [ ] ` on the next line),
+  and pressing it on an empty item ends the list. Tab and Shift-Tab to indent on iPad and Mac.
+- Open questions: `TextEditor` gives no access to the selection on its own, so this likely needs
+  `TextEditor`'s selection binding if available on the minimum OS, or a `UITextView` /
+  `NSTextView` wrapper; whether to syntax-highlight the raw text (muted markers, styled
+  headings and links) while editing; whether the View / Edit toggle should become a live
+  preview on iPad and Mac, with raw text and rendered notes side by side.
+- Related: add the formatting bar's insert logic as pure string functions next to
+  `MarkdownNoteRenderer`, like `togglingChecklist`, so it is unit-testable.
 
 ### Siri & AI
 - Support Siri for adding items and asking specific questions

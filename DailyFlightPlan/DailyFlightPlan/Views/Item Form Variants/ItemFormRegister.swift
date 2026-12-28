@@ -383,11 +383,9 @@ struct ItemFormRegister: View {
 
     private var notesField: some View {
         labeled("Notes (optional)") {
-            TextField("", text: Bindable(viewModel).notes, axis: .vertical)
+            ItemNotesPreviewButton(title: viewModel.title, notes: Bindable(viewModel).notes)
                 .font(.body)
                 .foregroundStyle(P.ink)
-                .lineLimit(2...6)
-                .frame(minHeight: 44, alignment: .topLeading)
                 .inputBox()
         }
     }

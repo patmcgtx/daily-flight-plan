@@ -105,6 +105,26 @@ enum MarkdownNoteRenderer {
         return (number, String(rest.dropFirst(2)))
     }
 
+    // MARK: Preview
+
+    /// The first `lines` lines of the note as plain text with their Markdown markers removed, for
+    /// previews on rows and in the item form (`# Morning pages` → `Morning pages`). Blank lines
+    /// are skipped. Empty for an empty note.
+    static func previewText(from markdown: String, lines: Int = 1) -> String {
+        blocks(from: markdown)
+            .compactMap { block -> String? in
+                switch block {
+                case .heading(_, let text), .paragraph(let text), .bullet(_, let text),
+                     .numbered(_, _, let text), .checklist(_, _, _, let text):
+                    String(text.characters)
+                case .spacer:
+                    nil
+                }
+            }
+            .prefix(max(lines, 0))
+            .joined(separator: "\n")
+    }
+
     // MARK: Checklist toggling
 
     /// Returns `markdown` with the checklist box on `line` flipped, or `markdown` unchanged if
