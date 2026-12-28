@@ -1373,6 +1373,72 @@ shared text run through the same parser as paste import; review and commit are 0
   - Related, not part of this item: an App Intent that accepts text for Shortcuts/Siri belongs
     under Future Plans, "Siri & AI".
 
+### ✅ Phase 0.2.18 — Markdown Notes
+*(Added 2026-12-28; prioritized next because routine notes are where the value is: links to
+reference docs, section titles, and checklists for multi-step routines.)* Item notes become
+Markdown: written as Markdown source, rendered formatted wherever they're read.
+- **Storage unchanged**: `PlanItem.notes` stays a `String` holding the Markdown source. No schema
+  change, no CloudKit migration, and existing plain-text notes render as-is. Export, search, and
+  import already treat notes as text, so they keep working.
+- **Supported subset**: inline (`**bold**`, `*italic*`, `` `code` ``, `[text](url)`, bare URLs)
+  plus block-level headings (`#`–`###`), `- ` bullets, `1.` numbered lists, and `- [ ]` /
+  `- [x]` checklists. Inline styling comes from `AttributedString(markdown:)` (with
+  `.inlineOnlyPreservingWhitespace`); `Text` doesn't style blocks, so block parsing extends the
+  small line-by-line parser behind `MarkdownExportView`'s Preview (Phase 0.7.1), extracted into a
+  shared, unit-tested `MarkdownNoteRenderer` (plain data in, view-ready model out).
+- **Reading notes** *(decided 2026-12-28)*: today notes only show as a `note.text` icon on pills
+  (`ItemPillView`, `CockpitPill`) and are otherwise visible only in the edit form, so the item
+  sheet opens in a **read mode**: rendered notes, with an **Edit** button that switches to the
+  form. Links open in the system browser. Open question: also a one-line plain-text preview
+  (markup stripped) on rows that already show a note line, such as the Register form.
+- **Expanded notes view** *(decided 2026-12-28)*: an expand button on the rendered notes opens
+  them larger: a full-screen cover on iPhone, a large-detent sheet on iPad and Mac. It is the
+  same renderer, with scrolling, larger type, and the same tappable checklists and links, and
+  it carries its own Edit button so long routine notes can be read or fixed without going back
+  to the small sheet.
+- **Writing notes**: the notes field in each form variant (Boarding Pass, Register, classic
+  `ItemForm`) keeps editing raw Markdown, in the form's mono/paper styling. A small toolbar or
+  keyboard accessory for link / bold / list / checklist is a nice-to-have, not required.
+- **Checklists** *(decided 2026-12-28)*: tappable. A tap flips `- [ ]` to `- [x]` (and back) in
+  the note source, saving immediately without entering edit mode; the toggle is a pure
+  function on the note string, keyed by line index, so it is unit-testable. Routine items are
+  not special-cased: a checked box simply stays checked, since checking items off in a
+  routine's read mode isn't an expected use. A reset action or per-day reset is deliberately
+  deferred to avoid the complexity; revisit if it turns out to matter.
+- **Links are tappable in read mode** *(decided 2026-12-28)*: every link in the rendered notes,
+  including in the expanded view and inside list and checklist lines, opens on tap through
+  SwiftUI's `openURL` environment action, so any URL scheme works: `https:` pages open in the
+  system browser, and deep links such as `things:///`, `maps:`, `tel:`, `mailto:`, or another
+  app's custom scheme hand off to that app. `[text](url)` links come from
+  `AttributedString(markdown:)`; bare URLs (`https://…`, and `www.` hosts) are auto-linked by an
+  `NSDataDetector` pass, since Markdown parsing doesn't do that. If nothing can handle a URL
+  (an app that isn't installed), show a brief "Can't open link" notice rather than failing
+  silently. Links are styled as links (accent color, underlined) and are exposed to VoiceOver
+  as links. Tapping a link must not toggle a checklist box on the same line, and the box and
+  the link are separate tap targets. Tests cover link extraction from inline Markdown, bare-URL
+  detection, and custom-scheme URLs surviving unchanged.
+- **Out of scope**: images, tables, HTML, and nested lists beyond one level. The importer
+  (`MarkdownImportViewModel`) doesn't change in this phase.
+- **Tests**: Swift Testing, parameterized (input Markdown → expected blocks/inline runs),
+  covering plain text passthrough, each block type, links, malformed or unclosed markup, and an
+  empty note.
+
+**Implemented** (2026-12-28), with these deviations and additions:
+- `MarkdownNoteRenderer` (`Views/`) is Foundation-only: `blocks(from:)`, `inline(_:)` and
+  `togglingChecklist(in:line:)`, covered by `MarkdownNoteRendererTests` (48 cases). It is a new
+  parser rather than an extension of `MarkdownExportView`'s preview, which is unchanged.
+- `MarkdownNotesView` (`Views/Components/`) renders the blocks; `ItemReadView` (`Views/`) is the
+  read mode, with the expand button and an `ExpandedNotesView` (full-screen cover on iPhone,
+  large sheet elsewhere).
+- **Read mode only opens for existing items that have notes**: `ItemFormRouter` shows it for
+  `.edit(item)` when `item.notes` is non-empty, and goes straight to the form otherwise, so
+  items without notes don't gain an extra tap. After Edit, saving dismisses the sheet as before.
+- A routine occurrence (instance) holds its own copy of the note, so checking a box on today's
+  occurrence only affects that day; checking one on the template in the Routines tab changes the
+  template. Left as is per the decision above.
+- Not done: the plain-text note preview on rows, the formatting toolbar for the editor, and
+  `.textSelection` on rendered notes (it was dropped to keep link and checkbox taps reliable).
+
 ---
 
 ## Version 0.3 — Rich Item Content

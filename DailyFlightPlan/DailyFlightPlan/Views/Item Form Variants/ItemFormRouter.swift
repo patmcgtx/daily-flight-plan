@@ -33,12 +33,26 @@ struct ItemFormRouter: View {
         mode = .draft(draft, onSave: onSave)
     }
 
+    /// Set once the user taps Edit in the read mode.
+    @State private var isEditing = false
+
     var body: some View {
-        switch style {
-        case .classic: classic
-        case .boardingPass: ItemFormBoardingPass(mode: mode)
-        case .register: ItemFormRegister(mode: mode)
+        if let item = readModeItem {
+            ItemReadView(item: item) { isEditing = true }
+        } else {
+            switch style {
+            case .classic: classic
+            case .boardingPass: ItemFormBoardingPass(mode: mode)
+            case .register: ItemFormRegister(mode: mode)
+            }
         }
+    }
+
+    /// An existing item that has notes opens in read mode first, so its Markdown notes are
+    /// shown formatted with tappable links; items without notes go straight to the form.
+    private var readModeItem: PlanItem? {
+        guard !isEditing, case .edit(let item) = mode, !item.notes.isEmpty else { return nil }
+        return item
     }
 
     @ViewBuilder
