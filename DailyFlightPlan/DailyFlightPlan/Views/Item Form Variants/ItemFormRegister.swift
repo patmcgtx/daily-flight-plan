@@ -169,7 +169,7 @@ struct ItemFormRegister: View {
                     .font(CockpitStyle.mono(.caption, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(P.codeInk)
-                Text(editingItem == nil ? "New \(noun)" : "Edit \(noun)")
+                Text(editingItem == nil && !viewModel.isDraft ? "New \(noun)" : "Edit \(noun)")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(P.ink)
             }

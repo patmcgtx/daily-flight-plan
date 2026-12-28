@@ -36,13 +36,20 @@ struct ItemForm: View {
         _viewModel = State(initialValue: ItemFormViewModel(templateWeekdays: templateWeekdays, section: section))
     }
 
+    /// Edit an import draft: Save hands the edited copy to `onSave` instead of storing it.
+    init(draft: ImportDraft, onSave: @escaping (ImportDraft) -> Void) {
+        isCreate = false
+        isNewRoutine = false
+        _viewModel = State(initialValue: ItemFormViewModel(draft: draft, onSave: onSave))
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 titleAndNotesSection
                 detailsSection
                 scheduleSection
-                if !viewModel.isEditingInstance {
+                if !viewModel.isEditingInstance && !viewModel.isDraft {
                     recurringSection
                 }
                 if !allCategories.isEmpty {
@@ -57,7 +64,7 @@ struct ItemForm: View {
             .alert("Stop Repeating?", isPresented: $showDemoteAlert) {
                 Button("Stop Routine", role: .destructive) {
                     viewModel.save(in: modelContext)
-                    recurringTemplatesChanged?()
+                    if !viewModel.isDraft { recurringTemplatesChanged?() }
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) { }
@@ -74,7 +81,8 @@ struct ItemForm: View {
                             showDemoteAlert = true
                         } else {
                             viewModel.save(in: modelContext)
-                            recurringTemplatesChanged?()
+                            // A draft edit never touches the store, so there is nothing to refresh.
+                            if !viewModel.isDraft { recurringTemplatesChanged?() }
                             dismiss()
                         }
                     }

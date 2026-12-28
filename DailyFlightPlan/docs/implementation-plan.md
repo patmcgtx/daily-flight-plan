@@ -787,10 +787,59 @@ source.
   So a source supplies its own per-item actions and its own commit.
 - **Everything below that touches the review list is shared**, so the missed-items review gets it
   for free: notes, flag toggle, context and segment pickers (including the drag-and-drop views),
-  "set for all" bulk actions, duplicate flagging, and the target date. Batch operations should also
-  line up with Phase 0.2.16's select mode.
-- Build order: this phase first (the review UI mostly exists already), then Phase 0.2.9, then
-  Phase 0.2.17.
+  duplicate flagging, and the target date. Batch operations should also line up with Phase
+  0.2.16's select mode.
+- **Decided 2026-12-26 — design needs a proper spec first**: a first pass at the shared review
+  (paper-style list, segment cards, per-row controls) was built and reverted. The Check In
+  flow below replaces it; the decisions below hold regardless.
+  - **No "set for all" bulk actions.** They weren't helpful; don't build them. Bulk editing, if
+    any, comes from Phase 0.2.16's select mode.
+  - **No routine options anywhere in this import**: no Routine toggle, weekday stamps or
+    recurring handling in the review list or its parser output. Routine import is a separate
+    view (see the next bullet).
+- **Built 2026-12-27 — Check In** *(paste import; the phase is not done yet, see "Still
+  open")*: step two of `MarkdownImportView` is now `ImportReviewView` (`Views/Import/`), restyled
+  in the Cockpit's paper look.
+  - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
+    the store through the `categories` relationship) and start in the AI's guessed segment.
+  - Four fixed, strictly sequential steps (Back / Next only; the step indicator is display-only
+    and shows just the current step's name):
+    1. *Security* (`ImportDuplicatesStep`): the duplicates screen.
+    2. *Schedule* (`ImportSegmentBoard`): the day segments.
+    3. *Baggage Tags* (`ImportContextBoard`): contexts. A tag says where a bag belongs, as a
+       context does for an item.
+    4. *Boarding* (`ImportBoardingStep`): a read-only final list of everything, grouped by
+       segment, with times, flags, notes and tags. Tap a row to fix it. **Add N** lives only
+       here (not in the toolbar), so the sequence can't be bypassed.
+  - **Security** (`DuplicateDetector`: normalized title, same day ±1) always shows: keep or discard
+    each possible duplicate, or **Drop all** (the usual case). Next and Add stay disabled until
+    the pile is empty; with no duplicates it reads "security clear".
+    Editing a draft's title or day rechecks it against the stored items, and a new duplicate
+    sends the flow back to Security. Draft edits never fire the routine-refresh hook.
+  - **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all six, plus
+    Open), pills in an `HFlow`. Drag a pill between cards or use its "Move to" menu. A small
+    **Select** mode (Schedule only) checks several pills, then a card's "Move N here" button or
+    the bottom bar's "Move to…" menu moves the batch; leaving the step ends it. (Cockpit select
+    mode stays in Phase 0.2.16.)
+  - **Baggage Tags**: one card per context plus "No context". Many-to-many, so a drop *adds* the
+    context and a card's "+" opens a multi-select picker. No counts on cards and no context
+    chips on pills.
+  - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands
+    the edit back instead of saving; nothing is stored until **Add N**.
+  - The AI also suggests contexts, limited to the user's existing ones (unknown names dropped).
+  - Routine handling is gone from the day import (parser, commit, review).
+  - *Follow-up, rename*: "Baggage Tags" is now the aviation name for contexts. Carry it through
+    the rest of the app (context picker and filter labels, Settings, the Cockpit's Context
+    button, the context management screen, Maintenance, docs) once the name is confirmed on a
+    device.
+  - *Still open*: a context-capsule tray, and extracting the board's state from
+    `MarkdownImportViewModel` into a source-agnostic review for Phases 0.2.9 and 0.2.17. Still to
+    check on a device: drag and drop with many pills, and larger Dynamic Type in the step
+    indicator. Known rough edge: in the simulator the paste box shows the system font rather than
+    IBM Plex Mono. A bare preview renders it correctly, but the running sheet didn't in the
+    simulator with `TextEditor`, a multi-line `TextField`, or system monospaced, so check it on a
+    device before spending more time on it.
+- Build order: this phase first, then Phase 0.2.9, then Phase 0.2.17.
 
 - **Import via the Share Sheet → Luggage** *(moved to Phase 0.2.17 on 2026-12-26)*: shared
   text becomes another source for the Intake Review above; the extension infrastructure is its
@@ -809,7 +858,7 @@ source.
 - **Add context on import** *(UI term "Context"; see Phase 0.2.12)*: allow tagging items with
   contexts on import, automatically or manually.
   - *Manual:* a per-item context chip/menu in the review list (multi-select, same
-    `CategoriesSelectFlow` look as elsewhere), plus a "set for all" bulk action.
+    `CategoriesSelectFlow` look as elsewhere).
   - *Automatic:* extend the `@Generable ParsedTask` with a `contexts` field, constrained to the
     user's *existing* context names (e.g. `@Guide(.anyOf(...))`, built per request) so the model
     can't invent new ones; the user's contexts are passed in the instructions. Auto picks show as
@@ -819,15 +868,17 @@ source.
   - *Drag and drop* *(added 2026-12-26)*: ideally a dedicated context-assignment view, not just
     per-row menus. The user's contexts show as a tray of capsules; drag a capsule onto an item
     (or several selected items) to tag it. Provide a menu alternative for accessibility, as with
-    segments below. Open: how it fits alongside the per-item chip menu and "set for all" (likely
-    a complement for speed on large imports).
+    segments below. Open: how it fits alongside the per-item chip menu (likely a complement for
+    speed on large imports).
 - **Import Calendar events as a plan item**: long-press a `CalendarEventRow` to import it as a
   `PlanItem`, the same way Reminders already can (see "Import Reminder as PlanItem" in Phase 0.1.14)
   — a Calendar event is read-only, so this turns it into something that can be checked off.
-- **Remove 'routine' options from import**: Routine import should be its own flow rather than
-  cluttering a normal day import. **Sequencing:** that flow is the "Routine Markdown import" in
-  Phase 0.7.1, so don't strip routine handling from `MarkdownImportView` until it exists (or build
-  the two together) — otherwise there is no way to import routines at all in between.
+- **Remove 'routine' options from import** *(decided 2026-12-26: remove them entirely, don't
+  add any)*: the day import has no routine options at all. Routine import is a completely
+  separate import view for the Maintenance tab that works with the Maintenance tab's export
+  format (`RoutineMarkdownExporter`) — see "Routine Markdown import" in Phase 0.7.1. It is no
+  longer a prerequisite for this phase; until it exists, the existing routine handling in
+  `MarkdownImportView` / `MarkdownImportViewModel` is simply removed with this phase's rework.
 - **Easier way to handle day segments**: Show segments in the import view and allow dragging and
   dropping; provide a menu alternative for accessibility.
   - *Special drag-and-drop view* *(added 2026-12-26)*: a dedicated segment-assignment view
@@ -1537,6 +1588,9 @@ A general look at sharing across the app, rather than one-off share buttons per 
   and its flagged/categories/notes fields from that block's `- ` lines — not just a reuse of the
   existing title-only fallback parser. Also gives Routine the paste-to-import flow that Phase 0.2.7
   already flagged belongs on its own, separate from the Day view's import.
+  **Decided 2026-12-26**: this is a completely separate import view, reached from the Maintenance
+  tab, built around the Maintenance export format above — not a mode of the day import, which
+  carries no routine options at all (Phase 0.2.7).
 - ✅ *(implemented ahead of this phase being fully scoped)* Day (Cockpit) export: the same
   pattern as the Routine export above, but for the currently selected day's items — grouped by day
   section only (a single day has no weekday grouping) — including each item's completion status
