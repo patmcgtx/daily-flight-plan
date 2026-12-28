@@ -53,7 +53,7 @@ struct ImportBoardingStep: View {
 
     @ViewBuilder
     private func group(_ section: DaySection?) -> some View {
-        let drafts = viewModel.boardDrafts.filter { $0.section == section }
+        let drafts = viewModel.boardDrafts.filter { $0.homeSection == section }
         if !drafts.isEmpty {
             ImportBoardCard(
                 title: section?.displayName ?? "Open",

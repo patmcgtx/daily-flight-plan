@@ -23,7 +23,7 @@ struct ImportSegmentBoard: View {
     // MARK: Segment cards
 
     private func segmentCard(_ section: DaySection?) -> some View {
-        let drafts = viewModel.boardDrafts.filter { $0.section == section }
+        let drafts = viewModel.boardDrafts.filter { $0.homeSection == section }
         return ImportBoardCard(
             title: section?.displayName ?? "Open",
             subtitle: section?.timeRangeLabel ?? "no specific time",

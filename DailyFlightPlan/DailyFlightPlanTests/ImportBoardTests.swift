@@ -136,6 +136,14 @@ struct ImportBoardTests {
         #expect(viewModel.duplicateDrafts.isEmpty)
     }
 
+    @Test("homeSection is the draft's own segment, else the one containing its time, else Open")
+    func homeSectionResolution() {
+        let nineThirty = Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: today)
+        #expect(ImportDraft(title: "A", date: today, section: .evening).homeSection == .evening)
+        #expect(ImportDraft(title: "B", date: today, deadline: nineThirty).homeSection == .morning)
+        #expect(ImportDraft(title: "C", date: today).homeSection == nil)
+    }
+
     // MARK: Select mode
 
     @Test("Moving the selection moves only the selected drafts, clears it, and stays in select mode")

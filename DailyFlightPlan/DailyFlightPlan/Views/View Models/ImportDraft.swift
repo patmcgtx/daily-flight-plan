@@ -29,6 +29,12 @@ struct ImportDraft: Identifiable {
     /// Non-nil while the draft waits in the duplicates pile; cleared when the user keeps it.
     var possibleDuplicate: DuplicateMatch?
 
+    /// The segment the draft will appear under after Add: its own segment, or the one containing
+    /// its time (a timed item has no segment of its own). Nil means Open.
+    var homeSection: DaySection? {
+        section ?? deadline.flatMap(DaySection.containing)
+    }
+
     func hasContext(_ category: PlanCategory) -> Bool {
         categories.contains { $0 === category }
     }
