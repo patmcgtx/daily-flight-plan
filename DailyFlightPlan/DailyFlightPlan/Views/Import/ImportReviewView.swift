@@ -12,17 +12,19 @@ struct ImportReviewView: View {
     let date: Date
     let onBack: () -> Void
 
-    /// The Luggage Check: three fixed, ordered steps. Security screens out duplicates, Schedule
+    /// The Luggage Check: four fixed, ordered steps. Security screens out duplicates, Schedule
     /// sorts items into day segments, and Baggage Tags assigns each item's contexts (a tag says
-    /// where a bag belongs, as a context does for an item).
+    /// where a bag belongs, as a context does for an item), and Boarding
+    /// is the final read-through of everything before Add.
     private enum Step: Int, CaseIterable, Identifiable {
-        case duplicates, segments, contexts
+        case duplicates, segments, contexts, boarding
         var id: Int { rawValue }
         var title: String {
             switch self {
             case .duplicates: "Security"
             case .segments: "Schedule"
             case .contexts: "Baggage Tags"
+            case .boarding: "Boarding"
             }
         }
     }
@@ -30,11 +32,11 @@ struct ImportReviewView: View {
     @State private var step: Step
     @State private var editing: ImportDraft?
 
-    init(viewModel: MarkdownImportViewModel, date: Date, showsContexts: Bool = false, onBack: @escaping () -> Void) {
+    init(viewModel: MarkdownImportViewModel, date: Date, showsContexts: Bool = false, showsBoarding: Bool = false, onBack: @escaping () -> Void) {
         self.viewModel = viewModel
         self.date = date
         self.onBack = onBack
-        _step = State(initialValue: showsContexts ? .contexts : .duplicates)
+        _step = State(initialValue: showsBoarding ? .boarding : (showsContexts ? .contexts : .duplicates))
     }
 
     private var steps: [Step] { Step.allCases }
@@ -60,6 +62,8 @@ struct ImportReviewView: View {
                     ImportSegmentBoard(viewModel: viewModel, onEdit: { editing = $0 })
                 case .contexts:
                     ImportContextBoard(viewModel: viewModel, onEdit: { editing = $0 })
+                case .boarding:
+                    ImportBoardingStep(viewModel: viewModel, onEdit: { editing = $0 })
                 }
             }
             .padding(.horizontal, 16)
@@ -83,17 +87,20 @@ struct ImportReviewView: View {
         }
     }
 
-    /// Progress through the three steps. Purely a display: the flow is strictly sequential, so
-    /// moving is done with Back and Next.
+    /// Progress through the steps. Purely a display: the flow is strictly sequential, so moving
+    /// is done with Back and Next. Only the current step shows its name, so four fit on a phone.
     private var stepIndicator: some View {
         HStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, option in
                 let isOn = step == option
-                Text("\(index + 1) \(option.title)")
+                Text(isOn ? "\(index + 1) \(option.title)" : "\(index + 1)")
                     .font(CockpitStyle.mono(.caption, weight: .bold))
                     .cockpitUppercase()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink.opacity(0.45))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: isOn ? .infinity : 48, minHeight: 44)
                     .background(isOn ? CockpitStyle.highlighter : Color.clear)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Step \(index + 1) of \(steps.count): \(option.title)")
@@ -102,6 +109,7 @@ struct ImportReviewView: View {
         }
         .background(CockpitStyle.surface)
         .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+        .animation(.easeInOut(duration: 0.2), value: step)
     }
 
     /// Back / Next along the bottom. Back from the first step returns to the pasted text; the
@@ -130,7 +138,7 @@ struct ImportReviewView: View {
                 .disabled(!canAdvance)
                 .opacity(canAdvance ? 1 : 0.4)
             } else {
-                Text("Tap Add to finish")
+                Text("Tap Add to board")
                     .font(CockpitStyle.mono(.caption, weight: .semibold))
                     .foregroundStyle(CockpitStyle.muted)
             }
@@ -206,7 +214,7 @@ struct ImportReviewView: View {
 /// Sample board: AI-placed drafts across segments, one flagged, one with a note, contexts on a
 /// couple, and one waiting in the duplicates pile.
 @MainActor
-private func importPreview(showsContexts: Bool = false, selecting: Bool = false) -> some View {
+private func importPreview(showsContexts: Bool = false, showsBoarding: Bool = false, selecting: Bool = false) -> some View {
     let container = try! ModelContainer.inMemorySampleContainer()
     let context = container.mainContext
     let work = PlanCategory(name: "Work")
@@ -233,7 +241,7 @@ private func importPreview(showsContexts: Bool = false, selecting: Bool = false)
         model.selection = Set(model.drafts.prefix(2).map(\.id))
     }
     return NavigationStack {
-        ImportReviewView(viewModel: model, date: today, showsContexts: showsContexts, onBack: {})
+        ImportReviewView(viewModel: model, date: today, showsContexts: showsContexts, showsBoarding: showsBoarding, onBack: {})
             .navigationTitle("")
             .inlineNavigationTitle()
     }
@@ -246,6 +254,8 @@ private func importPreview(showsContexts: Bool = false, selecting: Bool = false)
 #Preview("Sort board (dark)") { importPreview().preferredColorScheme(.dark) }
 
 #Preview("Selecting") { importPreview(selecting: true) }
+
+#Preview("Boarding") { importPreview(showsBoarding: true) }
 
 #Preview("Contexts") { importPreview(showsContexts: true) }
 

@@ -802,10 +802,11 @@ source.
   look.
   - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
     the store through the `categories` relationship) and start in the AI's guessed segment.
-  - Branded the **Luggage Check**: three fixed, strictly sequential steps (Back / Next only, the
+  - Branded the **Luggage Check**: four fixed, strictly sequential steps (Back / Next only, the
     step indicator is display-only): (1) *Security*, the duplicates screen; (2) *Schedule*, the
     day segments; (3) *Baggage Tags*, contexts (a tag says where a bag belongs, as a context does for an
-    item). **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all
+    item); (4) *Boarding*, a read-only final list of everything (grouped by segment, with times,
+    flags, notes and tags; tap a row to fix it) before Add. **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all
     six, plus Open), pills in an `HFlow`, drag a pill between cards or use its "Move to" menu.
     **Baggage Tags**: one card per context plus "No context"; many-to-many, so a drop *adds* the context
     and a card's "+" opens a multi-select picker. No counts on cards, no context chips on pills.
