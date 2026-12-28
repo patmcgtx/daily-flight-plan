@@ -21,7 +21,7 @@ struct ImportContextBoard: View {
     var body: some View {
         VStack(spacing: 16) {
             if categories.isEmpty {
-                ImportBoardCard(title: "Contexts", subtitle: "none yet", count: 0) {
+                ImportBoardCard(title: "Contexts", subtitle: "none yet", isCollapsible: false) {
                     ImportEmptyNote(text: "Create contexts from the Context button on the Cockpit, then import again.")
                 }
             }
@@ -39,8 +39,6 @@ struct ImportContextBoard: View {
         let drafts = viewModel.boardDrafts.filter { $0.hasContext(category) }
         return ImportBoardCard(
             title: category.name,
-            subtitle: "context",
-            count: drafts.count,
             onDrop: { dropped in
                 guard let id = UUID(uuidString: dropped) else { return false }
                 withAnimation(.spring(duration: 0.3)) { viewModel.addContext(category, to: id) }
@@ -73,7 +71,6 @@ struct ImportContextBoard: View {
         return ImportBoardCard(
             title: "No context",
             subtitle: "not tagged",
-            count: drafts.count,
             onDrop: { dropped in
                 guard let id = UUID(uuidString: dropped) else { return false }
                 withAnimation(.spring(duration: 0.3)) {

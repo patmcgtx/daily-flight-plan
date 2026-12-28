@@ -31,7 +31,6 @@ struct ImportSegmentBoard: View {
         return ImportBoardCard(
             title: section?.displayName ?? "Open",
             subtitle: section?.timeRangeLabel ?? "no specific time",
-            count: drafts.count,
             onDrop: { dropped in
                 guard let id = UUID(uuidString: dropped) else { return false }
                 withAnimation(.spring(duration: 0.3)) { viewModel.move(id, to: section) }
@@ -88,7 +87,7 @@ struct ImportSegmentBoard: View {
         ImportBoardCard(
             title: "Possible duplicates",
             subtitle: "keep or discard each one",
-            count: viewModel.duplicateDrafts.count
+            isCollapsible: false
         ) {
             VStack(spacing: 0) {
                 ForEach(viewModel.duplicateDrafts) { draft in

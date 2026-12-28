@@ -19,8 +19,6 @@ struct ImportDraftPill: View {
     /// Set in select mode: the pill shows a checkbox and a tap toggles it instead of editing.
     var selection: (isSelected: Bool, toggle: () -> Void)? = nil
 
-    private static let maxContextChips = 2
-
     var body: some View {
         HStack(spacing: 5) {
             if let selection {
@@ -48,20 +46,6 @@ struct ImportDraftPill: View {
                     .font(.caption2)
                     .foregroundStyle(CockpitStyle.muted)
                     .accessibilityLabel("Has a note")
-            }
-
-            ForEach(draft.categories.prefix(Self.maxContextChips), id: \.persistentModelID) { category in
-                Text(category.name)
-                    .font(CockpitStyle.mono(.caption2, weight: .semibold))
-                    .foregroundStyle(CockpitStyle.routeBlue)
-                    .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .overlay(Rectangle().stroke(CockpitStyle.routeBlue.opacity(0.7), lineWidth: 1))
-            }
-            if draft.categories.count > Self.maxContextChips {
-                Text("+\(draft.categories.count - Self.maxContextChips)")
-                    .font(CockpitStyle.mono(.caption2, weight: .semibold))
-                    .foregroundStyle(CockpitStyle.routeBlue)
             }
         }
         .padding(.horizontal, 10)
@@ -110,45 +94,45 @@ struct ImportDraftPill: View {
 
 // MARK: - Card chrome
 
-/// A Cockpit-style card for the sort board: title, subtitle and count in a header, with the
-/// content below. Optionally a drop target that lights up with the highlighter border.
+/// A Cockpit-style card for the sort board: a blue-banded header (title, optional subtitle, and a
+/// chevron) with the content below. Tapping the header collapses the card. Optionally a drop
+/// target that lights up with the highlighter border, even while collapsed.
 struct ImportBoardCard<Content: View, Accessory: View>: View {
     let title: String
-    let subtitle: String
-    let count: Int
+    var subtitle: String = ""
+    var isCollapsible = true
     var onDrop: ((String) -> Bool)? = nil
     @ViewBuilder let accessory: () -> Accessory
     @ViewBuilder let content: () -> Content
 
     @State private var isDropTargeted = false
+    @State private var isExpanded = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(CockpitStyle.mono(.title3, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.ink.opacity(0.85))
-                    Text(subtitle)
-                        .font(CockpitStyle.mono(.caption))
-                        .cockpitUppercase()
-                        .foregroundStyle(CockpitStyle.muted)
+            HStack(alignment: .center, spacing: 8) {
+                if isCollapsible {
+                    Button {
+                        withAnimation(.spring(duration: 0.3)) { isExpanded.toggle() }
+                    } label: {
+                        titleBlock
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(isExpanded ? "Collapse" : "Expand")
+                } else {
+                    titleBlock
                 }
-                Spacer(minLength: 0)
                 accessory()
-                Text("\(count)")
-                    .font(CockpitStyle.mono(.caption, weight: .bold))
-                    .foregroundStyle(CockpitStyle.muted)
-                    .accessibilityLabel(count == 1 ? "1 item" : "\(count) items")
             }
-            .padding(16)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            // Same blue band as the Nav Log day header and Maintenance segment headers.
+            .background(CockpitStyle.routeBlue.opacity(0.18))
 
-            Rectangle().fill(CockpitStyle.border).frame(height: 1)
-
-            content()
+            if isExpanded || !isCollapsible {
+                Rectangle().fill(CockpitStyle.border).frame(height: 1)
+                content()
+            }
         }
         .cockpitCard(
             borderColor: isDropTargeted ? CockpitStyle.highlighter : CockpitStyle.border,
@@ -162,13 +146,40 @@ struct ImportBoardCard<Content: View, Accessory: View>: View {
     }
 }
 
+extension ImportBoardCard {
+    private var titleBlock: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(CockpitStyle.mono(.title3, weight: .bold))
+                    .cockpitUppercase()
+                    .foregroundStyle(CockpitStyle.ink.opacity(0.85))
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(CockpitStyle.mono(.caption))
+                        .cockpitUppercase()
+                        .foregroundStyle(CockpitStyle.muted)
+                }
+            }
+            Spacer(minLength: 0)
+            if isCollapsible {
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .font(.caption.bold())
+                    .foregroundStyle(CockpitStyle.muted)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+}
+
 extension ImportBoardCard where Accessory == EmptyView {
     init(
-        title: String, subtitle: String, count: Int, onDrop: ((String) -> Bool)? = nil,
-        @ViewBuilder content: @escaping () -> Content
+        title: String, subtitle: String = "", isCollapsible: Bool = true,
+        onDrop: ((String) -> Bool)? = nil, @ViewBuilder content: @escaping () -> Content
     ) {
         self.init(
-            title: title, subtitle: subtitle, count: count, onDrop: onDrop,
+            title: title, subtitle: subtitle, isCollapsible: isCollapsible, onDrop: onDrop,
             accessory: { EmptyView() }, content: content
         )
     }
