@@ -115,6 +115,27 @@ struct ImportBoardTests {
         #expect(viewModel.drafts.map(\.title) == ["C"])
     }
 
+    @Test("replace rechecks duplicates when the title or day changed, and leaves them alone otherwise")
+    func replaceRechecksDuplicates() {
+        let viewModel = MarkdownImportViewModel()
+        viewModel.drafts = [ImportDraft(title: "New", date: today)]
+        viewModel.flagDuplicates(in: [PlanItem(title: "Call Mom", date: today)])
+        #expect(viewModel.duplicateDrafts.isEmpty)
+
+        var edited = viewModel.drafts[0]
+        edited.notes = "Just a note"
+        viewModel.replace(edited)
+        #expect(viewModel.duplicateDrafts.isEmpty)
+
+        edited.title = "call mom"
+        viewModel.replace(edited)
+        #expect(viewModel.duplicateDrafts.map(\.title) == ["call mom"])
+
+        edited.title = "Something else"
+        viewModel.replace(edited)
+        #expect(viewModel.duplicateDrafts.isEmpty)
+    }
+
     // MARK: Select mode
 
     @Test("Moving the selection moves only the selected drafts, clears it, and stays in select mode")

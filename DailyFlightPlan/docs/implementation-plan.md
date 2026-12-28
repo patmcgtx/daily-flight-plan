@@ -809,10 +809,13 @@ source.
     3. *Baggage Tags* (`ImportContextBoard`): contexts. A tag says where a bag belongs, as a
        context does for an item.
     4. *Boarding* (`ImportBoardingStep`): a read-only final list of everything, grouped by
-       segment, with times, flags, notes and tags. Tap a row to fix it before Add.
+       segment, with times, flags, notes and tags. Tap a row to fix it. **Add N** lives only
+       here (not in the toolbar), so the sequence can't be bypassed.
   - **Security** (`DuplicateDetector`: normalized title, same day ±1) always shows: keep or discard
     each possible duplicate, or **Drop all** (the usual case). Next and Add stay disabled until
     the pile is empty; with no duplicates it reads "security clear".
+    Editing a draft's title or day rechecks it against the stored items, and a new duplicate
+    sends the flow back to Security. Draft edits never fire the routine-refresh hook.
   - **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all six, plus
     Open), pills in an `HFlow`. Drag a pill between cards or use its "Move to" menu. A small
     **Select** mode (Schedule only) checks several pills, then a card's "Move N here" button or

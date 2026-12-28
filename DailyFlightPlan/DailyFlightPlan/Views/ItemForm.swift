@@ -64,7 +64,7 @@ struct ItemForm: View {
             .alert("Stop Repeating?", isPresented: $showDemoteAlert) {
                 Button("Stop Routine", role: .destructive) {
                     viewModel.save(in: modelContext)
-                    recurringTemplatesChanged?()
+                    if !viewModel.isDraft { recurringTemplatesChanged?() }
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) { }
@@ -81,7 +81,8 @@ struct ItemForm: View {
                             showDemoteAlert = true
                         } else {
                             viewModel.save(in: modelContext)
-                            recurringTemplatesChanged?()
+                            // A draft edit never touches the store, so there is nothing to refresh.
+                            if !viewModel.isDraft { recurringTemplatesChanged?() }
                             dismiss()
                         }
                     }

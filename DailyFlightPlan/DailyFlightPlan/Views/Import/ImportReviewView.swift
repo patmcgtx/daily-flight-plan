@@ -11,6 +11,8 @@ struct ImportReviewView: View {
     let viewModel: MarkdownImportViewModel
     let date: Date
     let onBack: () -> Void
+    /// Commits the board. Only offered on the last step (Boarding).
+    let onAdd: () -> Void
 
     /// Check In: four fixed, ordered steps. Security screens out duplicates, Schedule
     /// sorts items into day segments, and Baggage Tags assigns each item's contexts (a tag says
@@ -32,10 +34,12 @@ struct ImportReviewView: View {
     @State private var step: Step
     @State private var editing: ImportDraft?
 
-    init(viewModel: MarkdownImportViewModel, date: Date, showsContexts: Bool = false, showsBoarding: Bool = false, onBack: @escaping () -> Void) {
+    init(viewModel: MarkdownImportViewModel, date: Date, showsContexts: Bool = false, showsBoarding: Bool = false,
+         onBack: @escaping () -> Void, onAdd: @escaping () -> Void) {
         self.viewModel = viewModel
         self.date = date
         self.onBack = onBack
+        self.onAdd = onAdd
         _step = State(initialValue: showsBoarding ? .boarding : (showsContexts ? .contexts : .duplicates))
     }
 
@@ -80,6 +84,10 @@ struct ImportReviewView: View {
         }
         .onChange(of: step) { _, new in
             if new != .segments { viewModel.endSelecting() }
+        }
+        // An edit can turn a draft into a possible duplicate; send the user back to Security.
+        .onChange(of: viewModel.duplicateDrafts.count) { _, count in
+            if count > 0 && step != .duplicates { step = .duplicates }
         }
         .sheet(item: $editing) { draft in
             // Edits go back to the board only; nothing is stored until Add.
@@ -138,9 +146,17 @@ struct ImportReviewView: View {
                 .disabled(!canAdvance)
                 .opacity(canAdvance ? 1 : 0.4)
             } else {
-                Text("Tap Add to board")
-                    .font(CockpitStyle.mono(.caption, weight: .semibold))
-                    .foregroundStyle(CockpitStyle.muted)
+                Button(action: onAdd) {
+                    Text("Add \(viewModel.boardDrafts.count)")
+                        .font(CockpitStyle.mono(.subheadline, weight: .bold))
+                        .foregroundStyle(CockpitStyle.inkOnHighlighter)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(CockpitStyle.highlighter, ignoresSafeAreaEdges: [])
+                        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+                }
+                .disabled(viewModel.boardDrafts.isEmpty || !viewModel.duplicateDrafts.isEmpty)
+                .opacity(viewModel.boardDrafts.isEmpty ? 0.4 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -241,7 +257,7 @@ private func importPreview(showsContexts: Bool = false, showsBoarding: Bool = fa
         model.selection = Set(model.drafts.prefix(2).map(\.id))
     }
     return NavigationStack {
-        ImportReviewView(viewModel: model, date: today, showsContexts: showsContexts, showsBoarding: showsBoarding, onBack: {})
+        ImportReviewView(viewModel: model, date: today, showsContexts: showsContexts, showsBoarding: showsBoarding, onBack: {}, onAdd: {})
             .navigationTitle("")
             .inlineNavigationTitle()
     }

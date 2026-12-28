@@ -25,7 +25,14 @@ struct MarkdownImportView: View {
         NavigationStack {
             Group {
                 if viewModel.isParsed {
-                    ImportReviewView(viewModel: viewModel, date: selectedDate) { viewModel.reset() }
+                    ImportReviewView(
+                        viewModel: viewModel, date: selectedDate,
+                        onBack: { viewModel.reset() },
+                        onAdd: {
+                            viewModel.commit(to: modelContext)
+                            dismiss()
+                        }
+                    )
                 } else {
                     pasteView
                 }
@@ -42,14 +49,9 @@ struct MarkdownImportView: View {
                     }
                     .accessibilityLabel("How it works")
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    if viewModel.isParsed {
-                        Button("Add \(viewModel.boardDrafts.count)") {
-                            viewModel.commit(to: modelContext)
-                            dismiss()
-                        }
-                        .disabled(viewModel.boardDrafts.isEmpty || !viewModel.duplicateDrafts.isEmpty)
-                    } else {
+                // Adding happens on the flow's last step (Boarding), not from the toolbar.
+                if !viewModel.isParsed {
+                    ToolbarItem(placement: .confirmationAction) {
                         Button("Review") {
                             Task {
                                 await viewModel.parse(on: selectedDate, contexts: contexts, existing: storedItems)

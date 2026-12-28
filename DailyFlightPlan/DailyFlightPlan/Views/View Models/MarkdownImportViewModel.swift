@@ -43,6 +43,9 @@ final class MarkdownImportViewModel {
     var isSelecting = false
     var selection: Set<UUID> = []
 
+    /// The stored items drafts are checked against, kept so an edited draft can be rechecked.
+    private var existingItems: [PlanItem] = []
+
     func prepopulateFromClipboard() {
         #if os(iOS)
         rawText = UIPasteboard.general.string ?? ""
@@ -112,6 +115,7 @@ final class MarkdownImportViewModel {
     var boardDrafts: [ImportDraft] { drafts.filter { $0.possibleDuplicate == nil } }
 
     func flagDuplicates(in existing: [PlanItem]) {
+        existingItems = existing
         for index in drafts.indices {
             drafts[index].possibleDuplicate = DuplicateDetector.match(for: drafts[index], in: existing)
         }
@@ -183,9 +187,19 @@ final class MarkdownImportViewModel {
         update(id) { $0.categories = [] }
     }
 
-    /// Replaces a draft with an edited copy (from the item form).
+    /// Replaces a draft with an edited copy (from the item form). If the edit changed what the
+    /// draft duplicates (its title or day), it is checked against the stored items again, so an
+    /// edit can neither sneak a duplicate past Security nor leave a stale flag behind.
     func replace(_ edited: ImportDraft) {
-        update(edited.id) { $0 = edited }
+        guard let old = drafts.first(where: { $0.id == edited.id }) else { return }
+        var updated = edited
+        let cal = Calendar.current
+        let identityChanged = DuplicateDetector.normalized(old.title) != DuplicateDetector.normalized(edited.title)
+            || !cal.isDate(old.date, inSameDayAs: edited.date)
+        if identityChanged {
+            updated.possibleDuplicate = DuplicateDetector.match(for: updated, in: existingItems, calendar: cal)
+        }
+        update(edited.id) { $0 = updated }
     }
 
     private func update(_ id: UUID, _ change: (inout ImportDraft) -> Void) {

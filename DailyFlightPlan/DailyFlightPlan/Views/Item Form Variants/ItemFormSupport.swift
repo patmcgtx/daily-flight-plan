@@ -64,7 +64,8 @@ struct ItemFormSaveFlow: ViewModifier {
 
     private func commit() {
         viewModel.save(in: modelContext)
-        recurringTemplatesChanged?()
+        // A draft edit never touches the store, so there is nothing to refresh.
+        if !viewModel.isDraft { recurringTemplatesChanged?() }
         dismiss()
     }
 }
