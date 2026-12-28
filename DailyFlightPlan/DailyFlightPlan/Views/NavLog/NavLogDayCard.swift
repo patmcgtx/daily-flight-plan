@@ -358,10 +358,7 @@ struct NavLogItemRow: View {
                             Image(systemName: "note.text")
                             Text(MarkdownNoteRenderer.previewText(from: item.notes)).lineLimit(1)
                         }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, -14)
                 }
             }
             .font(CockpitStyle.mono(.caption))

@@ -408,10 +408,7 @@ private struct RegisterPaperScheduleView: View {
                             .font(CockpitStyle.mono(.caption))
                             .foregroundStyle(CockpitStyle.muted)
                             .lineLimit(1)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
                     }
-                    .padding(.vertical, -14)
                 }
             }
             .accessibilityElement(children: .combine)
