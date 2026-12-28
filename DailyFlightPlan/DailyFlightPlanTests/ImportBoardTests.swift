@@ -102,6 +102,19 @@ struct ImportBoardTests {
         #expect(viewModel.drafts[0].title == "Renamed")
     }
 
+    @Test("discardDuplicates drops every draft in the pile and leaves the board alone")
+    func discardDuplicatesDropsPile() {
+        let viewModel = MarkdownImportViewModel()
+        let match = DuplicateMatch(title: "A", date: today, section: nil)
+        viewModel.drafts = [
+            ImportDraft(title: "A", date: today, possibleDuplicate: match),
+            ImportDraft(title: "B", date: today, possibleDuplicate: match),
+            ImportDraft(title: "C", date: today),
+        ]
+        viewModel.discardDuplicates()
+        #expect(viewModel.drafts.map(\.title) == ["C"])
+    }
+
     // MARK: Select mode
 
     @Test("Moving the selection moves only the selected drafts, clears it, and stays in select mode")

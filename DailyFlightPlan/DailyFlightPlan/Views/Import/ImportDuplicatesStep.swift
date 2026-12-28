@@ -2,8 +2,8 @@
 //  ImportDuplicatesStep.swift
 //  DailyFlightPlan
 //
-// The sort board's first step (shown only when the paste had possible duplicates): each draft that
-// looks like an item already in the plan waits here until it is kept or discarded.
+// The Luggage Check's first step, "Security": each draft that looks like an item already in the
+// plan waits here until it is kept or discarded, or all of them are dropped at once.
 import SwiftUI
 
 struct ImportDuplicatesStep: View {
@@ -15,9 +15,26 @@ struct ImportDuplicatesStep: View {
     var body: some View {
         ImportBoardCard(
             title: "Possible duplicates",
-            subtitle: "keep or discard each one",
-            isCollapsible: false
+            subtitle: viewModel.duplicateDrafts.isEmpty ? "security clear" : "keep or discard each one",
+            isCollapsible: false,
+            accessory: {
+                // The usual case: the paste overlaps what's already planned, so drop the lot.
+                if !viewModel.duplicateDrafts.isEmpty {
+                    Button { withAnimation { viewModel.discardDuplicates() } } label: {
+                        Label("Drop all", systemImage: "trash")
+                            .font(CockpitStyle.mono(.caption, weight: .bold))
+                            .foregroundStyle(CockpitStyle.ink)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         ) {
+            if viewModel.duplicateDrafts.isEmpty {
+                ImportEmptyNote(text: "No duplicates found. You're clear to continue.")
+            }
             VStack(spacing: 0) {
                 ForEach(viewModel.duplicateDrafts) { draft in
                     duplicateRow(draft)

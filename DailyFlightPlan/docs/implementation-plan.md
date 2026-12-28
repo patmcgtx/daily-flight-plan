@@ -802,15 +802,16 @@ source.
   look.
   - Parsed items become `ImportDraft` value types (not unsaved `PlanItem`s, which could leak into
     the store through the `categories` relationship) and start in the AI's guessed segment.
-  - A **sequential flow** over the same drafts: (1) *Duplicates*, only if the paste had any;
-    (2) *Segments*; (3) *Contexts*, with a step indicator and Back / Next along the bottom.
-    **Segments**: one collapsible, blue-banded Cockpit-style card per segment (all six, plus Open),
-    pills in an `HFlow`, drag a pill between cards or use its "Move to" menu. **Contexts**: one card
-    per context plus "No context"; many-to-many, so a drop *adds* the context and a card's "+"
-    opens a multi-select picker. No counts on cards and no context chips on pills.
-  - **Possible duplicates** (`DuplicateDetector`: normalized title, same day ±1) get their own first
-    step (`ImportDuplicatesStep`); each is kept or discarded, and Next and Add stay disabled until
-    the pile is empty.
+  - Branded the **Luggage Check**: three fixed, strictly sequential steps (Back / Next only, the
+    step indicator is display-only): (1) *Security*, the duplicates screen; (2) *Schedule*, the
+    day segments; (3) *Baggage Tags*, contexts (a tag says where a bag belongs, as a context does for an
+    item). **Schedule**: one collapsible, blue-banded Cockpit-style card per segment (all
+    six, plus Open), pills in an `HFlow`, drag a pill between cards or use its "Move to" menu.
+    **Baggage Tags**: one card per context plus "No context"; many-to-many, so a drop *adds* the context
+    and a card's "+" opens a multi-select picker. No counts on cards, no context chips on pills.
+  - **Security** (`ImportDuplicatesStep`; `DuplicateDetector`: normalized title, same day ±1)
+    always shows: keep or discard each possible duplicate, or **Drop all** (the usual case). Next
+    and Add stay disabled until the pile is empty; with no duplicates it reads "security clear".
   - Tapping a pill opens the normal item form in a draft mode (`ItemFormMode.draft`) that hands the
     edit back instead of saving; nothing is stored until **Add N**.
   - The AI also suggests contexts, limited to the user's existing ones (unknown names dropped).
@@ -818,6 +819,9 @@ source.
   - A small **Select** mode on the Segments board only: tap pills to check them, then use a card's
     "Move N here" button or the bottom bar's "Move to…" menu to move the batch. Leaving for the
     Contexts board ends it. (Cockpit select mode stays in Phase 0.2.16.)
+  - *Follow-up, rename*: "Baggage Tags" is now the aviation name for contexts. Carry it through the
+    rest of the app (context picker/filter labels, Settings, the Cockpit's Context button, the
+    context management screen, Maintenance, docs) once the name is confirmed on a device.
   - *Still open*: a context-capsule tray, and
     extracting the board's state from `MarkdownImportViewModel` into a source-agnostic review for
     Phases 0.2.9 and 0.2.17. Known rough edge: in the simulator the paste box shows the system font

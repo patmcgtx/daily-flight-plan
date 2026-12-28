@@ -12,22 +12,21 @@ struct ImportReviewView: View {
     let date: Date
     let onBack: () -> Void
 
-    /// The sequential flow: resolve duplicates (only if the paste had any), sort items into
-    /// segments, then tag them with contexts.
+    /// The Luggage Check: three fixed, ordered steps. Security screens out duplicates, Schedule
+    /// sorts items into day segments, and Baggage Tags assigns each item's contexts (a tag says
+    /// where a bag belongs, as a context does for an item).
     private enum Step: Int, CaseIterable, Identifiable {
         case duplicates, segments, contexts
         var id: Int { rawValue }
         var title: String {
             switch self {
-            case .duplicates: "Duplicates"
-            case .segments: "Segments"
-            case .contexts: "Contexts"
+            case .duplicates: "Security"
+            case .segments: "Schedule"
+            case .contexts: "Baggage Tags"
             }
         }
     }
 
-    /// Decided once, so resolving the last duplicate doesn't make the step vanish underneath you.
-    private let hasDuplicatesStep: Bool
     @State private var step: Step
     @State private var editing: ImportDraft?
 
@@ -35,14 +34,12 @@ struct ImportReviewView: View {
         self.viewModel = viewModel
         self.date = date
         self.onBack = onBack
-        let hasDuplicates = !viewModel.duplicateDrafts.isEmpty
-        hasDuplicatesStep = hasDuplicates
-        _step = State(initialValue: hasDuplicates ? .duplicates : (showsContexts ? .contexts : .segments))
+        _step = State(initialValue: showsContexts ? .contexts : .duplicates)
     }
 
-    private var steps: [Step] { Step.allCases.filter { hasDuplicatesStep || $0 != .duplicates } }
+    private var steps: [Step] { Step.allCases }
 
-    /// Duplicates must be resolved before moving on, since unresolved ones are not added.
+    /// Duplicates must be cleared at security before moving on, since unresolved ones are not added.
     private var canAdvance: Bool { step != .duplicates || viewModel.duplicateDrafts.isEmpty }
 
     private var previousStep: Step? { steps.firstIndex(of: step).flatMap { $0 > 0 ? steps[$0 - 1] : nil } }
@@ -86,27 +83,21 @@ struct ImportReviewView: View {
         }
     }
 
-    /// "Step N of M" plus one tab per step. Completed steps can be revisited; later ones unlock
-    /// once the duplicates are resolved.
+    /// Progress through the three steps. Purely a display: the flow is strictly sequential, so
+    /// moving is done with Back and Next.
     private var stepIndicator: some View {
         HStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, option in
                 let isOn = step == option
-                let isReachable = option.rawValue <= step.rawValue || canAdvance
-                Button { step = option } label: {
-                    Text("\(index + 1) \(option.title)")
-                        .font(CockpitStyle.mono(.caption, weight: .bold))
-                        .cockpitUppercase()
-                        .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
-                        .opacity(isReachable ? 1 : 0.4)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isOn ? CockpitStyle.highlighter : Color.clear)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!isReachable)
-                .accessibilityLabel("Step \(index + 1) of \(steps.count): \(option.title)")
-                .accessibilityAddTraits(isOn ? .isSelected : [])
+                Text("\(index + 1) \(option.title)")
+                    .font(CockpitStyle.mono(.caption, weight: .bold))
+                    .cockpitUppercase()
+                    .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink.opacity(0.45))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(isOn ? CockpitStyle.highlighter : Color.clear)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Step \(index + 1) of \(steps.count): \(option.title)")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
         .background(CockpitStyle.surface)
@@ -120,7 +111,7 @@ struct ImportReviewView: View {
             Button {
                 if let previousStep { step = previousStep } else { onBack() }
             } label: {
-                Text(previousStep == nil ? "← Text" : "← \(previousStep?.title ?? "")")
+                Text(previousStep == nil ? "← Paste" : "← \(previousStep?.title ?? "")")
                     .font(CockpitStyle.mono(.subheadline, weight: .semibold))
                     .foregroundStyle(CockpitStyle.routeBlue)
                     .frame(minHeight: 44)
@@ -151,25 +142,15 @@ struct ImportReviewView: View {
     }
 
     private var header: some View {
-        let waiting = viewModel.duplicateDrafts.count
-        return VStack(alignment: .leading, spacing: 4) {
-            Text("Import")
-                .font(CockpitStyle.mono(.caption, weight: .semibold))
-                .cockpitUppercase()
-                .tracking(1.5)
-                .foregroundStyle(CockpitStyle.muted)
-            Text(date.formatted(.dateTime.weekday(.wide).month().day()))
-                .font(CockpitStyle.mono(.title2, weight: .bold))
-                .cockpitUppercase()
-                .foregroundStyle(CockpitStyle.ink)
-            Text(String(format: "%02d TO ADD", viewModel.boardDrafts.count)
-                 + (waiting > 0 ? " · \(waiting) DUPLICATE\(waiting == 1 ? "" : "S") WAITING" : ""))
-                .font(CockpitStyle.mono(.caption, weight: .semibold))
-                .foregroundStyle(CockpitStyle.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .cockpitCard()
+        Text("Luggage Check")
+            .font(CockpitStyle.mono(.title2, weight: .bold))
+            .cockpitUppercase()
+            .tracking(1.5)
+            .foregroundStyle(CockpitStyle.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .cockpitCard()
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// Select / Done control for multi-select (Segments board only).
@@ -253,7 +234,7 @@ private func importPreview(showsContexts: Bool = false, selecting: Bool = false)
     }
     return NavigationStack {
         ImportReviewView(viewModel: model, date: today, showsContexts: showsContexts, onBack: {})
-            .navigationTitle("Sort Items")
+            .navigationTitle("")
             .inlineNavigationTitle()
     }
     .modelContainer(container)

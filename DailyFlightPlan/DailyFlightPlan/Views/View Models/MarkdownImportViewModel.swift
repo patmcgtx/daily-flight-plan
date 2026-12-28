@@ -127,6 +127,11 @@ final class MarkdownImportViewModel {
         selection.remove(id)
     }
 
+    /// Drops every draft waiting in the duplicates pile.
+    func discardDuplicates() {
+        drafts.removeAll { $0.possibleDuplicate != nil }
+    }
+
     // MARK: Selection
 
     func toggleSelection(_ id: UUID) {

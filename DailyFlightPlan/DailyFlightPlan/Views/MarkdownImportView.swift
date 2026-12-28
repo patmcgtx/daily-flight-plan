@@ -30,7 +30,7 @@ struct MarkdownImportView: View {
                     pasteView
                 }
             }
-            .navigationTitle(viewModel.isParsed ? "Sort Items" : "Paste Text")
+            .navigationTitle(viewModel.isParsed ? "" : "Paste Text")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -125,13 +125,13 @@ private struct ImportHelpView: View {
                     )
                     helpRow(
                         icon: "square.grid.2x2",
-                        title: "Sort before saving",
-                        detail: "Drag items between segments, or switch to Contexts to tag them. Tap an item to edit it. Nothing is saved until you tap Add."
+                        title: "Luggage Check",
+                        detail: "Three steps: Security clears duplicates, Schedule drags items between day segments, and Baggage Tags assigns contexts. Tap an item to edit it. Nothing is saved until you tap Add."
                     )
                     helpRow(
                         icon: "doc.on.doc",
                         title: "Possible duplicates",
-                        detail: "Items that look like ones already in your plan wait at the top. Keep or discard each one; unresolved ones are not added."
+                        detail: "Items that look like ones already in your plan stop at Security. Keep or discard each one, or tap Drop all."
                     )
                     helpRow(
                         icon: "exclamationmark.triangle",
