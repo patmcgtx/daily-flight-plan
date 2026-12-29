@@ -61,10 +61,11 @@ struct CockpitPill: View {
                     Image(systemName: "note.text")
                         .font(.caption2)
                         .foregroundStyle(CockpitStyle.muted)
-                        .padding(8)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .padding(-8) // a larger tap target without changing the pill's layout
+                // The glyph is ~12pt, so pull in 16pt per side: a 44pt hit area without growing the pill.
+                .padding(-16)
             }
             if item.isRecurring && showRecurringBadge {
                 Image(systemName: "wrench")

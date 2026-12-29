@@ -122,9 +122,9 @@ struct MarkdownNotesView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // The 44pt hit area overlaps the row's margins so the box sits flush with the text.
+            // Only the leading edge overlaps the row's margin; the full 44pt width stays in the
+            // layout so the hit area can't reach the text (and its links) beside the box.
             .padding(.leading, -12)
-            .padding(.trailing, -16)
             .accessibilityLabel(String(text.characters))
             .accessibilityValue(isChecked ? "Checked" : "Unchecked")
             .accessibilityAddTraits(.isToggle)
