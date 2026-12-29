@@ -37,9 +37,18 @@ struct MarkdownNotesView: View {
             // `openURL` here is the action from outside this modifier, so this doesn't recurse.
             openURL(url) { accepted in
                 withAnimation { failedURL = accepted ? nil : url }
+                if !accepted { dismissFailureNotice(for: url) }
             }
             return .handled
         })
+    }
+
+    /// Hides the notice after a few seconds, unless a later link tap has replaced it.
+    private func dismissFailureNotice(for url: URL) {
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if failedURL == url { withAnimation { failedURL = nil } }
+        }
     }
 
     // MARK: Blocks

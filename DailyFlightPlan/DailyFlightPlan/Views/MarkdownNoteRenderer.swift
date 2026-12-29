@@ -70,7 +70,8 @@ enum MarkdownNoteRenderer {
             return .numbered(indent: indent, number: number, text: inline(text))
         }
 
-        return .paragraph(inline(String(content)))
+        // Plain text passes through untouched, so keep the line's original leading whitespace.
+        return .paragraph(inline(line))
     }
 
     /// 1...3 when the line starts with that many `#` followed by a space.
