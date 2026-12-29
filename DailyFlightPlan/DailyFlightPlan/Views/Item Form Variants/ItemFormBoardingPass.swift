@@ -204,12 +204,11 @@ struct ItemFormBoardingPass: View {
                 field("CONTEXT") { contextCapsules }
             }
             field("REMARKS") {
-                TextField("", text: Bindable(viewModel).notes,
-                          prompt: Text("Notes").foregroundStyle(CockpitStyle.muted),
-                          axis: .vertical)
-                    .font(CockpitStyle.mono(.callout))
-                    .foregroundStyle(CockpitStyle.ink)
-                    .lineLimit(2...6)
+                ItemNotesPreviewButton(
+                    title: viewModel.title, notes: Bindable(viewModel).notes, emptyPrompt: "Notes"
+                )
+                .font(CockpitStyle.mono(.callout))
+                .foregroundStyle(CockpitStyle.ink)
             }
             barcode
         }

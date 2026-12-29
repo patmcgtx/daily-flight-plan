@@ -57,9 +57,15 @@ struct CockpitPill: View {
                 .background(item.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
 
             if !item.notes.isEmpty {
-                Image(systemName: "note.text")
-                    .font(.caption2)
-                    .foregroundStyle(CockpitStyle.muted)
+                ItemNotesButton(item: item) {
+                    Image(systemName: "note.text")
+                        .font(.caption2)
+                        .foregroundStyle(CockpitStyle.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                // The glyph is ~12pt, so pull in 16pt per side: a 44pt hit area without growing the pill.
+                .padding(-16)
             }
             if item.isRecurring && showRecurringBadge {
                 Image(systemName: "wrench")

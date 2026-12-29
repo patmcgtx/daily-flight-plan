@@ -101,8 +101,7 @@ struct ItemForm: View {
     private var titleAndNotesSection: some View {
         Section {
             TextField("Title", text: Bindable(viewModel).title)
-            TextField("Notes", text: Bindable(viewModel).notes, axis: .vertical)
-                .lineLimit(3...)
+            ItemNotesPreviewButton(title: viewModel.title, notes: Bindable(viewModel).notes, emptyPrompt: "Notes")
         }
     }
 

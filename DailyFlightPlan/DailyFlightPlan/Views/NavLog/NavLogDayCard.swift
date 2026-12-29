@@ -353,8 +353,12 @@ struct NavLogItemRow: View {
                     Text(contextNames)
                 }
                 if !item.notes.isEmpty {
-                    Image(systemName: "note.text")
-                    Text(item.notes).lineLimit(1)
+                    ItemNotesButton(item: item) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "note.text")
+                            Text(MarkdownNoteRenderer.previewText(from: item.notes)).lineLimit(1)
+                        }
+                    }
                 }
             }
             .font(CockpitStyle.mono(.caption))

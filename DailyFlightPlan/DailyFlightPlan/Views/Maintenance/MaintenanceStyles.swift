@@ -402,15 +402,17 @@ private struct RegisterPaperScheduleView: View {
                     .foregroundStyle(item.isFlagged ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
                     .padding(.horizontal, item.isFlagged ? 3 : 0)
                     .background(item.isFlagged ? CockpitStyle.highlighter.opacity(0.8) : Color.clear)
+                    .accessibilityValue(item.isFlagged ? "Flagged" : "")
+                // Not combined with the title, so VoiceOver still finds the separate notes action.
                 if !item.notes.isEmpty {
-                    Text(item.notes)
-                        .font(CockpitStyle.mono(.caption))
-                        .foregroundStyle(CockpitStyle.muted)
-                        .lineLimit(1)
+                    ItemNotesButton(item: item) {
+                        Text(MarkdownNoteRenderer.previewText(from: item.notes))
+                            .font(CockpitStyle.mono(.caption))
+                            .foregroundStyle(CockpitStyle.muted)
+                            .lineLimit(1)
+                    }
                 }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(item.isFlagged ? "Flagged" : "")
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
