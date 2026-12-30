@@ -249,6 +249,19 @@ struct CockpitView: View {
                         )
                     }
 
+                    let openItems = viewModel.anyTimeItems(from: agenda.sectionItems)
+                    let anyTimeReminders = viewModel.anyTimeReminderItems(from: visibleReminders)
+                    if !openItems.isEmpty || !anyTimeReminders.isEmpty {
+                        CockpitOpenCard(
+                            items: openItems, anyTimeReminders: anyTimeReminders,
+                            onAddItem: {
+                                addingItemForDate = date
+                                isAddingItem = true
+                            },
+                            onDrop: { handlePillDrop(uuidString: $0, targetSection: nil) }
+                        )
+                    }
+
                     ForEach(DaySection.allCases) { section in
                         // Passed sits right before the current segment, after the ended ones.
                         if section == viewModel.currentSection && !agenda.passed.isEmpty {
@@ -279,19 +292,6 @@ struct CockpitView: View {
                                 onDrop: { handlePillDrop(uuidString: $0, targetSection: section) }
                             )
                         }
-                    }
-
-                    let openItems = viewModel.anyTimeItems(from: agenda.sectionItems)
-                    let anyTimeReminders = viewModel.anyTimeReminderItems(from: visibleReminders)
-                    if !openItems.isEmpty || !anyTimeReminders.isEmpty {
-                        CockpitOpenCard(
-                            items: openItems, anyTimeReminders: anyTimeReminders,
-                            onAddItem: {
-                                addingItemForDate = date
-                                isAddingItem = true
-                            },
-                            onDrop: { handlePillDrop(uuidString: $0, targetSection: nil) }
-                        )
                     }
                 }
 

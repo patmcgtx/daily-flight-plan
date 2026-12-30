@@ -336,8 +336,9 @@ Filter state (`showFlaggedOnly`, `showCompleted`, `showCalendarEvents`, `showRem
   search and category filters still apply). `CockpitViewMenu(isPastDay:)` disables the Completed,
   Calendar Events, Reminders and Empty Segments toggles on a past day (the first three display
   their effective state) and leaves them out of the filter icon's "non-default" highlight.
-- **Day agenda (top to bottom)**: on today and future days the page is `Up Next` → `Passed`
-  (today only) → segment cards → `Open`. Both leading areas are drawn directly on the page
+- **Day agenda (top to bottom)**: on today and future days the page is `Up Next` → `Open` →
+  segment cards, with `Passed` (today only) just before the current segment. `Open` sits near the
+  top since it needs no particular time. `Up Next` and `Passed` are drawn directly on the page
   background (no card, border or shadow), so they don't read as day segments, and each
   collapses/expands like a segment.
   - **Up Next** (`upNextCard(allDay:timed:)`): the day's schedule in one list, under a small
