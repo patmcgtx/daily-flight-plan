@@ -21,7 +21,7 @@ struct NavLogHeader: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Form DFP-2 · Continuous record")
+                    Text("Form DFP-3 · Continuous record")
                         .font(CockpitStyle.mono(.caption2, weight: .semibold))
                         .cockpitUppercase()
                         .tracking(1)

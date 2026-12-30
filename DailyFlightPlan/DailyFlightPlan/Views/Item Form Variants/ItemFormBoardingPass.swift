@@ -95,8 +95,8 @@ struct ItemFormBoardingPass: View {
                     .animation(.snappy, value: isUrgent)
             }
 
-            // A flow layout so "Departs" drops to its own line instead of truncating when the
-            // date and a set time together are too wide
+            // A flow layout so fields drop to their own line instead of truncating when the
+            // date, segment and a set time together are too wide
             HFlow(itemSpacing: 16, rowSpacing: 16) {
                 if viewModel.showsDate {
                     field("DATE") {
@@ -107,6 +107,7 @@ struct ItemFormBoardingPass: View {
                     }
                 }
                 field("DEPARTS") { departureControl }
+                field("AT") { timeControl }
             }
 
             if viewModel.isRoutine {
@@ -138,45 +139,72 @@ struct ItemFormBoardingPass: View {
         .accessibilityAddTraits(viewModel.isFlagged ? .isSelected : [])
     }
 
-    /// A menu of Open / segments / "At a set time", with a time picker when that's chosen.
+    /// Segment menu (Any time / segments). Disabled while a set time is on, since the time places
+    /// the item in its segment.
     private var departureControl: some View {
-        HStack(spacing: 6) {
-            Menu {
-                Button("Any time") {
-                    viewModel.hasDeadline = false
-                    viewModel.daySection = nil
-                }
-                ForEach(DaySection.allCases) { section in
-                    Button(section.displayName) {
-                        viewModel.hasDeadline = false
-                        viewModel.daySection = section
-                    }
-                }
-                Divider()
-                Button("At a set time…", systemImage: "clock") {
-                    viewModel.hasDeadline = true
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(viewModel.hasDeadline ? "AT" : (viewModel.daySection?.displayName ?? "Any time").uppercased())
-                        .font(CockpitStyle.mono(.callout, weight: .bold))
-                        .lineLimit(1)
-                        .fixedSize()
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                }
-                .foregroundStyle(CockpitStyle.ink)
-                .frame(minHeight: 44) // 44pt touch target
-                .contentShape(Rectangle())
+        Menu {
+            Button("Any time") { viewModel.daySection = nil }
+            ForEach(DaySection.allCases) { section in
+                Button(section.displayName) { viewModel.daySection = section }
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .padding(.vertical, -5) // keep the layout at 34pt
+        } label: {
+            HStack(spacing: 4) {
+                Text(viewModel.hasDeadline ? "BY TIME" : (viewModel.daySection?.displayName ?? "Any time").uppercased())
+                    .font(CockpitStyle.mono(.callout, weight: .bold))
+                    .lineLimit(1)
+                    .fixedSize()
+                Image(systemName: "chevron.up.chevron.down").font(.caption2)
+            }
+            .foregroundStyle(viewModel.hasDeadline ? CockpitStyle.muted : CockpitStyle.ink)
+            .frame(minHeight: 44) // 44pt touch target
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .disabled(viewModel.hasDeadline)
+        .padding(.vertical, -5) // keep the layout at 34pt
+    }
 
+    /// An always-visible time control: a dashed "Set time" button, or the picker with a clear
+    /// button once a time is set.
+    private var timeControl: some View {
+        Group {
             if viewModel.hasDeadline {
-                DatePicker("Time", selection: Bindable(viewModel).deadline,
-                           displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-                    .tint(CockpitStyle.routeBlue)
+                HStack(spacing: 6) {
+                    DatePicker("Time", selection: Bindable(viewModel).deadline,
+                               displayedComponents: .hourAndMinute)
+                        .labelsHidden()
+                        .tint(CockpitStyle.routeBlue)
+                    Button {
+                        viewModel.hasDeadline = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(CockpitStyle.muted)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -5)
+                    .accessibilityLabel("Clear time")
+                }
+            } else {
+                Button {
+                    viewModel.hasDeadline = true
+                } label: {
+                    Label("Set time", systemImage: "clock")
+                        .font(CockpitStyle.mono(.caption, weight: .bold))
+                        .foregroundStyle(CockpitStyle.ink)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .overlay(
+                            Capsule().strokeBorder(CockpitStyle.border,
+                                                   style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        )
+                        .frame(minHeight: 44) // 44pt touch target around the 34pt capsule
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -5)
             }
         }
     }

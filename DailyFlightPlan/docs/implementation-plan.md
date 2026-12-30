@@ -919,7 +919,7 @@ source.
   `Views/Maintenance/MaintenanceStyles.swift`, and `RoutineView` feeds it a
   `MaintenanceCardContext` so the design only draws.
   - *Look:* a flat paper hero ("Ground operations", routine/schedule counts, a highlighter
-    "New routine" button), a "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider, then coded schedule
+    "New routine" button; later slimmed down, see the 2026-12-29 tweak below), then coded schedule
     cards (`MX-01 / STANDARD`, `MX-C01 / CUSTOM`) with weekday chips, segment bands and
     full-width rows (mono time or "—", title, note line). IBM Plex Mono, `CockpitStyle` colors,
     square borders with the hard offset shadow (the shared `cockpitCard()` modifier in
@@ -958,6 +958,13 @@ source.
     - *Segment bands.* Segment header bars use `routeBlue` at 0.18 opacity, the same blue as the
       Nav Log day header on `navlog-paper-treatment`. Once both land, the duplicated value could
       become a shared `CockpitStyle` constant.
+- *Tweak (2026-12-29):* the Maintenance header is minimal like the Nav Log's: form code, title,
+  "New" button (labeled "New routine" for VoiceOver; the long label wrapped the title on a phone),
+  a rule and a one-line Routines / Schedules count (labels muted, values
+  bold, like the Nav Log's Range / Visible / Open) with "7-day cycle" opposite it, with no card,
+  subtitle or blurb. The "SCHEDULE REGISTER" divider is gone. Form codes: Maintenance is DFP-2,
+  Nav Log DFP-3. The header is pinned above the list like the Nav Log's (it used to scroll with
+  the cards), so "New routine" is always reachable.
 
 ### Phase 0.2.9 — Missed Items Review & Pull-Forward
 **Built on Phase 0.2.7's Intake Review** *(2026-12-26)*: this phase is just the missed-items
@@ -1093,7 +1100,7 @@ same date at once). Every day should now start fresh by default; nothing moves a
     pending, highlighter swipe when flagged), a line of context names and notes, and a wrench on
     routine instances. Tap to edit; long-press for Edit / Cancel. Search results use the same rows
     with the date shown.
-  - *Pinned header* (`NavLogHeader`): "Form DFP-2 · Continuous record", the NAV LOG title, a yellow
+  - *Pinned header* (`NavLogHeader`): "Form DFP-3 · Continuous record", the NAV LOG title, a yellow
     TODAY button, and a range / visible / open summary. **Deviation:**
     the mock's hero scrolls with the content, but the log has no top (older days keep loading above
     it), so the header is pinned and compact. The mock's always-visible search box and TIME ZONE
@@ -1286,6 +1293,10 @@ story is in [`stories/item-form-prototyping.md`](stories/item-form-prototyping.m
   a tear line, then context capsules (Map Plus style, "+ Add" menu of unchosen contexts), remarks
   and a decorative barcode. The flag is an "URGENT" toggle in the header; a flagged title gets the
   highlighter. The "Open" segment reads "Any time" in this form only.
+  - *Tweak (2026-12-29):* the set time is its own always-visible "AT" field beside the segment
+    menu (a dashed "Set time" button, then a time picker with a clear button), instead of an
+    "At a set time…" menu entry. A set time still replaces the segment, so the segment menu
+    reads "By time" and is disabled while one is set.
 - **Kept for now**: the original `ItemForm` (Classic, still the default) and the
   "Item Form Style" picker in Settings (Prototype section), so the Mac can get its own variant (Phase 0.6.2) and
   Boarding Pass can be compared in hand.
@@ -1447,6 +1458,10 @@ Implementation notes and deviations:
 - Not done: a formatting toolbar in the note editor (see "Markdown Note Editing Aids" under
   Future Plans), and `.textSelection` on rendered notes (dropped to keep link and checkbox taps
   reliable).
+- *Tweak (2026-12-29):* the note view has the paper plan look: page background, IBM Plex Mono
+  type, a square View / Edit toggle (the chosen side a highlighter stamp) instead of the system
+  segmented control, and the rendered note or the editor on a bordered paper card. Checklist
+  boxes use ink, bullets and numbers muted, and links route blue.
 
 ---
 
@@ -1702,6 +1717,10 @@ A holistic pass across the three active tabs (Cockpit, Maintenance, and Nav Log)
 open-ended "UX audit" items across individual view phases. Best done by using the app for a real
 stretch of time (à la Phase 0.1.14) and noting friction points, then fixing what's found.
 - **Cockpit tab** (formerly the Paper Plan view): general UX audit and fix
+  - *Header:* consider making the Cockpit header look more like the Maintenance and Nav Log
+    ones (form code, title, rule, label/value stats; pinned) *(added 2026-12-29)*.
+  - *Context selector layout:* the selector is awkward, with extra space around it. Tighten the
+    padding and spacing *(added 2026-12-29)*.
 - **Maintenance tab**: general UX audit and fix *(originally tracked in Phase 0.2.1)*
 - **Nav Log tab**: general UX audit and fix, plus the items left over from Phase 0.2.10 *(moved
   2026-12-26)*:
@@ -1756,6 +1775,11 @@ stretch of time (à la Phase 0.1.14) and noting friction points, then fixing wha
   of the past-day layout while there (flight card, section headers) for anything else that can be
   smaller or dropped. Still scale with Dynamic Type — use a smaller text style, not a fixed point
   size.
+- **Baggage-tag look for contexts**: context pills (the "baggage tags") should actually look like
+  baggage tags (a tag shape with a punched hole and string loop), similar to the tags in the
+  Things app, instead of plain capsules. Decide where it applies (item form, Cockpit pills, context
+  selector, Intake Review's Baggage Tags board) and check it stays legible at small sizes and
+  with Dynamic Type *(added 2026-12-29)*.
 - **Categories rework?** Make the categories selector work just like MapsPlus? It's really nice in
   MapsPlus. Decide this together with the Projects support spike (Future Plans), which asks the same
   "fuller category management" question.

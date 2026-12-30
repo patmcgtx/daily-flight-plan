@@ -58,14 +58,6 @@ struct RoutineView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: maintenanceStyle.cardSpacing) {
-                    if maintenanceStyle.hasHero {
-                        MaintenanceRegisterPaperHero(
-                            routineCount: filteredTemplates.count,
-                            scheduleCount: visibleScheduleCount,
-                            onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
-                        )
-                        MaintenanceRegisterPaperDivider()
-                    }
                     if let service = categorySelectionService, service.hasSelectedCategories {
                         ContextHeaderRow(
                             names: Array(service.selectedNames),
@@ -100,9 +92,19 @@ struct RoutineView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background { maintenanceStyle.background.ignoresSafeArea() }
-            .safeAreaInset(edge: .top) {
-                if isShowingSearch {
-                    InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
+            // Pinned like the Nav Log's header, so "New routine" is always in reach.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    if maintenanceStyle.hasHero {
+                        MaintenanceRegisterPaperHero(
+                            routineCount: filteredTemplates.count,
+                            scheduleCount: visibleScheduleCount,
+                            onNewRoutine: { addingRoutine = RoutineAddRequest(weekdays: Self.everyDay, section: nil) }
+                        )
+                    }
+                    if isShowingSearch {
+                        InlineSearchField(text: $searchText, isFocused: $isSearchFieldFocused)
+                    }
                 }
             }
             .navigationTitle(maintenanceStyle.hasHero ? "" : "Maintenance")

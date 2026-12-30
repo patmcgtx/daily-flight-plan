@@ -154,79 +154,77 @@ private extension View {
 
 // MARK: - Register (Paper)
 
-/// The Register hero redrawn as a paper form header: flat surface, square border, mono type.
+/// The Maintenance header (pinned above the list, like `NavLogHeader`), kept as minimal as the Nav Log's (`NavLogHeader`): form code, title,
+/// action button, a rule and a one-line summary, with no card around it.
 struct MaintenanceRegisterPaperHero: View {
     let routineCount: Int
     let scheduleCount: Int
     let onNewRoutine: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "wrench")
-                    .font(.footnote.weight(.semibold))
-                    .frame(width: 32, height: 32)
-                    .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1))
-                Text("Ground operations")
-                    .font(CockpitStyle.mono(.caption, weight: .semibold))
-                    .cockpitUppercase()
-                    .tracking(1.5)
-            }
-            .foregroundStyle(CockpitStyle.muted)
-            .padding(.bottom, 14)
-
-            Text("Maintenance")
-                .font(CockpitStyle.mono(.largeTitle, weight: .bold))
-                .cockpitUppercase()
-                .foregroundStyle(CockpitStyle.ink)
-            Text("Standing maintenance schedule")
-                .font(CockpitStyle.mono(.subheadline, weight: .semibold))
-                .foregroundStyle(CockpitStyle.routeBlue)
-                .padding(.top, 2)
-            Text("Manage repeat work here. Check off each occurrence in Cockpit or Nav Log.")
-                .font(CockpitStyle.mono(.subheadline))
-                .foregroundStyle(CockpitStyle.ink)
-                .padding(.top, 10)
-
-            Rectangle().fill(CockpitStyle.border).frame(height: 1).padding(.top, 18)
-            HStack(spacing: 12) {
-                Text(String(format: "%02d ROUTINES / %02d SCHEDULES", routineCount, scheduleCount))
-                    .font(CockpitStyle.mono(.caption, weight: .semibold))
-                    .foregroundStyle(CockpitStyle.muted)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Form DFP-2 · Ground operations")
+                        .font(CockpitStyle.mono(.caption2, weight: .semibold))
+                        .cockpitUppercase()
+                        .tracking(1)
+                        .foregroundStyle(CockpitStyle.muted)
+                    Text("Maintenance")
+                        .font(CockpitStyle.mono(.title, weight: .bold))
+                        .cockpitUppercase()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(CockpitStyle.ink)
+                }
+                Spacer()
                 Button(action: onNewRoutine) {
-                    Label("New routine", systemImage: "plus")
-                        .font(CockpitStyle.mono(.subheadline, weight: .bold))
+                    Label("New", systemImage: "plus")
+                        .font(CockpitStyle.mono(.caption, weight: .bold))
+                        .cockpitUppercase()
                         .foregroundStyle(CockpitStyle.inkOnHighlighter)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .frame(minHeight: 44)
                         .background(CockpitStyle.highlighter)
                         .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+                        .background(Rectangle().fill(CockpitStyle.shadow).offset(x: 2, y: 3))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("New routine")
             }
-            .padding(.top, 12)
+
+            Rectangle().fill(CockpitStyle.border).frame(height: 1.5)
+
+            // Same label/value styling as the Nav Log's Range / Visible / Open stats.
+            HStack(spacing: 14) {
+                stat("Routines", String(format: "%02d", routineCount))
+                stat("Schedules", String(format: "%02d", scheduleCount))
+                Spacer(minLength: 12)
+                Text("7-day cycle")
+                    .font(CockpitStyle.mono(.caption2))
+                    .cockpitUppercase()
+                    .foregroundStyle(CockpitStyle.muted)
+            }
+            .accessibilityElement(children: .combine)
         }
-        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cockpitCard()
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .background(CockpitStyle.background.opacity(0.92))
         .accessibilityElement(children: .contain)
     }
-}
 
-/// "SCHEDULE REGISTER ——— 7-DAY CYCLE" divider in the paper look.
-struct MaintenanceRegisterPaperDivider: View {
-    var body: some View {
-        HStack(spacing: 12) {
-            Text("SCHEDULE REGISTER")
-            Rectangle().fill(CockpitStyle.border).frame(height: 1)
-            Text("7-DAY CYCLE")
+    private func stat(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(CockpitStyle.mono(.caption2))
+                .cockpitUppercase()
+                .foregroundStyle(CockpitStyle.muted)
+            Text(value)
+                .font(CockpitStyle.mono(.caption, weight: .bold))
+                .foregroundStyle(CockpitStyle.ink)
         }
-        .font(CockpitStyle.mono(.caption, weight: .bold))
-        .tracking(1)
-        .foregroundStyle(CockpitStyle.ink)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -500,7 +498,6 @@ private struct MaintenanceCardPreview: View {
             VStack(alignment: .leading, spacing: style.cardSpacing) {
                 if style.hasHero {
                     MaintenanceRegisterPaperHero(routineCount: 7, scheduleCount: 4, onNewRoutine: {})
-                    MaintenanceRegisterPaperDivider()
                 }
                 MaintenanceScheduleCard(style: style, ctx: D.context(
                     name: "Every Day", code: "MX-01",
