@@ -29,6 +29,14 @@ in (or confirmed) before it can be investigated as a real defect.
   intermittent. Hypothesis worth checking once reproduced: `@State private var activeTab`
   retaining a prior `.routines` value across scene restoration/relaunch instead of starting
   fresh at `.cockpit`. Reproduce reliably (and note device/OS) before moving to Open.
+- **Note editor text looks proportional, not monospaced**: in the note view's Edit mode
+  (`NoteView.editor` in `ItemNotesViewer.swift`), the text shows in a proportional system font on
+  both Mac and iPhone (seen 2026-12-29 when run from Xcode), although the editor sets IBM Plex
+  Mono (`CockpitStyle.mono(.body)`, the same as the import paste area). The earlier
+  `.system(.body, design: .monospaced)` showed the same symptom. Not reproducible in Xcode previews
+  (monospaced both for plain text and with emoji and long links when the editor is open from the
+  start). Untested: whether it only happens after switching from View to Edit on an existing note,
+  versus an empty note that opens straight into Edit. Check that first.
 
 ## Open
 

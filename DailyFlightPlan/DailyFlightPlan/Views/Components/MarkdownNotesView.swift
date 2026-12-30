@@ -4,7 +4,8 @@
 //
 import SwiftUI
 
-/// Renders an item's Markdown notes: headings, lists and checklists, with tappable links.
+/// Renders an item's Markdown notes: headings, lists and checklists, with tappable links, in the
+/// paper plan look (IBM Plex Mono, ink and muted colors, route-blue links).
 ///
 /// Links go through SwiftUI's `openURL`, so any scheme works (web pages open in the browser;
 /// deep links like `things:///`, `maps:` or `tel:` hand off to the matching app). When nothing
@@ -27,8 +28,8 @@ struct MarkdownNotesView: View {
             }
             if failedURL != nil {
                 Label("Can't open link", systemImage: "exclamationmark.triangle")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(CockpitStyle.mono(.footnote, weight: .semibold))
+                    .foregroundStyle(CockpitStyle.muted)
                     .transition(.opacity)
             }
         }
@@ -53,7 +54,7 @@ struct MarkdownNotesView: View {
 
     // MARK: Blocks
 
-    private var bodyFont: Font { isExpanded ? .title3 : .body }
+    private var bodyFont: Font { CockpitStyle.mono(isExpanded ? .callout : .subheadline) }
 
     @ViewBuilder
     private func view(for block: MarkdownNoteRenderer.Block) -> some View {
@@ -61,21 +62,22 @@ struct MarkdownNotesView: View {
         case .heading(let level, let text):
             Text(styled(text))
                 .font(headingFont(level))
+                .foregroundStyle(CockpitStyle.ink)
                 .padding(.top, level == 1 ? 0 : 4)
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let text):
-            Text(styled(text)).font(bodyFont)
+            Text(styled(text)).font(bodyFont).foregroundStyle(CockpitStyle.ink)
         case .bullet(let indent, let text):
             row(indent: indent) {
-                Text("•").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text("•").foregroundStyle(CockpitStyle.muted).accessibilityHidden(true)
             } content: {
-                Text(styled(text))
+                Text(styled(text)).foregroundStyle(CockpitStyle.ink)
             }
         case .numbered(let indent, let number, let text):
             row(indent: indent) {
-                Text("\(number).").foregroundStyle(.secondary).monospacedDigit().accessibilityHidden(true)
+                Text("\(number).").foregroundStyle(CockpitStyle.muted).monospacedDigit().accessibilityHidden(true)
             } content: {
-                Text(styled(text))
+                Text(styled(text)).foregroundStyle(CockpitStyle.ink)
             }
         case .checklist(let line, let indent, let isChecked, let text):
             row(indent: indent, alignment: .center) {
@@ -83,7 +85,7 @@ struct MarkdownNotesView: View {
             } content: {
                 Text(styled(text))
                     .strikethrough(isChecked)
-                    .foregroundStyle(isChecked ? .secondary : .primary)
+                    .foregroundStyle(isChecked ? CockpitStyle.muted : CockpitStyle.ink)
             }
         case .spacer:
             Color.clear.frame(height: 2)
@@ -92,9 +94,9 @@ struct MarkdownNotesView: View {
 
     private func headingFont(_ level: Int) -> Font {
         switch level {
-        case 1: isExpanded ? .largeTitle.bold() : .title2.bold()
-        case 2: isExpanded ? .title.bold() : .title3.bold()
-        default: isExpanded ? .title2.weight(.semibold) : .headline
+        case 1: CockpitStyle.mono(isExpanded ? .title : .title2, weight: .bold)
+        case 2: CockpitStyle.mono(isExpanded ? .title2 : .title3, weight: .bold)
+        default: CockpitStyle.mono(isExpanded ? .title3 : .headline, weight: .semibold)
         }
     }
 
@@ -118,6 +120,7 @@ struct MarkdownNotesView: View {
         if let onToggleChecklist {
             Button { onToggleChecklist(line) } label: {
                 image
+                    .foregroundStyle(CockpitStyle.ink)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -129,16 +132,16 @@ struct MarkdownNotesView: View {
             .accessibilityValue(isChecked ? "Checked" : "Unchecked")
             .accessibilityAddTraits(.isToggle)
         } else {
-            image.foregroundStyle(.secondary).accessibilityHidden(true)
+            image.foregroundStyle(CockpitStyle.muted).accessibilityHidden(true)
         }
     }
 
-    /// Makes links read as links: underlined in the accent color.
+    /// Makes links read as links: underlined in route blue.
     private func styled(_ text: AttributedString) -> AttributedString {
         var result = text
         for run in text.runs where run.link != nil {
             result[run.range].underlineStyle = .single
-            result[run.range].foregroundColor = .accentColor
+            result[run.range].foregroundColor = CockpitStyle.routeBlue
         }
         return result
     }

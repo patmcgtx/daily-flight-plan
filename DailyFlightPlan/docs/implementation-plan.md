@@ -1458,6 +1458,10 @@ Implementation notes and deviations:
 - Not done: a formatting toolbar in the note editor (see "Markdown Note Editing Aids" under
   Future Plans), and `.textSelection` on rendered notes (dropped to keep link and checkbox taps
   reliable).
+- *Tweak (2026-12-29):* the note view has the paper plan look: page background, IBM Plex Mono
+  type, a square View / Edit toggle (the chosen side a highlighter stamp) instead of the system
+  segmented control, and the rendered note or the editor on a bordered paper card. Checklist
+  boxes use ink, bullets and numbers muted, and links route blue.
 
 ---
 

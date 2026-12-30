@@ -116,15 +116,12 @@ struct NoteView: View {
                 case .edit: editor
                 }
             }
-            .safeAreaInset(edge: .top) {
-                Picker("Mode", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(.bar)
+            .background { CockpitStyle.background.ignoresSafeArea() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                modeToggle
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(CockpitStyle.background.opacity(0.92))
             }
             .navigationTitle(title)
             .inlineNavigationTitle()
@@ -145,6 +142,7 @@ struct NoteView: View {
                 Button("Keep Editing", role: .cancel) { }
             }
         }
+        .tint(CockpitStyle.ink)
         // Swiping the sheet down must not silently throw away an edit.
         .interactiveDismissDisabled(hasUnsavedChanges)
         #if os(macOS)
@@ -154,27 +152,62 @@ struct NoteView: View {
 
     // MARK: Pieces
 
+    /// A square-cornered View / Edit toggle: the chosen side is a highlighter-yellow stamp.
+    private var modeToggle: some View {
+        HStack(spacing: 0) {
+            ForEach(Mode.allCases, id: \.self) { option in
+                let isOn = mode == option
+                Button { mode = option } label: {
+                    Text(option.rawValue)
+                        .font(CockpitStyle.mono(.caption, weight: .bold))
+                        .cockpitUppercase()
+                        .foregroundStyle(isOn ? CockpitStyle.inkOnHighlighter : CockpitStyle.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isOn ? CockpitStyle.highlighter : Color.clear)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .overlay(Rectangle().stroke(CockpitStyle.border, lineWidth: 1.5))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Mode")
+    }
+
+    /// The note sits on a paper card, like the cards on the Cockpit.
     private var reader: some View {
         ScrollView {
-            if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("No note yet.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            } else {
-                MarkdownNotesView(markdown: draft, onToggleChecklist: toggleChecklist, isExpanded: true)
-                    .padding()
+            Group {
+                if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("No note yet.")
+                        .font(CockpitStyle.mono(.callout))
+                        .foregroundStyle(CockpitStyle.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    MarkdownNotesView(markdown: draft, onToggleChecklist: toggleChecklist, isExpanded: true)
+                }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cockpitCard()
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
     }
 
     private var editor: some View {
         TextEditor(text: $draft)
-            .font(.system(.body, design: .monospaced))
+            .font(CockpitStyle.mono(.body)) // same as the import paste area
+            .foregroundStyle(CockpitStyle.ink)
             .autocorrectionDisabled()
             .scrollContentBackground(.hidden)
-            .padding(.horizontal)
+            .padding(12)
+            .cockpitCard()
+            .padding(.horizontal, 16)
             .padding(.top, 8)
+            .padding(.bottom, 16)
             .accessibilityLabel("Note")
     }
 
