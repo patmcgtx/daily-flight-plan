@@ -1100,7 +1100,7 @@ same date at once). Every day should now start fresh by default; nothing moves a
     pending, highlighter swipe when flagged), a line of context names and notes, and a wrench on
     routine instances. Tap to edit; long-press for Edit / Cancel. Search results use the same rows
     with the date shown.
-  - *Pinned header* (`NavLogHeader`): "Form DFP-2 · Continuous record", the NAV LOG title, a yellow
+  - *Pinned header* (`NavLogHeader`): "Form DFP-3 · Continuous record", the NAV LOG title, a yellow
     TODAY button, and a range / visible / open summary. **Deviation:**
     the mock's hero scrolls with the content, but the log has no top (older days keep loading above
     it), so the header is pinned and compact. The mock's always-visible search box and TIME ZONE
